@@ -19,7 +19,12 @@ import {
   classifyPermissionInputs,
   decidePermissionOutcome,
 } from "./acp-client.ts";
-import { AGY_ACP_LAUNCH_ARGS, BRIDGE_SERVER_NAME, BRIDGE_TOOL_PREFIX } from "./constants.ts";
+import {
+  AGY_ACP_LAUNCH_ARGS,
+  BRIDGE_SERVER_NAME,
+  BRIDGE_TOOL_PREFIX,
+  SETTINGS_KEY,
+} from "./constants.ts";
 import {
   checkTurnConfigUpdate,
   type ControlState,
@@ -35,7 +40,7 @@ import {
 } from "./core/permissions.ts";
 import { checkSubOutputAppend } from "./core/protocol.ts";
 import { agyChildEnvironment } from "./environment.ts";
-import type { SubscriptionSettings } from "./subscription-settings.ts";
+import { SUBSCRIPTION_TIMEOUT_MINUTES, type SubscriptionSettings } from "./subscription-settings.ts";
 import { prepareSessionWorkspace } from "./workspace.ts";
 
 const TASK_INSTRUCTIONS =
@@ -293,9 +298,27 @@ export async function runSubscriptionSession(
   if (input.settings.enabled !== true) {
     throw new SubscriptionDelegationError("explicit global subscription opt-in is required");
   }
-  const signal = input.signal
-    ? AbortSignal.any([input.signal, AbortSignal.timeout(600_000)])
-    : AbortSignal.timeout(600_000);
+  const { min, max } = SUBSCRIPTION_TIMEOUT_MINUTES;
+  const timeoutSetting = `${SETTINGS_KEY}.subscription.timeoutMinutes`;
+  if (input.settings.invalidTimeoutMinutes !== undefined) {
+    throw new SubscriptionDelegationError(
+      `${timeoutSetting} must be a number of minutes from ${min} to ${max} (got ${input.settings.invalidTimeoutMinutes})`,
+    );
+  }
+  const timeoutMinutes = input.settings.timeoutMinutes ?? SUBSCRIPTION_TIMEOUT_MINUTES.default;
+  let text = "";
+  const limit = new AbortController();
+  AbortSignal.timeout(timeoutMinutes * 60_000).addEventListener(
+    "abort",
+    () =>
+      limit.abort(
+        new SubscriptionDelegationError(
+          `time limit of ${timeoutMinutes} minute${timeoutMinutes === 1 ? "" : "s"} reached; ${text.length} characters of output had arrived and were discarded. Raise ${timeoutSetting} (${min}-${max}, default ${SUBSCRIPTION_TIMEOUT_MINUTES.default}) to allow longer tasks`,
+        ),
+      ),
+    { once: true },
+  );
+  const signal = input.signal ? AbortSignal.any([input.signal, limit.signal]) : limit.signal;
   signal.throwIfAborted();
   const root = await mkdtemp(join(tmpdir(), "senpi-agy-delegation-"));
   let child: ChildProcessWithoutNullStreams | undefined;
@@ -337,7 +360,6 @@ export async function runSubscriptionSession(
       });
     });
 
-    let text = "";
     let failureReason: string | undefined;
     let prompting = false;
     const recordFailure = (reason: string) => {

@@ -16,6 +16,8 @@ import { authSettingFromSettings, loadAntigravityAcpSettingsFromDisk } from "./s
 
 export interface SubscriptionSettings {
   readonly enabled?: boolean;
+  readonly timeoutMinutes?: number;
+  readonly invalidTimeoutMinutes?: string;
   readonly invalidEnabledEnv?: string;
 }
 
@@ -23,6 +25,30 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Bounds of the global `subscription.timeoutMinutes` limit for one delegated session. */
+export const SUBSCRIPTION_TIMEOUT_MINUTES = { default: 10, min: 1, max: 120 } as const;
+
+/** A present but invalid value is kept as text so the session refuses to start instead of ignoring it. */
+function loadTimeoutSetting(
+  agentDir: string,
+): Pick<SubscriptionSettings, "timeoutMinutes" | "invalidTimeoutMinutes"> {
+  let value: unknown;
+  try {
+    const root = readGlobalSettingsRecord(agentDir)?.[SETTINGS_KEY];
+    if (!isRecord(root) || !isRecord(root.subscription) || !("timeoutMinutes" in root.subscription)) {
+      return {};
+    }
+    value = root.subscription.timeoutMinutes;
+  } catch {
+    return {};
+  }
+  const { min, max } = SUBSCRIPTION_TIMEOUT_MINUTES;
+  if (typeof value === "number" && Number.isFinite(value) && value >= min && value <= max) {
+    return { timeoutMinutes: value };
+  }
+  return { invalidTimeoutMinutes: JSON.stringify(value) ?? String(value) };
 }
 
 function rawEnvBoolToTag(parsed: RawEnvBool): EnvBoolParseTag {
@@ -74,7 +100,7 @@ export function loadSubscriptionSettings(
     return { enabled: false, invalidEnabledEnv: envRaw ?? "" };
   }
   if (allowed) {
-    return { enabled: true };
+    return { enabled: true, ...loadTimeoutSetting(agentDir) };
   }
   if (fileEnabled === false || envParsed === "false") {
     return { enabled: false };

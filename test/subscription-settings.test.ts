@@ -143,4 +143,24 @@ describe("subscription delegation opt-in & global-only isolation", () => {
     const provider = loadAntigravityAcpSettingsFromDisk(root, root, {});
     expect(evaluateProviderGate("OpStream", provider, true).allowed).toBe(false);
   });
+
+  test.each([
+    [1, { enabled: true, timeoutMinutes: 1 }],
+    [30, { enabled: true, timeoutMinutes: 30 }],
+    [120, { enabled: true, timeoutMinutes: 120 }],
+    [0, { enabled: true, invalidTimeoutMinutes: "0" }],
+    [-5, { enabled: true, invalidTimeoutMinutes: "-5" }],
+    [121, { enabled: true, invalidTimeoutMinutes: "121" }],
+    ["20", { enabled: true, invalidTimeoutMinutes: '"20"' }],
+    [null, { enabled: true, invalidTimeoutMinutes: "null" }],
+  ] as const)("subscription.timeoutMinutes %j loads as %j", (value, expected) => {
+    const root = directory();
+    writeFileSync(
+      join(root, "settings.json"),
+      JSON.stringify({
+        antigravityAcpProvider: { subscription: { enabled: true, timeoutMinutes: value } },
+      }),
+    );
+    expect(loadSubscriptionSettings(root, {})).toEqual(expected);
+  });
 });

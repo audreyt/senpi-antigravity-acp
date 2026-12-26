@@ -101,6 +101,9 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
   if (method === "session/prompt") {
     fs.writeFileSync(${JSON.stringify(join(root, "prompted"))}, "yes");
     if (mode === "abort") return;
+    if (mode === "partial-then-hang") {
+      return send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "sub-1", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "partial" } } } });
+    }
     if (mode === "leaked-pipe-helper") {
       const helper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: ["ignore", "inherit", "inherit"], detached: true });
       fs.writeFileSync(${JSON.stringify(join(root, "helper.pid"))}, String(helper.pid));
@@ -331,6 +334,29 @@ describe("subscription session security & SUB1/SUB2/SUB3 regressions", () => {
         task: { task: "task", model: "eligible", thought_level: "medium" },
       }),
     ).rejects.toThrow(/output limit exceeded \(1 MB cap\)/i);
+  });
+
+  test("names the time limit, the setting and the discarded output when the task runs out of time", async () => {
+    const run = runSubscriptionSession({
+      executable: makeFakeAgy("partial-then-hang"),
+      settings: { enabled: true, timeoutMinutes: 0.03 },
+      task: { task: "task", model: "eligible" },
+    });
+    await expect(run).rejects.toThrow(
+      "time limit of 0.03 minutes reached; 7 characters of output had arrived and were discarded. Raise antigravityAcpProvider.subscription.timeoutMinutes (1-120, default 10) to allow longer tasks",
+    );
+  });
+
+  test("refuses to start with an invalid timeoutMinutes setting", async () => {
+    await expect(
+      runSubscriptionSession({
+        executable: "/missing",
+        settings: { enabled: true, invalidTimeoutMinutes: "0" },
+        task: { task: "task", model: "eligible" },
+      }),
+    ).rejects.toThrow(
+      "antigravityAcpProvider.subscription.timeoutMinutes must be a number of minutes from 1 to 120 (got 0)",
+    );
   });
 
   test("rejects unadvertised model/thought, reports signed-out hint, and handles pre-abort", async () => {
