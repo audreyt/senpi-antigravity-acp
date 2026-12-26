@@ -1,8 +1,9 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ExtensionAPI, ToolDefinition } from "@code-yeongyu/senpi";
+import { AcpClient } from "../src/acp-client.ts";
 import {
   runSubscriptionSession,
   validateSubscriptionTask,
@@ -73,6 +74,11 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
   if (method === "authenticate") process.exit(8);
   if (method === "initialize") return reply({ authMethods: [{ id: "oauth-personal" }, { id: "oauth-business" }] });
   if (method === "session/new") {
+    if (mode === "early-exit-helper") {
+      const helper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "ignore" });
+      fs.writeFileSync(${JSON.stringify(join(root, "helper.pid"))}, String(helper.pid));
+      process.exit(3);
+    }
     if (mode === "signed-out") return send({ jsonrpc: "2.0", id, error: { code: -32000, message: "unauthenticated" } });
     const agent = fs.readFileSync(cwd + "/.agents/agents/senpi-host/agent.md", "utf8");
     if (!agent.includes("tools: []") || !agent.includes('commandExecutionPolicy: "off"')) process.exit(7);
@@ -413,6 +419,76 @@ describe("subscription session security & SUB1/SUB2/SUB3 regressions", () => {
       expect(() => readFileSync(join(cwd, ".agents", "agents", "senpi-host", "agent.md"))).toThrow();
     } finally {
       w2.close();
+    }
+  });
+});
+
+describe("subscription session process-group cleanup", () => {
+  const isAlive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  test("kills a helper left in the agy process group after agy exits early", async () => {
+    const path = makeFakeAgy("early-exit-helper");
+    try {
+      await expect(
+        runSubscriptionSession({
+          executable: path,
+          settings: { enabled: true },
+          cleanupTimeoutMs: 1_000,
+          task: { task: "task", model: "eligible" },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      const helperPid = Number(readFileSync(join(path, "..", "helper.pid"), "utf8").trim());
+      spawnedHelperPids.push(helperPid);
+      expect(isAlive(helperPid)).toBe(false);
+    }
+  });
+
+  test("a failing cleanup step neither skips the others nor hides the original error", async () => {
+    const cancel = vi.spyOn(AcpClient.prototype, "cancel").mockImplementation(() => {
+      throw new Error("cancel failed");
+    });
+    const realKill = process.kill.bind(process);
+    const kill = vi.spyOn(process, "kill").mockImplementation((pid, signal) => {
+      if (pid < 0 && signal === "SIGTERM") {
+        throw Object.assign(new Error("kill EPERM"), { code: "EPERM" });
+      }
+      return realKill(pid, signal);
+    });
+    try {
+      const failing = makeFakeAgy("abort");
+      await expect(
+        runSubscriptionSession({
+          executable: failing,
+          settings: { enabled: true },
+          cleanupTimeoutMs: 500,
+          task: { task: "task", model: "other" },
+        }),
+      ).rejects.toThrow(/account-eligible/);
+      const failingCwd = readFileSync(join(failing, "..", "cwd"), "utf8");
+      expect(existsSync(failingCwd)).toBe(false);
+      expect(kill.mock.calls.some(([pid, signal]) => pid < 0 && signal !== "SIGTERM")).toBe(true);
+
+      const succeeding = makeFakeAgy("ok");
+      await expect(
+        runSubscriptionSession({
+          executable: succeeding,
+          settings: { enabled: true },
+          cleanupTimeoutMs: 500,
+        }),
+      ).rejects.toThrow("cancel failed");
+      const succeedingCwd = readFileSync(join(succeeding, "..", "cwd"), "utf8");
+      expect(existsSync(succeedingCwd)).toBe(false);
+    } finally {
+      cancel.mockRestore();
+      kill.mockRestore();
     }
   });
 });
