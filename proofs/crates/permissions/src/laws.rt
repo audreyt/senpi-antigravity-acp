@@ -1,0 +1,371 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+// `a ≢ b` means a and b differ.
+
+ghost {
+    from Rattle.senpi_permissions.specs use
+        BagAbsent, BagInvalid, BagValidHost, BagValidity, CallKind, GuardAllow,
+        GuardIgnore, GuardRefuseCancel, GuardRefuseCancelAndAbort, KindExecute,
+        MkOptionAvail, MkPermDecision, NameCallMcpTool, NameHarmlessBuiltin,
+        NameNone, NameOther, OptionAvail, PermLane, PermProvider, PermSubscription,
+        PickAllowAlways, PickAllowOnce, PickCancel, PickRejectAlways, PickRejectOnce,
+        StatActive, StatPending, StatTerminal, TitleBridgeCanonical, TitleKind,
+        ToolNameKind, UpdToolCall, UpdToolCallUpdate, UpdateKind, decide_permission,
+        decision_allowed, guard_tool_update, pick_allow_outcome, pick_reject_outcome,
+        resolve_bridge_target
+};
+
+#[total]
+pub fn sub_always_cancels_permission()
+    ensures {
+        (s_ok turn_ok id_ok allow_ok : Bool) → (nk : ToolNameKind) →
+        (tk : TitleKind) → (ck : CallKind) → (rb ab : BagValidity) →
+        (agree tmatch : Bool) → (opts : OptionAvail) →
+        decide_permission
+            PermSubscription
+            s_ok
+            turn_ok
+            id_ok
+            allow_ok
+            nk
+            tk
+            ck
+            rb
+            ab
+            agree
+            tmatch
+            opts
+        ≡ MkPermDecision false PickCancel
+    }
+{}
+
+#[total]
+pub fn sub_refuses_all_active_tools()
+    ensures {
+        (upd : UpdateKind) → (nk : ToolNameKind) → (tk : TitleKind) →
+        (ck : CallKind) → (rb ab : BagValidity) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermSubscription
+            upd
+            StatActive
+            nk
+            tk
+            ck
+            rb
+            ab
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardRefuseCancelAndAbort
+    }
+{}
+
+#[total]
+pub fn sub_refuses_all_pending_tools()
+    ensures {
+        (upd : UpdateKind) → (nk : ToolNameKind) → (tk : TitleKind) →
+        (ck : CallKind) → (rb ab : BagValidity) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermSubscription
+            upd
+            StatPending
+            nk
+            tk
+            ck
+            rb
+            ab
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardRefuseCancelAndAbort
+    }
+{}
+
+#[total]
+pub fn terminal_status_always_ignored()
+    ensures {
+        (lane : PermLane) → (upd : UpdateKind) → (nk : ToolNameKind) →
+        (tk : TitleKind) → (ck : CallKind) → (rb ab : BagValidity) →
+        (agree tmatch allow_ok : Bool) →
+        guard_tool_update lane upd StatTerminal nk tk ck rb ab agree tmatch allow_ok
+        ≡ GuardIgnore
+    }
+{}
+
+#[total]
+pub fn allow_never_picks_reject()
+    ensures {
+        (a1 a2 r1 r2 : Bool) →
+        pick_allow_outcome (MkOptionAvail a1 a2 r1 r2) ≢ PickRejectOnce
+    }
+{}
+
+#[total]
+pub fn allow_never_picks_reject_always()
+    ensures {
+        (a1 a2 r1 r2 : Bool) →
+        pick_allow_outcome (MkOptionAvail a1 a2 r1 r2) ≢ PickRejectAlways
+    }
+{}
+
+#[total]
+pub fn deny_never_picks_allow()
+    ensures {
+        (a1 a2 r1 r2 : Bool) →
+        pick_reject_outcome (MkOptionAvail a1 a2 r1 r2) ≢ PickAllowOnce
+    }
+{}
+
+#[total]
+pub fn deny_never_picks_allow_always()
+    ensures {
+        (a1 a2 r1 r2 : Bool) →
+        pick_reject_outcome (MkOptionAvail a1 a2 r1 r2) ≢ PickAllowAlways
+    }
+{}
+
+#[total]
+pub fn missing_session_denies()
+    ensures {
+        (turn_ok id_ok allow_ok : Bool) → (nk : ToolNameKind) → (tk : TitleKind) →
+        (ck : CallKind) → (rb ab : BagValidity) → (agree tmatch : Bool) →
+        (opts : OptionAvail) →
+        decision_allowed
+            (decide_permission
+                 PermProvider
+                 false
+                 turn_ok
+                 id_ok
+                 allow_ok
+                 nk
+                 tk
+                 ck
+                 rb
+                 ab
+                 agree
+                 tmatch
+                 opts)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn inactive_turn_denies()
+    ensures {
+        (s_ok id_ok allow_ok : Bool) → (nk : ToolNameKind) → (tk : TitleKind) →
+        (ck : CallKind) → (rb ab : BagValidity) → (agree tmatch : Bool) →
+        (opts : OptionAvail) →
+        decision_allowed
+            (decide_permission
+                 PermProvider
+                 s_ok
+                 false
+                 id_ok
+                 allow_ok
+                 nk
+                 tk
+                 ck
+                 rb
+                 ab
+                 agree
+                 tmatch
+                 opts)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn missing_tool_call_id_denies()
+    ensures {
+        (s_ok turn_ok allow_ok : Bool) → (nk : ToolNameKind) → (tk : TitleKind) →
+        (ck : CallKind) → (rb ab : BagValidity) → (agree tmatch : Bool) →
+        (opts : OptionAvail) →
+        decision_allowed
+            (decide_permission
+                 PermProvider
+                 s_ok
+                 turn_ok
+                 false
+                 allow_ok
+                 nk
+                 tk
+                 ck
+                 rb
+                 ab
+                 agree
+                 tmatch
+                 opts)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn unlisted_bridge_tool_denies()
+    ensures {
+        (s_ok turn_ok id_ok : Bool) → (nk : ToolNameKind) → (tk : TitleKind) →
+        (ck : CallKind) → (rb ab : BagValidity) → (agree tmatch : Bool) →
+        (opts : OptionAvail) →
+        decision_allowed
+            (decide_permission
+                 PermProvider
+                 s_ok
+                 turn_ok
+                 id_ok
+                 false
+                 nk
+                 tk
+                 ck
+                 rb
+                 ab
+                 agree
+                 tmatch
+                 opts)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn nameless_execute_rejected()
+    ensures {
+        (rb ab : BagValidity) → (agree tmatch : Bool) →
+        resolve_bridge_target
+            NameNone
+            TitleBridgeCanonical
+            KindExecute
+            rb
+            ab
+            agree
+            tmatch
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn invalid_raw_bag_rejected()
+    ensures {
+        (tk : TitleKind) → (ck : CallKind) → (ab : BagValidity) →
+        (agree tmatch : Bool) →
+        resolve_bridge_target NameCallMcpTool tk ck BagInvalid ab agree tmatch
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn disagreeing_bags_rejected()
+    ensures {
+        (tk : TitleKind) → (ck : CallKind) → (tmatch : Bool) →
+        resolve_bridge_target
+            NameCallMcpTool
+            tk
+            ck
+            BagValidHost
+            BagValidHost
+            false
+            tmatch
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn tool_call_update_missing_bags_refused()
+    ensures {
+        (tk : TitleKind) → (ck : CallKind) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermProvider
+            UpdToolCallUpdate
+            StatActive
+            NameCallMcpTool
+            tk
+            ck
+            BagAbsent
+            BagAbsent
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardRefuseCancelAndAbort
+    }
+{}
+
+#[total]
+pub fn provider_pending_call_mcp_tool_pre_bag_ignored()
+    ensures {
+        (tk : TitleKind) → (ck : CallKind) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermProvider
+            UpdToolCall
+            StatPending
+            NameCallMcpTool
+            tk
+            ck
+            BagAbsent
+            BagAbsent
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardIgnore
+    }
+{}
+
+#[total]
+pub fn provider_pending_update_call_mcp_tool_missing_bags_refused()
+    ensures {
+        (tk : TitleKind) → (ck : CallKind) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermProvider
+            UpdToolCallUpdate
+            StatPending
+            NameCallMcpTool
+            tk
+            ck
+            BagAbsent
+            BagAbsent
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardRefuseCancel
+    }
+{}
+
+#[total]
+pub fn non_bridge_other_builtin_refused()
+    ensures {
+        (upd : UpdateKind) → (tk : TitleKind) → (ck : CallKind) →
+        (rb ab : BagValidity) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermProvider
+            upd
+            StatActive
+            NameOther
+            tk
+            ck
+            rb
+            ab
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardRefuseCancelAndAbort
+    }
+{}
+
+#[total]
+pub fn harmless_builtin_allowed_in_provider()
+    ensures {
+        (upd : UpdateKind) → (tk : TitleKind) → (ck : CallKind) →
+        (rb ab : BagValidity) → (agree tmatch allow_ok : Bool) →
+        guard_tool_update
+            PermProvider
+            upd
+            StatActive
+            NameHarmlessBuiltin
+            tk
+            ck
+            rb
+            ab
+            agree
+            tmatch
+            allow_ok
+        ≡ GuardAllow
+    }
+{}

@@ -1,0 +1,59 @@
+-- Extra multi-step AnTT theorems for core/budget (full universal suffix-fit & image-keep bounds and monotonicity over arbitrary NatList).
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌-◌, ◌≤◌
+from std.Path use refl, ◌≡◌
+from specs use ImgKeepPlan, MkImgKeepPlan, MkSuffixPlan, NatCons, NatList, NatNil, image_keep_cons, img_kept_bytes, img_kept_count, nat_list_len, plan_image_keep, plan_suffix_fit, suffix_fit_cons, suffix_kept_cost, suffix_total_count
+
+-- Full universal suffix-fit bounds over arbitrary newest-first cost lists and budgets.
+pub suffix_fit_respects_budget :
+    (costs : NatList) (budget : ℕ)
+    → suffix_kept_cost (plan_suffix_fit costs budget) ≤ budget
+unfolding plan_suffix_fit suffix_kept_cost suffix_fit_cons
+suffix_fit_respects_budget NatNil budget = grind
+suffix_fit_respects_budget (NatCons head tail) budget =
+    grind (suffix_fit_respects_budget tail (budget - head))
+
+pub suffix_fit_conserves_count :
+    (costs : NatList) (budget : ℕ)
+    → suffix_total_count (plan_suffix_fit costs budget) ≡ nat_list_len costs
+unfolding plan_suffix_fit suffix_total_count suffix_fit_cons nat_list_len
+suffix_fit_conserves_count NatNil budget = refl
+suffix_fit_conserves_count (NatCons head tail) budget =
+    grind (suffix_fit_conserves_count tail (budget - head))
+
+-- Full universal image-keep monotonicity over arbitrary newest-first size lists.
+pub image_keep_count_monotone :
+    (sizes : NatList) (c1 c2 b1 b2 : ℕ)
+    → c1 ≤ c2
+    → b1 ≤ b2
+    → img_kept_count (plan_image_keep sizes c1 b1) ≤ img_kept_count (plan_image_keep sizes c2 b2)
+unfolding plan_image_keep img_kept_count image_keep_cons
+image_keep_count_monotone NatNil c1 c2 b1 b2 hc hb = grind
+image_keep_count_monotone (NatCons head tail) zero c2 b1 b2 hc hb = grind
+image_keep_count_monotone (NatCons head tail) (suc c1) zero b1 b2 hc hb = grind
+image_keep_count_monotone (NatCons head tail) (suc c1) (suc c2) b1 b2 hc hb =
+    grind (image_keep_count_monotone tail c1 c2 (b1 - head) (b2 - head) grind grind)
+
+pub image_keep_bytes_monotone :
+    (sizes : NatList) (c1 c2 b1 b2 : ℕ)
+    → c1 ≤ c2
+    → b1 ≤ b2
+    → img_kept_bytes (plan_image_keep sizes c1 b1) ≤ img_kept_bytes (plan_image_keep sizes c2 b2)
+unfolding plan_image_keep img_kept_bytes image_keep_cons
+image_keep_bytes_monotone NatNil c1 c2 b1 b2 hc hb = grind
+image_keep_bytes_monotone (NatCons head tail) zero c2 b1 b2 hc hb = grind
+image_keep_bytes_monotone (NatCons head tail) (suc c1) zero b1 b2 hc hb = grind
+image_keep_bytes_monotone (NatCons head tail) (suc c1) (suc c2) b1 b2 hc hb =
+    grind (image_keep_bytes_monotone tail c1 c2 (b1 - head) (b2 - head) grind grind)
+
+-- Joint boundedness witness for any list and caps.
+pub image_keep_bounded :
+    (sizes : NatList) (mc mb : ℕ)
+    → (plan : ImgKeepPlan) × (plan ≡ plan_image_keep sizes mc mb × (img_kept_count plan ≤ mc × img_kept_bytes plan ≤ mb))
+unfolding plan_image_keep img_kept_count img_kept_bytes image_keep_cons
+image_keep_bounded NatNil mc mb = (MkImgKeepPlan 0 0 0, (refl, (grind, grind)))
+image_keep_bounded (NatCons head tail) zero mb = (plan_image_keep (NatCons head tail) zero mb, (refl, (grind, grind)))
+image_keep_bounded (NatCons head tail) (suc mc) mb =
+    (plan_image_keep (NatCons head tail) (suc mc) mb, (refl, (
+        grind (image_keep_bounded tail mc (mb - head)),
+        grind (image_keep_bounded tail mc (mb - head))
+    )))

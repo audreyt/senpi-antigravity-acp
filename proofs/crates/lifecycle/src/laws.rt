@@ -1,0 +1,190 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+
+ghost {
+    from Rattle.senpi_lifecycle.specs use
+        BindNone, BrBindingCorrupt, BrCompaction, BranchCons, BranchList,
+        CallAborted, CallDetached, CallDetaching, EvAbort, EvFinishDetach,
+        KeepBridge, MixAllParked, MixPartial, MkBridgeState, PhaseActive,
+        PhaseDetaching, PhaseParked, PreserveGenMismatch, PreserveLiveOwner,
+        ResDetachFirst, ResReplyParked, SessPhase, StopBridge,
+        call_is_detached_visible, can_dispatch_prompt, decide_bridge_stop_if_idle,
+        decide_continuity, decide_tool_resolution, decide_workspace_prune,
+        decide_workspace_remove, is_delta_decision, is_evictable, is_idle_phase,
+        scan_newest_binding, step_call_state
+};
+
+#[total]
+pub fn delta_implies_idle_phase()
+    ensures {
+        (p : SessPhase) → (hb hm nb : Bool) →
+        is_delta_decision (decide_continuity p hb hm nb) ≡ true →
+        is_idle_phase p ≡ true
+    }
+{}
+
+#[total]
+pub fn delta_implies_dispatchable()
+    ensures {
+        (p : SessPhase) → (hb hm nb : Bool) →
+        is_delta_decision (decide_continuity p hb hm nb) ≡ true →
+        can_dispatch_prompt p ≡ true
+    }
+{}
+
+#[total]
+pub fn active_never_dispatches()
+    ensures {
+        can_dispatch_prompt PhaseActive ≡ false
+    }
+{}
+
+#[total]
+pub fn parked_never_dispatches()
+    ensures {
+        can_dispatch_prompt PhaseParked ≡ false
+    }
+{}
+
+#[total]
+pub fn detaching_never_dispatches()
+    ensures {
+        can_dispatch_prompt PhaseDetaching ≡ false
+    }
+{}
+
+#[total]
+pub fn mixed_results_always_detach_first()
+    ensures {
+        (tc cc sc : Bool) →
+        decide_tool_resolution MixPartial tc cc sc ≡ ResDetachFirst
+    }
+{}
+
+#[total]
+pub fn tools_change_detaches_parked()
+    ensures {
+        (cc sc : Bool) →
+        decide_tool_resolution MixAllParked true cc sc ≡ ResDetachFirst
+    }
+{}
+
+#[total]
+pub fn controls_change_detaches_parked()
+    ensures {
+        (tc sc : Bool) →
+        decide_tool_resolution MixAllParked tc true sc ≡ ResDetachFirst
+    }
+{}
+
+#[total]
+pub fn system_prompt_alone_keeps_parked()
+    ensures {
+        (sc : Bool) →
+        decide_tool_resolution MixAllParked false false sc ≡ ResReplyParked
+    }
+{}
+
+#[total]
+pub fn abort_mid_detach_stays_private()
+    ensures {
+        (aborted : Bool) →
+        call_is_detached_visible (step_call_state (CallDetaching aborted) EvAbort)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn finish_detach_publishes_aborted()
+    ensures {
+        (aborted : Bool) →
+        step_call_state
+            (step_call_state (CallDetaching aborted) EvAbort)
+            EvFinishDetach
+        ≡ CallAborted
+    }
+{}
+
+#[total]
+pub fn finish_detach_publishes_detached()
+    ensures {
+        step_call_state (CallDetaching false) EvFinishDetach ≡ CallDetached
+    }
+{}
+
+#[total]
+pub fn compaction_blocks_binding()
+    ensures {
+        (rest : BranchList) →
+        scan_newest_binding (BranchCons BrCompaction rest) ≡ BindNone
+    }
+{}
+
+#[total]
+pub fn corrupt_binding_fails_closed()
+    ensures {
+        (rest : BranchList) →
+        scan_newest_binding (BranchCons BrBindingCorrupt rest) ≡ BindNone
+    }
+{}
+
+#[total]
+pub fn non_idle_never_evicted()
+    ensures {
+        (p : SessPhase) → (pending : Bool) →
+        is_idle_phase p ≡ false →
+        is_evictable p pending ≡ false
+    }
+{}
+
+#[total]
+pub fn remove_gen_mismatch_preserves()
+    ensures {
+        (exp gap : ℕ) → (live in_use : Bool) →
+        decide_workspace_remove exp (exp + (1 + gap)) live in_use
+        ≡ PreserveGenMismatch
+    }
+{}
+
+#[total]
+pub fn remove_live_owner_preserves()
+    ensures {
+        (gen : ℕ) → (in_use : Bool) →
+        decide_workspace_remove gen gen true in_use ≡ PreserveLiveOwner
+    }
+{}
+
+#[total]
+pub fn prune_gen_mismatch_preserves()
+    ensures {
+        (exp gap : ℕ) → (live expired : Bool) →
+        decide_workspace_prune exp (exp + (1 + gap)) live expired
+        ≡ PreserveGenMismatch
+    }
+{}
+
+#[total]
+pub fn prune_live_owner_preserves()
+    ensures {
+        (gen : ℕ) → (expired : Bool) →
+        decide_workspace_prune gen gen true expired ≡ PreserveLiveOwner
+    }
+{}
+
+#[total]
+pub fn active_lease_blocks_bridge_stop()
+    ensures {
+        (running : Bool) → (rest : ℕ) → (io : Bool) →
+        decide_bridge_stop_if_idle (MkBridgeState running (1 + rest) io)
+        ≡ KeepBridge
+    }
+{}
+
+#[total]
+pub fn idle_bridge_with_zero_leases_stops()
+    ensures {
+        decide_bridge_stop_if_idle (MkBridgeState true 0 false) ≡ StopBridge
+    }
+{}

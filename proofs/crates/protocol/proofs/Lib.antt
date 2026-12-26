@@ -1,0 +1,170 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_protocol.crate.needs as needs
+use Rattle.senpi_protocol.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-classify_error-returns-clause-def_eq {𝓁} : needs.kernel-classify_error-returns-clause-def_eq-goal {𝓁}
+unfolding specs.classify_error
+kernel-classify_error-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-keep_conversation_on_error-returns-clause-def_eq {𝓁} : needs.kernel-keep_conversation_on_error-returns-clause-def_eq-goal {𝓁}
+unfolding specs.keep_conversation_on_error
+kernel-keep_conversation_on_error-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-notice_step_eval-returns-clause-def_eq {𝓁} : needs.kernel-notice_step_eval-returns-clause-def_eq-goal {𝓁}
+unfolding specs.notice_step_eval
+kernel-notice_step_eval-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-step_notice-returns-clause-def_eq {𝓁} : needs.kernel-step_notice-returns-clause-def_eq-goal {𝓁}
+unfolding specs.step_notice
+kernel-step_notice-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-route_bridge_rpc-returns-clause-def_eq {𝓁} : needs.kernel-route_bridge_rpc-returns-clause-def_eq-goal {𝓁}
+unfolding specs.route_bridge_rpc
+kernel-route_bridge_rpc-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-route_bridge_body_ok-returns-clause-def_eq {𝓁} : needs.kernel-route_bridge_body_ok-returns-clause-def_eq-goal {𝓁}
+unfolding specs.route_bridge_body_ok
+kernel-route_bridge_body_ok-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-route_bridge_post-returns-clause-def_eq {𝓁} : needs.kernel-route_bridge_post-returns-clause-def_eq-goal {𝓁}
+unfolding specs.route_bridge_post
+kernel-route_bridge_post-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-route_bridge_http-returns-clause-def_eq {𝓁} : needs.kernel-route_bridge_http-returns-clause-def_eq-goal {𝓁}
+unfolding specs.route_bridge_http
+kernel-route_bridge_http-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-classify_jsonrpc_frame-returns-clause-def_eq {𝓁} : needs.kernel-classify_jsonrpc_frame-returns-clause-def_eq-goal {𝓁}
+unfolding specs.classify_jsonrpc_frame
+kernel-classify_jsonrpc_frame-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-on_stdin_error-returns-clause-def_eq {𝓁} : needs.kernel-on_stdin_error-returns-clause-def_eq-goal {𝓁}
+unfolding specs.on_stdin_error
+kernel-on_stdin_error-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-sub_verdict_of-returns-clause-def_eq {𝓁} : needs.kernel-sub_verdict_of-returns-clause-def_eq-goal {𝓁}
+unfolding specs.sub_verdict_of
+kernel-sub_verdict_of-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-check_sub_output_append-returns-clause-def_eq {𝓁} : needs.kernel-check_sub_output_append-returns-clause-def_eq-goal {𝓁}
+unfolding specs.check_sub_output_append
+kernel-check_sub_output_append-returns-clause-def_eq known = grind (default_tactic)
+
+law-aborted_dominates_all_errors : (is_auth : Bool) → (is_rl : Bool) → ((specs.classify_error (true) (is_auth) (is_rl)) ≡ specs.ErrAborted)
+unfolding specs.classify_error
+law-aborted_dominates_all_errors b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-aborted_dominates_all_errors-returns {𝓁} : needs.laws-aborted_dominates_all_errors-returns-goal {𝓁}
+laws-aborted_dominates_all_errors-returns known = law-aborted_dominates_all_errors
+
+law-auth_dominates_rate_limit_and_other : (is_rl : Bool) → ((specs.classify_error (false) (true) (is_rl)) ≡ specs.ErrAuth)
+unfolding specs.classify_error
+law-auth_dominates_rate_limit_and_other b2r_argvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-auth_dominates_rate_limit_and_other-returns {𝓁} : needs.laws-auth_dominates_rate_limit_and_other-returns-goal {𝓁}
+laws-auth_dominates_rate_limit_and_other-returns known = law-auth_dominates_rate_limit_and_other
+
+law-rate_limit_when_no_abort_or_auth : ((specs.classify_error (false) (false) (true)) ≡ specs.ErrRateLimit)
+unfolding specs.classify_error
+law-rate_limit_when_no_abort_or_auth = grind (default_tactic)
+
+pub laws-rate_limit_when_no_abort_or_auth-returns {𝓁} : needs.laws-rate_limit_when_no_abort_or_auth-returns-goal {𝓁}
+laws-rate_limit_when_no_abort_or_auth-returns known = law-rate_limit_when_no_abort_or_auth
+
+law-other_when_no_flags : ((specs.classify_error (false) (false) (false)) ≡ specs.ErrOther)
+unfolding specs.classify_error
+law-other_when_no_flags = grind (default_tactic)
+
+pub laws-other_when_no_flags-returns {𝓁} : needs.laws-other_when_no_flags-returns-goal {𝓁}
+laws-other_when_no_flags-returns known = law-other_when_no_flags
+
+law-auth_never_keeps_conversation : ((specs.keep_conversation_on_error (specs.ErrAuth)) ≡ false)
+unfolding specs.keep_conversation_on_error
+law-auth_never_keeps_conversation = grind (default_tactic)
+
+pub laws-auth_never_keeps_conversation-returns {𝓁} : needs.laws-auth_never_keeps_conversation-returns-goal {𝓁}
+laws-auth_never_keeps_conversation-returns known = law-auth_never_keeps_conversation
+
+law-other_never_keeps_conversation : ((specs.keep_conversation_on_error (specs.ErrOther)) ≡ false)
+unfolding specs.keep_conversation_on_error
+law-other_never_keeps_conversation = grind (default_tactic)
+
+pub laws-other_never_keeps_conversation-returns {𝓁} : needs.laws-other_never_keeps_conversation-returns-goal {𝓁}
+laws-other_never_keeps_conversation-returns known = law-other_never_keeps_conversation
+
+law-quota_hit_always_triggers_429 : (has_held : Bool) → (is_prefix : Bool) → (next_len : ℕ) → (max_len : ℕ) → ((specs.step_notice (has_held) (is_prefix) (true) (next_len) (max_len)) ≡ specs.NoticeTrigger429)
+unfolding specs.step_notice specs.notice_step_eval
+law-quota_hit_always_triggers_429 b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-quota_hit_always_triggers_429-returns {𝓁} : needs.laws-quota_hit_always_triggers_429-returns-goal {𝓁}
+laws-quota_hit_always_triggers_429-returns known = law-quota_hit_always_triggers_429
+
+law-overlong_notice_never_held : (has_held : Bool) → (is_prefix : Bool) → (max_len : ℕ) → (excess : ℕ) → ((specs.step_notice (has_held) (is_prefix) (false) (((max_len) + (((1) + (excess))))) (max_len)) ≢ specs.NoticeHold)
+unfolding specs.step_notice specs.notice_step_eval
+law-overlong_notice_never_held b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-overlong_notice_never_held-returns {𝓁} : needs.laws-overlong_notice_never_held-returns-goal {𝓁}
+laws-overlong_notice_never_held-returns known = law-overlong_notice_never_held
+
+law-wrong_path_always_404 : (auth_pre : Bool) → (m : specs.HttpMethod) → (bs : specs.BodyReadStatus) → (auth_post : Bool) → (json_ok : Bool) → (rpc_valid : Bool) → (has_id : Bool) → (mm : specs.McpMethod) → (tn_ok : Bool) → ((specs.route_bridge_http (false) (auth_pre) (m) (bs) (auth_post) (json_ok) (rpc_valid) (has_id) (mm) (tn_ok)) ≡ specs.Route404)
+unfolding specs.route_bridge_http specs.route_bridge_post specs.route_bridge_body_ok specs.route_bridge_rpc
+law-wrong_path_always_404 b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvv8 = grind (default_tactic)
+
+pub laws-wrong_path_always_404-returns {𝓁} : needs.laws-wrong_path_always_404-returns-goal {𝓁}
+laws-wrong_path_always_404-returns known = law-wrong_path_always_404
+
+law-unauthed_pre_always_401 : (m : specs.HttpMethod) → (bs : specs.BodyReadStatus) → (auth_post : Bool) → (json_ok : Bool) → (rpc_valid : Bool) → (has_id : Bool) → (mm : specs.McpMethod) → (tn_ok : Bool) → ((specs.route_bridge_http (true) (false) (m) (bs) (auth_post) (json_ok) (rpc_valid) (has_id) (mm) (tn_ok)) ≡ specs.Route401)
+unfolding specs.route_bridge_http specs.route_bridge_post specs.route_bridge_body_ok specs.route_bridge_rpc
+law-unauthed_pre_always_401 b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvv7 = grind (default_tactic)
+
+pub laws-unauthed_pre_always_401-returns {𝓁} : needs.laws-unauthed_pre_always_401-returns-goal {𝓁}
+laws-unauthed_pre_always_401-returns known = law-unauthed_pre_always_401
+
+law-unauthed_post_always_401 : (json_ok : Bool) → (rpc_valid : Bool) → (has_id : Bool) → (mm : specs.McpMethod) → (tn_ok : Bool) → ((specs.route_bridge_http (true) (true) (specs.HttpPost) (specs.BodyOk) (false) (json_ok) (rpc_valid) (has_id) (mm) (tn_ok)) ≡ specs.Route401)
+unfolding specs.route_bridge_http specs.route_bridge_post specs.route_bridge_body_ok specs.route_bridge_rpc
+law-unauthed_post_always_401 b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-unauthed_post_always_401-returns {𝓁} : needs.laws-unauthed_post_always_401-returns-goal {𝓁}
+laws-unauthed_post_always_401-returns known = law-unauthed_post_always_401
+
+law-body_too_large_returns_413 : (auth_post : Bool) → (json_ok : Bool) → (rpc_valid : Bool) → (has_id : Bool) → (mm : specs.McpMethod) → (tn_ok : Bool) → ((specs.route_bridge_http (true) (true) (specs.HttpPost) (specs.BodyTooLarge) (auth_post) (json_ok) (rpc_valid) (has_id) (mm) (tn_ok)) ≡ specs.Route413)
+unfolding specs.route_bridge_http specs.route_bridge_post specs.route_bridge_body_ok specs.route_bridge_rpc
+law-body_too_large_returns_413 b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvv5 = grind (default_tactic)
+
+pub laws-body_too_large_returns_413-returns {𝓁} : needs.laws-body_too_large_returns_413-returns-goal {𝓁}
+laws-body_too_large_returns_413-returns known = law-body_too_large_returns_413
+
+law-non_int_id_never_matches_response : (is_obj : Bool) → (has_id : Bool) → (matches : Bool) → ((specs.classify_jsonrpc_frame (is_obj) (false) (has_id) (false) (matches)) ≡ specs.FrameIgnore)
+unfolding specs.classify_jsonrpc_frame
+law-non_int_id_never_matches_response b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-non_int_id_never_matches_response-returns {𝓁} : needs.laws-non_int_id_never_matches_response-returns-goal {𝓁}
+laws-non_int_id_never_matches_response-returns known = law-non_int_id_never_matches_response
+
+law-unmatched_id_never_matches_response : (is_obj : Bool) → (has_id : Bool) → (safe_int : Bool) → ((specs.classify_jsonrpc_frame (is_obj) (false) (has_id) (safe_int) (false)) ≡ specs.FrameIgnore)
+unfolding specs.classify_jsonrpc_frame
+law-unmatched_id_never_matches_response b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-unmatched_id_never_matches_response-returns {𝓁} : needs.laws-unmatched_id_never_matches_response-returns-goal {𝓁}
+laws-unmatched_id_never_matches_response-returns known = law-unmatched_id_never_matches_response
+
+law-stdin_error_always_closes : (st : specs.ClientTransportState) → ((specs.on_stdin_error (st)) ≡ specs.ConnClosed)
+unfolding specs.on_stdin_error
+law-stdin_error_always_closes b2r_argvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-stdin_error_always_closes-returns {𝓁} : needs.laws-stdin_error_always_closes-returns-goal {𝓁}
+laws-stdin_error_always_closes-returns known = law-stdin_error_always_closes
+
+law-sub_append_never_exceeds_max : (cur_len : ℕ) → (add_len : ℕ) → (max_len : ℕ) → (excess : ℕ) → (((cur_len) + (add_len)) ≡ ((max_len) + (((1) + (excess))))) → ((specs.check_sub_output_append (cur_len) (add_len) (max_len)) ≡ specs.SubOverflowCancel)
+unfolding specs.check_sub_output_append specs.sub_verdict_of
+law-sub_append_never_exceeds_max b2r_argvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvv3 given = grind (default_tactic)
+
+pub laws-sub_append_never_exceeds_max-returns {𝓁} : needs.laws-sub_append_never_exceeds_max-returns-goal {𝓁}
+laws-sub_append_never_exceeds_max-returns known = law-sub_append_never_exceeds_max

@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.senpi_budget.crate.given {𝓁} as given
+use Rattle.senpi_budget.specs as specs
+from native.List use length
+from RattleGenerated.Prelude use ℕ
+from RattleOwnership.References use RefValue
+
+abbrev pub kernel-NatList-impl-Drop-drop-size : specs.NatList → ℕ
+kernel-NatList-impl-Drop-drop-size = specs.b2r_size_NatList
+abbrev pub kernel-NatList-impl-Clone-clone-size : RefValue specs.NatList → ℕ
+kernel-NatList-impl-Clone-clone-size self = specs.b2r_size_NatList self.now
+
+abbrev pub kernel-nat_list_len-size : given.kernel-nat_list_len-size-type
+kernel-nat_list_len-size xs = specs.b2r_size_NatList xs
+
+abbrev pub kernel-plan_suffix_fit-size : given.kernel-plan_suffix_fit-size-type
+kernel-plan_suffix_fit-size costs budget = specs.b2r_size_NatList costs
+
+abbrev pub kernel-plan_image_keep-size : given.kernel-plan_image_keep-size-type
+kernel-plan_image_keep-size sizes max_count max_bytes = specs.b2r_size_NatList sizes

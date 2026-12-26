@@ -1,0 +1,380 @@
+#!/usr/bin/env bun
+/**
+ * Planted-fault verification harness for the Bend exoskeletal core.
+ *
+ * Follows the 5-check Pocket Polis pattern, PLUS an independent AnTT `b2r prove`
+ * refutation check on each broken kernel:
+ *   1. Real kernel satisfies all hypotheses (`real/GIVEN.bend`)
+ *   2. Real kernel satisfies the law at the witness (`real/PROMISE.bend`)
+ *   3. Broken kernel still typechecks and satisfies hypotheses (`broken/GIVEN.bend`)
+ *   4. Broken kernel VIOLATES the law at the witness (`broken/PROMISE.bend` fails)
+ *   5. Broken kernel fails `PROOF.bend` (`broken/PROOF.bend` fails)
+ *   6. `b2r 0.3.0` + AnTT `b2r prove` independently refuses the law on the broken kernel
+ *      (`refuted` or `not found`, never `proved`)
+ *
+ * Usage:
+ *   bun scripts/core-faults.mjs [LANE ...]
+ */
+import { execFile, spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { availableParallelism, homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const defaultBend = join(homedir(), ".bend/bin/bend");
+const bendBin = process.env.BEND_BIN || (existsSync(defaultBend) ? defaultBend : "bend");
+const b2rCli = join(root, "node_modules/bend2rattle/src/cli.ts");
+
+/** [lane, fault description, law name, witness map, exact unique from, replacement to] */
+const FAULTS = [
+  [
+    "policy",
+    "A4: invalid authMethod silently falls back to GeminiKey allow",
+    "invalid_auth_always_denies",
+    { op: "K.OpStream{}", gflag: "K.FlagOn{}", eflag: "K.EnvAbsent{}", sentinel: "False{}" },
+    "    case AuthInvalid{}:\n      GateDeny{DenyInvalidAuth{}}",
+    "    case AuthInvalid{}:\n      GateAllow{GeminiKey{}}",
+  ],
+  [
+    "policy",
+    "S3: unexecutable explicit env executable silently falls back to PATH",
+    "explicit_exe_env_fails_closed",
+    { s: "K.ExeMissing{}" },
+    "    case ExeNotExecutable{}:\n      ExeFailClosed{}",
+    "    case ExeNotExecutable{}:\n      ExeSearchPath{}",
+  ],
+  [
+    "env",
+    "Subscription lane leaks non-empty GEMINI_API_KEY",
+    "sub_drops_gemini_key",
+    { val: "K.ValNonEmpty{}" },
+    "    case LaneGeminiKey{} VarGeminiKey{} ValNonEmpty{}:\n      KeepVar{}",
+    "    case _ VarGeminiKey{} ValNonEmpty{}:\n      KeepVar{}",
+  ],
+  [
+    "env",
+    "E3: empty XDG_RUNTIME_DIR fails to fall back to /run/user/<uid>",
+    "empty_xdg_uses_run_user",
+    {},
+    "        case ValEmpty{}:\n          match has_uid run_user_exists:\n            case True{} True{}:\n              UseRunUserUid{}",
+    "        case ValEmpty{}:\n          match has_uid run_user_exists:\n            case True{} True{}:\n              LeaveRuntimeDirUnset{}",
+  ],
+  [
+    "permissions",
+    "Subscription lane approves a permission request instead of cancelling",
+    "sub_always_cancels_permission",
+    {
+      s_ok: "True{}",
+      turn_ok: "True{}",
+      id_ok: "True{}",
+      allow_ok: "True{}",
+      nk: "K.NameBridgeCanonical{}",
+      tk: "K.TitleNone{}",
+      ck: "K.KindOther{}",
+      rb: "K.BagAbsent{}",
+      ab: "K.BagAbsent{}",
+      agree: "True{}",
+      tmatch: "True{}",
+      opts: "K.MkOptionAvail{True{}, False{}, False{}, False{}}",
+    },
+    "    case PermSubscription{}:\n      MkPermDecision{False{}, PickCancel{}}",
+    "    case PermSubscription{}:\n      MkPermDecision{True{}, PickAllowOnce{}}",
+  ],
+  [
+    "permissions",
+    "P1.3: active tool_call_update bypasses missing call_mcp_tool bag check",
+    "tool_call_update_missing_bags_refused",
+    {
+      tk: "K.TitleNone{}",
+      ck: "K.KindOther{}",
+      agree: "False{}",
+      tmatch: "False{}",
+      allow_ok: "True{}",
+    },
+    "    case PermProvider{} _ StatActive{}:\n      guard_provider_by_name(StatActive{}, name_kind, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag, in_allowlist)",
+    "    case PermProvider{} _ StatActive{}:\n      GuardAllow{}",
+  ],
+  [
+    "protocol",
+    "Bridge HTTP allows unauthenticated pre-body request instead of 401",
+    "unauthed_pre_always_401",
+    {
+      m: "K.HttpPost{}",
+      bs: "K.BodyOk{}",
+      auth_post: "True{}",
+      json_ok: "True{}",
+      rpc_valid: "True{}",
+      has_id: "True{}",
+      mm: "K.McpToolsCall{}",
+      tn_ok: "True{}",
+    },
+    "    case True{} False{} _:\n      Route401{}",
+    "    case True{} False{} _:\n      Route204{}",
+  ],
+  [
+    "protocol",
+    "P1.7: JSON-RPC response matcher ignores strict safe-integer ID guard",
+    "non_int_id_never_matches_response",
+    { is_obj: "True{}", has_id: "True{}", matches: "True{}" },
+    "        case True{} True{} True{}:\n          FrameMatchResponse{}",
+    "        case True{} _ True{}:\n          FrameMatchResponse{}",
+  ],
+  [
+    "controls",
+    "SUB1: malformed config_option_update bypasses well-formed check",
+    "malformed_config_update_drifts",
+    {
+      lane: "K.CtrlSubscription{}",
+      hm: "True{}",
+      m: "1n",
+      ht: "False{}",
+      t: "K.NoTier{}",
+      seq: "1n",
+      gap: "0n",
+      hmo: "True{}",
+      rm: "1n",
+      hto: "False{}",
+      rt: "K.NoTier{}",
+    },
+    "  base_ok = Bool.and(payload_well_formed, Bool.and(has_model_opt, Bool.and(has_model, Nat.is_eq(reported_model, model_id))))",
+    "  base_ok = Bool.and(has_model_opt, Bool.and(has_model, Nat.is_eq(reported_model, model_id)))",
+  ],
+  [
+    "lifecycle",
+    "T1: can_dispatch_prompt permits prompt dispatch while session is non-idle (PhaseActive)",
+    "active_never_dispatches",
+    {},
+    "    case PhaseDetachedReady{}:\n      True{}\n    case _:\n      False{}",
+    "    case PhaseDetachedReady{}:\n      True{}\n    case _:\n      True{}",
+  ],
+  [
+    "lifecycle",
+    "T2: mixed parked+detached tool results reply parked instead of detaching first",
+    "mixed_results_always_detach_first",
+    { tc: "False{}", cc: "False{}", sc: "False{}" },
+    "    case MixPartial{}:\n      ResDetachFirst{}",
+    "    case MixPartial{}:\n      ResReplyParked{}",
+  ],
+  [
+    "lifecycle",
+    "H4: abort during detach immediately exposes CallAborted before FinishDetach",
+    "abort_mid_detach_stays_private",
+    { aborted: "False{}" },
+    "        case CallDetaching{aborted}:\n          CallDetaching{True{}}",
+    "        case CallDetaching{aborted}:\n          CallAborted{}",
+  ],
+  [
+    "lifecycle",
+    "T7: bridge stop ignores active lease count and stops live bridge",
+    "active_lease_blocks_bridge_stop",
+    { running: "True{}", rest: "0n", io: "False{}" },
+    "    case True{} 1n+rest:\n      KeepBridge{}",
+    "    case True{} 1n+rest:\n      StopBridge{}",
+  ],
+  [
+    "budget",
+    "M6: schema compaction drops verbatim preservation for literal keywords",
+    "literal_keywords_always_verbatim",
+    {},
+    "    case KwLiteral{}:\n      True{}",
+    "    case KwLiteral{}:\n      False{}",
+  ],
+];
+
+function readLaws(source) {
+  const laws = new Map();
+  const words = source.replace(
+    /^law (\w+):\n((?:[ \t]+.*\n?|\n(?=[ \t]))+)/gm,
+    (_, name, body) => {
+      laws.set(name, body);
+      return "";
+    },
+  );
+  return { laws, words };
+}
+
+function atExample(body, example) {
+  const start = body.search(/^ {2}\{(?=[^\n]*)/m);
+  if (start === -1) throw new Error(`Could not locate law conclusion in:\n${body}`);
+  const binders = [...body.slice(0, start).matchAll(/^ {2}for \+?(\w+): (.+)$/gm)];
+  const used = new Set();
+  const fill = (text) =>
+    binders.reduce((out, [, name, type]) => {
+      if (type.startsWith("{")) return out;
+      if (!Object.hasOwn(example, name)) throw new Error(`the example lacks ${name}`);
+      used.add(name);
+      const value = `(${example[name]} : ${type.replace(/^\+/, "")})`;
+      return out.replace(new RegExp(`(?<![\\w.])${name}(?!\\w)`, "g"), () => value);
+    }, text);
+  const given = binders
+    .filter(([, , type]) => type.startsWith("{"))
+    .map(([, , type]) => fill(type));
+  const promise = fill(body.slice(start).trim());
+  for (const name of Object.keys(example)) {
+    if (!used.has(name)) throw new Error(`the law has no ${name}`);
+  }
+  return { given, promise };
+}
+
+const claims = (words, statements) =>
+  `${words}\n${statements
+    .map((text, i) => `law claim_${i}:\n  ${text}\ndef claim_${i}():\n  {==}\n`)
+    .join("\n")}`;
+
+function holds(dir, file) {
+  return new Promise((done, fail) => {
+    execFile(
+      bendBin,
+      [file, "--verdict"],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        env: { ...process.env, BEND_NO_TELEMETRY: "1" },
+      },
+      (error, stdout) => {
+        if (error?.code === "ENOENT") return fail(new Error(`bend binary not found: ${bendBin}`));
+        done({ ok: stdout.trim() === "ALL PROOFS CHECK", stdout });
+      },
+    );
+  });
+}
+
+function b2rProveRefutes(brokenDir, crateOut, crateName, lawName) {
+  const env = { ...process.env, BEND_NO_TELEMETRY: "1" };
+  const emit = spawnSync(
+    "bun",
+    [
+      b2rCli,
+      "--structural",
+      "--laws-module",
+      "--allow-unproved-laws",
+      "--kernel",
+      join(brokenDir, "kernel.bend"),
+      "--laws",
+      join(brokenDir, "LAWS.bend"),
+      "--crate-name",
+      crateName,
+      "--out",
+      crateOut,
+    ],
+    { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env },
+  );
+  if (emit.status !== 0) {
+    throw new Error(`b2r emit failed on broken kernel:\n${emit.stdout}\n${emit.stderr}`);
+  }
+  const prove = spawnSync(
+    "bun",
+    [
+      b2rCli,
+      "prove",
+      crateOut,
+      "--kernel",
+      join(brokenDir, "kernel.bend"),
+      "--laws",
+      join(brokenDir, "LAWS.bend"),
+      "--json",
+    ],
+    { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env },
+  );
+  let json;
+  try {
+    json = JSON.parse(prove.stdout);
+  } catch {
+    throw new Error(`b2r prove returned non-JSON (exit=${prove.status}):\n${prove.stdout}\n${prove.stderr}`);
+  }
+  const entry = (json.laws ?? []).find((l) => l.name === lawName);
+  if (!entry) {
+    throw new Error(`b2r prove JSON missing law '${lawName}'`);
+  }
+  if (entry.status !== "refuted" && entry.status !== "not found") {
+    throw new Error(
+      `b2r prove did not refute broken law '${lawName}' (status=${entry.status}, exit=${prove.status})`,
+    );
+  }
+  return entry.status;
+}
+
+async function plant([lane, fault, law, example, from, to], scratch, index) {
+  const source = (name) => readFileSync(join(root, "core", lane, name), "utf8");
+  const kernel = source("kernel.bend");
+  if (kernel.split(from).length !== 2) {
+    throw new Error(`${lane}/${law}: the text to break must occur exactly once (found ${kernel.split(from).length - 1})`);
+  }
+  const { laws, words } = readLaws(source("LAWS.bend"));
+  if (!laws.has(law)) throw new Error(`${lane}: no law ${law}`);
+  const { given, promise } = atExample(laws.get(law), example);
+
+  const real = join(scratch, `${index}-real`);
+  const broken = join(scratch, `${index}-broken`);
+  const crateOut = join(scratch, `${index}-crate`);
+  for (const dir of [real, broken]) {
+    mkdirSync(dir);
+    cpSync(join(root, "core", lane), dir, { recursive: true });
+    writeFileSync(join(dir, "GIVEN.bend"), claims(words, given));
+    writeFileSync(join(dir, "PROMISE.bend"), claims(words, [promise]));
+  }
+  writeFileSync(join(broken, "kernel.bend"), kernel.replace(from, () => to));
+
+  const [realGiven, realPromise, brokenGiven, brokenPromise, proofs] = await Promise.all([
+    holds(real, "GIVEN.bend"),
+    holds(real, "PROMISE.bend"),
+    holds(broken, "GIVEN.bend"),
+    holds(broken, "PROMISE.bend"),
+    holds(broken, "PROOF.bend"),
+  ]);
+  const wrong =
+    (!realGiven.ok && ["the example does not meet what the law assumes", realGiven]) ||
+    (!realPromise.ok && ["the law does not hold on the real kernel", realPromise]) ||
+    (!brokenGiven.ok && ["the broken kernel does not check, or the assumption changed too", brokenGiven]) ||
+    (brokenPromise.ok && ["the promise still holds on the broken kernel", brokenPromise]) ||
+    (proofs.ok && ["the proofs accept the broken kernel", proofs]);
+  if (wrong) throw new Error(`${lane}/${law}: ${wrong[0]}\n${wrong[1].stdout.trim()}`);
+
+  const anttStatus = b2rProveRefutes(broken, crateOut, `fault_${lane}_${index}`, law);
+  return `CAUGHT ${lane.padEnd(11)} ${fault}\n                  by ${law} (Bend rejected + AnTT ${anttStatus})`;
+}
+
+if (!existsSync(b2rCli)) {
+  console.error(`Missing ${b2rCli}. Run \`vp install\` first.`);
+  process.exit(1);
+}
+
+const only = process.argv.slice(2);
+const todo = FAULTS.filter(([lane]) => only.length === 0 || only.includes(lane));
+if (todo.length === 0) {
+  console.error(`no faults configured for: ${only.join(", ")}`);
+  process.exit(2);
+}
+
+const scratch = mkdtempSync(join(tmpdir(), "senpi-acp-faults-"));
+try {
+  const results = new Array(todo.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const i = next++;
+      results[i] = await plant(todo[i], scratch, i).catch((error) => error);
+    }
+  };
+  const concurrency = Math.max(1, Math.min(4, availableParallelism() >> 1));
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  const failures = results.filter((result) => result instanceof Error);
+  for (const result of results) {
+    console.log(result instanceof Error ? `MISSED ${result.message}` : result);
+  }
+  const lanes = new Set(todo.map(([lane]) => lane)).size;
+  console.log(`${todo.length - failures.length} of ${todo.length} planted faults caught, in ${lanes} kernels`);
+  if (failures.length > 0) process.exitCode = 1;
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}

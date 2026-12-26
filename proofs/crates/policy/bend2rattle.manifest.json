@@ -1,0 +1,333 @@
+{
+  "format": "bend2rattle-manifest-v1",
+  "crate_name": "senpi_policy",
+  "compiler": {
+    "version": "2.0.41",
+    "revision": "4196f030447ad669a56a6fefa061203d8d0c1d5b",
+    "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
+  },
+  "inputs": {
+    "kernel.bend": "1dc6df375dc833860e3bd9ba2eb3e26bf9d65e8a055287048f25e967fe8195a3",
+    "LAWS.bend": "4633801f0dbdf8d2ebb40e07ad97602dba49fa67c6ed397949af75c15e4bac71",
+    "PROOF.bend": "5e0e41f3a34060c82e719f05b33b7aa0f8a0d15e204ed8b265d457fcba840571"
+  },
+  "bend_proof_verified": true,
+  "assumptions": {
+    "nat_representation": "u64",
+    "nat_safe_upper_bound": "9007199254740991",
+    "string_representation": "utf8_bytes_list_nat",
+    "list_representation": "borrowed_slice",
+    "owned_mode": false,
+    "total_functions_stack_caveat": "A Rattle verdict permits stack overflow at any call. Heap exhaustion can also abort execution. Emission alone proves no target contracts."
+  },
+  "adts": [
+    {
+      "name": "ConfigSource",
+      "kind": "enum",
+      "constructors": [
+        "NoConfig",
+        "JsoncConfig",
+        "JsonConfig"
+      ]
+    },
+    {
+      "name": "TriFlag",
+      "kind": "enum",
+      "constructors": [
+        "FlagUnset",
+        "FlagOn",
+        "FlagOff"
+      ]
+    },
+    {
+      "name": "EnvBoolParse",
+      "kind": "enum",
+      "constructors": [
+        "EnvAbsent",
+        "EnvTrue",
+        "EnvFalse",
+        "EnvGarbage"
+      ]
+    },
+    {
+      "name": "AuthKind",
+      "kind": "enum",
+      "constructors": [
+        "GeminiKey",
+        "AgentPlatform",
+        "OauthPersonal",
+        "OauthBusiness"
+      ]
+    },
+    {
+      "name": "AuthSetting",
+      "kind": "enum",
+      "constructors": [
+        "AuthUnset",
+        "AuthValid",
+        "AuthInvalid"
+      ]
+    },
+    {
+      "name": "DenyCode",
+      "kind": "enum",
+      "constructors": [
+        "DenyNone",
+        "DenyInvalidAuth",
+        "DenyDisabled",
+        "DenyNotOptedIn",
+        "DenyEnvGarbage"
+      ]
+    },
+    {
+      "name": "GateVerdict",
+      "kind": "enum",
+      "constructors": [
+        "GateAllow",
+        "GateDeny"
+      ]
+    },
+    {
+      "name": "ProviderOp",
+      "kind": "enum",
+      "constructors": [
+        "OpAvailability",
+        "OpAuthCheck",
+        "OpResolveAmbient",
+        "OpLogin",
+        "OpRefreshToken",
+        "OpRefreshModels",
+        "OpFallback",
+        "OpStream"
+      ]
+    },
+    {
+      "name": "CacheAction",
+      "kind": "enum",
+      "constructors": [
+        "UseCached",
+        "RunProbe"
+      ]
+    },
+    {
+      "name": "ExeSlot",
+      "kind": "enum",
+      "constructors": [
+        "ExeMissing",
+        "ExePresent",
+        "ExeNotExecutable"
+      ]
+    },
+    {
+      "name": "ExeDecision",
+      "kind": "enum",
+      "constructors": [
+        "ExeUseEnv",
+        "ExeUseSetting",
+        "ExeSearchPath",
+        "ExeFailClosed"
+      ]
+    },
+    {
+      "name": "ResumeSetting",
+      "kind": "enum",
+      "constructors": [
+        "ResumeAuto",
+        "ResumeOff"
+      ]
+    }
+  ],
+  "runtime_defs": [
+    {
+      "bend_name": "resolve_global_source",
+      "rust_name": "resolve_global_source",
+      "antt_name": "resolve_global_source",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "merge_env_enabled",
+      "rust_name": "merge_env_enabled",
+      "antt_name": "merge_env_enabled",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "merge_auth_setting",
+      "rust_name": "merge_auth_setting",
+      "antt_name": "merge_auth_setting",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "effective_auth_kind",
+      "rust_name": "effective_auth_kind",
+      "antt_name": "effective_auth_kind",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "gate_with_kind",
+      "rust_name": "gate_with_kind",
+      "antt_name": "gate_with_kind",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_provider_gate",
+      "rust_name": "decide_provider_gate",
+      "antt_name": "decide_provider_gate",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_subscription_enabled",
+      "rust_name": "decide_subscription_enabled",
+      "antt_name": "decide_subscription_enabled",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_cache_action",
+      "rust_name": "decide_cache_action",
+      "antt_name": "decide_cache_action",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_executable",
+      "rust_name": "decide_executable",
+      "antt_name": "decide_executable",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "should_resume_conversation",
+      "rust_name": "should_resume_conversation",
+      "antt_name": "should_resume_conversation",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "is_gate_allow",
+      "rust_name": "is_gate_allow",
+      "antt_name": "is_gate_allow",
+      "attached_laws": []
+    }
+  ],
+  "erased_type_defs": [],
+  "specialized_defs": [
+    "LAWS:is_gate_allow"
+  ],
+  "runtime_primitives_used": [],
+  "laws": [
+    {
+      "name": "jsonc_dominates_json",
+      "placement": "laws_module",
+      "rattle_fn": "laws::jsonc_dominates_json"
+    },
+    {
+      "name": "json_when_no_jsonc",
+      "placement": "laws_module",
+      "rattle_fn": "laws::json_when_no_jsonc"
+    },
+    {
+      "name": "no_config_when_neither",
+      "placement": "laws_module",
+      "rattle_fn": "laws::no_config_when_neither"
+    },
+    {
+      "name": "invalid_auth_always_denies",
+      "placement": "laws_module",
+      "rattle_fn": "laws::invalid_auth_always_denies"
+    },
+    {
+      "name": "env_garbage_fails_closed_provider",
+      "placement": "laws_module",
+      "rattle_fn": "laws::env_garbage_fails_closed_provider"
+    },
+    {
+      "name": "env_garbage_fails_closed_sub",
+      "placement": "laws_module",
+      "rattle_fn": "laws::env_garbage_fails_closed_sub"
+    },
+    {
+      "name": "explicit_disable_dominates_sentinel",
+      "placement": "laws_module",
+      "rattle_fn": "laws::explicit_disable_dominates_sentinel"
+    },
+    {
+      "name": "env_false_dominates_global_on",
+      "placement": "laws_module",
+      "rattle_fn": "laws::env_false_dominates_global_on"
+    },
+    {
+      "name": "default_off_without_sentinel",
+      "placement": "laws_module",
+      "rattle_fn": "laws::default_off_without_sentinel"
+    },
+    {
+      "name": "subscription_non_interference",
+      "placement": "laws_module",
+      "rattle_fn": "laws::subscription_non_interference"
+    },
+    {
+      "name": "sub_default_off",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_default_off"
+    },
+    {
+      "name": "cache_forced_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::cache_forced_runs_probe"
+    },
+    {
+      "name": "cache_meta_mismatch_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::cache_meta_mismatch_runs_probe"
+    },
+    {
+      "name": "cache_clock_skew_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::cache_clock_skew_runs_probe"
+    },
+    {
+      "name": "cache_expired_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::cache_expired_runs_probe"
+    },
+    {
+      "name": "explicit_exe_env_fails_closed",
+      "placement": "laws_module",
+      "rattle_fn": "laws::explicit_exe_env_fails_closed"
+    },
+    {
+      "name": "explicit_exe_setting_fails_closed",
+      "placement": "laws_module",
+      "rattle_fn": "laws::explicit_exe_setting_fails_closed"
+    },
+    {
+      "name": "oauth_personal_allowed_when_enabled",
+      "placement": "laws_module",
+      "rattle_fn": "laws::oauth_personal_allowed_when_enabled"
+    },
+    {
+      "name": "oauth_business_allowed_when_enabled",
+      "placement": "laws_module",
+      "rattle_fn": "laws::oauth_business_allowed_when_enabled"
+    },
+    {
+      "name": "oauth_personal_denied_when_disabled",
+      "placement": "laws_module",
+      "rattle_fn": "laws::oauth_personal_denied_when_disabled"
+    },
+    {
+      "name": "oauth_business_denied_when_disabled",
+      "placement": "laws_module",
+      "rattle_fn": "laws::oauth_business_denied_when_disabled"
+    }
+  ],
+  "generated_files": {
+    "BUILD.bazel": "03f6fac7d00c90ad952c331be7e860563bfb530d643deea9f4d45e8861608a75",
+    "proofs/Lib.antt": "965496e5c9cae64cd78bba494e9d3ae25092162761074b780298c6226fc6c242",
+    "roundtrip/Back.bend": "0ade074f35f0499134e61041841b8386cbc88af6666f80b8a1a15412e4a1d805",
+    "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
+    "roundtrip/Laws.bend": "6ee4820c76d9b213c8a0f7a609562e29944c0086f5ff7cda3119a2c105dd68e3",
+    "roundtrip/LawsCore.bend": "bbee5493064da1ad32dfd62c04864f3f0439cef519ed36c2de195d1986793b26",
+    "roundtrip/Original.bend": "1dc6df375dc833860e3bd9ba2eb3e26bf9d65e8a055287048f25e967fe8195a3",
+    "specs/Lib.antt": "5a5afd1eb43ecac6eef6cd878931452a97ff6e4887f8c8184c69c87ea93ceab5",
+    "src/kernel.rt": "6775e4468e3bc79e6ef8267f3f019a620f4a938fd393ad90c4088076b10aec83",
+    "src/laws.rt": "63b92eefb9da111e058becf99235095b2c9d55378d8d5fcd05cb52eefe959d36",
+    "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
+  }
+}

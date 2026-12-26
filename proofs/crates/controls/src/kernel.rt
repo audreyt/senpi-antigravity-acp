@@ -1,0 +1,486 @@
+use core::marker::Model;
+
+#[derive(Clone, Copy)]
+pub enum Tier {
+    TierLow,
+    TierMed,
+    TierHigh,
+    TierXHigh,
+}
+
+impl Model for Tier {
+    ghost Value = { specs.Tier };
+    ghost TierLow = { specs.TierLow };
+    ghost TierMed = { specs.TierMed };
+    ghost TierHigh = { specs.TierHigh };
+    ghost TierXHigh = { specs.TierXHigh };
+}
+
+#[derive(Clone, Copy)]
+pub enum OptTier {
+    NoTier,
+    SomeTier(Tier),
+}
+
+impl Model for OptTier {
+    ghost Value = { specs.OptTier };
+    ghost NoTier = { specs.NoTier };
+    ghost SomeTier = { λ tier. specs.SomeTier tier };
+}
+
+#[derive(Clone, Copy)]
+pub struct TierMask {
+    pub has_low: bool,
+    pub has_med: bool,
+    pub has_high: bool,
+    pub has_xhigh: bool,
+}
+
+impl Model for TierMask {
+    ghost Value = { specs.TierMask };
+    ghost TierMask = { λ has_low has_med has_high has_xhigh. specs.MkTierMask has_low has_med has_high has_xhigh };
+}
+
+#[derive(Clone, Copy)]
+pub enum FamilyPolicy {
+    EmitNothing,
+    EmitBareOnly,
+    EmitTiersNoBare,
+}
+
+impl Model for FamilyPolicy {
+    ghost Value = { specs.FamilyPolicy };
+    ghost EmitNothing = { specs.EmitNothing };
+    ghost EmitBareOnly = { specs.EmitBareOnly };
+    ghost EmitTiersNoBare = { specs.EmitTiersNoBare };
+}
+
+#[derive(Clone, Copy)]
+pub enum EffortReq {
+    EffNone,
+    EffOff,
+    EffMinimal,
+    EffLow,
+    EffMed,
+    EffHigh,
+    EffXHigh,
+    EffUnknown,
+}
+
+impl Model for EffortReq {
+    ghost Value = { specs.EffortReq };
+    ghost EffNone = { specs.EffNone };
+    ghost EffOff = { specs.EffOff };
+    ghost EffMinimal = { specs.EffMinimal };
+    ghost EffLow = { specs.EffLow };
+    ghost EffMed = { specs.EffMed };
+    ghost EffHigh = { specs.EffHigh };
+    ghost EffXHigh = { specs.EffXHigh };
+    ghost EffUnknown = { specs.EffUnknown };
+}
+
+#[derive(Clone, Copy)]
+pub enum ReconfigPlan {
+    CtrlReady,
+    NeedSetModel(u64),
+    NeedSetThought(Tier),
+    RejectUnsupportedThought(Tier),
+}
+
+impl Model for ReconfigPlan {
+    ghost Value = { specs.ReconfigPlan };
+    ghost CtrlReady = { specs.CtrlReady };
+    ghost NeedSetModel = { λ target_model. specs.NeedSetModel target_model };
+    ghost NeedSetThought = { λ target_thought. specs.NeedSetThought target_thought };
+    ghost RejectUnsupportedThought = { λ requested. specs.RejectUnsupportedThought requested };
+}
+
+#[derive(Clone, Copy)]
+pub struct CtrlState {
+    pub has_model: bool,
+    pub model_id: u64,
+    pub has_thought: bool,
+    pub thought: OptTier,
+    pub seq: u64,
+}
+
+impl Model for CtrlState {
+    ghost Value = { specs.CtrlState };
+    ghost CtrlState = { λ has_model model_id has_thought thought seq. specs.MkCtrlState has_model model_id has_thought thought seq };
+}
+
+#[derive(Clone, Copy)]
+pub enum ReadbackVerdict {
+    RbOk(CtrlState),
+    RbRejectModel,
+    RbRejectThought,
+}
+
+impl Model for ReadbackVerdict {
+    ghost Value = { specs.ReadbackVerdict };
+    ghost RbOk = { λ state. specs.RbOk state };
+    ghost RbRejectModel = { specs.RbRejectModel };
+    ghost RbRejectThought = { specs.RbRejectThought };
+}
+
+#[derive(Clone, Copy)]
+pub enum DriftOutcome {
+    DriftOk(CtrlState),
+    DriftDetected,
+    StaleInvalidate,
+}
+
+impl Model for DriftOutcome {
+    ghost Value = { specs.DriftOutcome };
+    ghost DriftOk = { λ state. specs.DriftOk state };
+    ghost DriftDetected = { specs.DriftDetected };
+    ghost StaleInvalidate = { specs.StaleInvalidate };
+}
+
+#[derive(Clone, Copy)]
+pub enum ControlLane {
+    CtrlProvider,
+    CtrlSubscription,
+}
+
+impl Model for ControlLane {
+    ghost Value = { specs.ControlLane };
+    ghost CtrlProvider = { specs.CtrlProvider };
+    ghost CtrlSubscription = { specs.CtrlSubscription };
+}
+
+#[total]
+pub fn tier_to_nat(t: Tier) -> u64
+    ensures def_eq { result ≡ specs.tier_to_nat (t) }
+{
+    match t {
+        Tier::TierLow => 0u64,
+        Tier::TierMed => 1u64,
+        Tier::TierHigh => 2u64,
+        Tier::TierXHigh => 3u64,
+    }
+}
+
+#[total]
+pub fn tier_eq(a: Tier, b: Tier) -> bool
+    ensures def_eq { result ≡ specs.tier_eq (a) (b) }
+{
+    tier_to_nat(a) == tier_to_nat(b)
+}
+
+#[total]
+pub fn opt_tier_to_nat(t: OptTier) -> u64
+    requires fits { specs.opt_tier_to_nat_fits (t) ≡ true }
+    ensures def_eq { result ≡ specs.opt_tier_to_nat (t) }
+{
+    match t {
+        OptTier::NoTier => 0u64,
+        OptTier::SomeTier(b2r_local0) => tier_to_nat(b2r_local0) + 1u64,
+    }
+}
+
+#[total]
+pub fn opt_tier_eq(a: OptTier, b: OptTier) -> bool
+    requires fits { specs.opt_tier_eq_fits (a) (b) ≡ true }
+    ensures def_eq { result ≡ specs.opt_tier_eq (a) (b) }
+{
+    opt_tier_to_nat(a) == opt_tier_to_nat(b)
+}
+
+#[total]
+pub fn bool_to_nat(b: bool) -> u64
+    ensures def_eq { result ≡ specs.bool_to_nat (b) }
+{
+    match b {
+        true => 1u64,
+        false => 0u64,
+    }
+}
+
+#[total]
+pub fn tier_mask_has(mask: TierMask, tier: Tier) -> bool
+    ensures def_eq { result ≡ specs.tier_mask_has (mask) (tier) }
+{
+    match mask {
+        TierMask { has_low: b2r_local1, has_med: b2r_local2, has_high: b2r_local3, has_xhigh: b2r_local4 } => match tier {
+                Tier::TierLow => b2r_local1,
+                Tier::TierMed => b2r_local2,
+                Tier::TierHigh => b2r_local3,
+                Tier::TierXHigh => b2r_local4,
+            },
+    }
+}
+
+#[total]
+pub fn tier_mask_count(mask: TierMask) -> u64
+    requires fits { specs.tier_mask_count_fits (mask) ≡ true }
+    ensures def_eq { result ≡ specs.tier_mask_count (mask) }
+{
+    match mask {
+        TierMask { has_low: b2r_local5, has_med: b2r_local6, has_high: b2r_local7, has_xhigh: b2r_local8 } => (bool_to_nat(b2r_local5) + bool_to_nat(b2r_local6)) + (bool_to_nat(b2r_local7) + bool_to_nat(b2r_local8)),
+    }
+}
+
+#[total]
+pub fn family_emit_policy(tier_count: u64) -> FamilyPolicy
+    ensures def_eq { result ≡ specs.family_emit_policy (tier_count) }
+{
+    if tier_count == 0 {
+        FamilyPolicy::EmitNothing
+    } else {
+        let b2r_local9 = tier_count - 1;
+        if b2r_local9 == 0 {
+                FamilyPolicy::EmitBareOnly
+            } else {
+                let b2r_local10 = b2r_local9 - 1;
+                FamilyPolicy::EmitTiersNoBare
+            }
+    }
+}
+
+#[total]
+pub fn preferred_tier(req: EffortReq) -> OptTier
+    ensures def_eq { result ≡ specs.preferred_tier (req) }
+{
+    match req {
+        EffortReq::EffNone => OptTier::NoTier,
+        EffortReq::EffOff => OptTier::NoTier,
+        EffortReq::EffMinimal => OptTier::SomeTier(Tier::TierLow),
+        EffortReq::EffLow => OptTier::SomeTier(Tier::TierLow),
+        EffortReq::EffMed => OptTier::SomeTier(Tier::TierMed),
+        EffortReq::EffHigh => OptTier::SomeTier(Tier::TierHigh),
+        EffortReq::EffXHigh => OptTier::SomeTier(Tier::TierXHigh),
+        EffortReq::EffUnknown => OptTier::NoTier,
+    }
+}
+
+#[total]
+pub fn pick_first_tier(mask: TierMask, t1: Tier, t2: Tier, t3: Tier, t4: Tier) -> OptTier
+    ensures def_eq { result ≡ specs.pick_first_tier (mask) (t1) (t2) (t3) (t4) }
+{
+    if tier_mask_has(mask, t1) {
+        OptTier::SomeTier(t1)
+    } else {
+        if tier_mask_has(mask, t2) {
+            OptTier::SomeTier(t2)
+        } else {
+            if tier_mask_has(mask, t3) {
+                OptTier::SomeTier(t3)
+            } else {
+                if tier_mask_has(mask, t4) {
+                    OptTier::SomeTier(t4)
+                } else {
+                    OptTier::NoTier
+                }
+            }
+        }
+    }
+}
+
+#[total]
+pub fn clamp_tier(mask: TierMask, desired: Tier) -> OptTier
+    ensures def_eq { result ≡ specs.clamp_tier (mask) (desired) }
+{
+    match desired {
+        Tier::TierLow => pick_first_tier(mask, Tier::TierLow, Tier::TierMed, Tier::TierHigh, Tier::TierXHigh),
+        Tier::TierMed => pick_first_tier(mask, Tier::TierMed, Tier::TierLow, Tier::TierHigh, Tier::TierXHigh),
+        Tier::TierHigh => pick_first_tier(mask, Tier::TierHigh, Tier::TierMed, Tier::TierLow, Tier::TierXHigh),
+        Tier::TierXHigh => pick_first_tier(mask, Tier::TierXHigh, Tier::TierHigh, Tier::TierMed, Tier::TierLow),
+    }
+}
+
+#[total]
+pub fn check_want(want: OptTier, model_ok: bool, target_model: u64, has_thought: bool, thought: OptTier) -> ReconfigPlan
+    requires fits { specs.check_want_fits (want) (model_ok) (target_model) (has_thought) (thought) ≡ true }
+    ensures def_eq { result ≡ specs.check_want (want) (model_ok) (target_model) (has_thought) (thought) }
+{
+    match want {
+        OptTier::NoTier => if model_ok {
+                ReconfigPlan::CtrlReady
+            } else {
+                ReconfigPlan::NeedSetModel(target_model)
+            },
+        OptTier::SomeTier(b2r_local11) => {
+                let b2r_local12 = has_thought && opt_tier_eq(thought, OptTier::SomeTier(b2r_local11));
+                if model_ok {
+                    if b2r_local12 {
+                        ReconfigPlan::CtrlReady
+                    } else {
+                        ReconfigPlan::NeedSetThought(b2r_local11)
+                    }
+                } else {
+                    ReconfigPlan::NeedSetModel(target_model)
+                }
+            },
+    }
+}
+
+#[total]
+pub fn check_model_then_thought(st: CtrlState, target_model: u64, want: OptTier) -> ReconfigPlan
+    requires fits { specs.check_model_then_thought_fits (st) (target_model) (want) ≡ true }
+    ensures def_eq { result ≡ specs.check_model_then_thought (st) (target_model) (want) }
+{
+    match st {
+        CtrlState { has_model: b2r_local13, model_id: b2r_local14, has_thought: b2r_local15, thought: b2r_local16, seq: b2r_local17 } => {
+                let b2r_local18 = b2r_local13 && (b2r_local14 == target_model);
+                check_want(want, b2r_local18, target_model, b2r_local15, b2r_local16)
+            },
+    }
+}
+
+#[total]
+pub fn plan_reconfig_pref(pref: OptTier, st: CtrlState, target_model: u64, mask: TierMask, supports_thought: bool) -> ReconfigPlan
+    requires fits { specs.plan_reconfig_pref_fits (pref) (st) (target_model) (mask) (supports_thought) ≡ true }
+    ensures def_eq { result ≡ specs.plan_reconfig_pref (pref) (st) (target_model) (mask) (supports_thought) }
+{
+    match pref {
+        OptTier::NoTier => check_model_then_thought(st, target_model, OptTier::NoTier),
+        OptTier::SomeTier(b2r_local19) => {
+                let b2r_local20 = supports_thought && tier_mask_has(mask, b2r_local19);
+                if b2r_local20 {
+                    check_model_then_thought(st, target_model, OptTier::SomeTier(b2r_local19))
+                } else {
+                    ReconfigPlan::RejectUnsupportedThought(b2r_local19)
+                }
+            },
+    }
+}
+
+#[total]
+pub fn plan_reconfig(st: CtrlState, target_model: u64, req: EffortReq, mask: TierMask, supports_thought: bool) -> ReconfigPlan
+    requires fits { specs.plan_reconfig_fits (st) (target_model) (req) (mask) (supports_thought) ≡ true }
+    ensures def_eq { result ≡ specs.plan_reconfig (st) (target_model) (req) (mask) (supports_thought) }
+{
+    plan_reconfig_pref(preferred_tier(req), st, target_model, mask, supports_thought)
+}
+
+#[total]
+pub fn verify_model_readback(st: CtrlState, expected_model: u64, readback_ok: bool, readback_model: u64, new_seq: u64) -> ReadbackVerdict
+    ensures def_eq { result ≡ specs.verify_model_readback (st) (expected_model) (readback_ok) (readback_model) (new_seq) }
+{
+    match st {
+        CtrlState { has_model: b2r_local21, model_id: b2r_local22, has_thought: b2r_local23, thought: b2r_local24, seq: b2r_local25 } => {
+                let b2r_local26 = readback_ok && (readback_model == expected_model);
+                if b2r_local26 {
+                    ReadbackVerdict::RbOk(CtrlState { has_model: true, model_id: expected_model, has_thought: false, thought: OptTier::NoTier, seq: new_seq })
+                } else {
+                    ReadbackVerdict::RbRejectModel
+                }
+            },
+    }
+}
+
+#[total]
+pub fn verify_thought_readback(st: CtrlState, expected_model: u64, expected_tier: Tier, readback_ok: bool, readback_model: u64, readback_has_thought: bool, readback_tier: Tier, new_seq: u64) -> ReadbackVerdict
+    ensures def_eq { result ≡ specs.verify_thought_readback (st) (expected_model) (expected_tier) (readback_ok) (readback_model) (readback_has_thought) (readback_tier) (new_seq) }
+{
+    match st {
+        CtrlState { has_model: b2r_local27, model_id: b2r_local28, has_thought: b2r_local29, thought: b2r_local30, seq: b2r_local31 } => {
+                let b2r_local32 = readback_ok && (readback_model == expected_model);
+                {
+                    let b2r_local33 = readback_has_thought && tier_eq(readback_tier, expected_tier);
+                    if b2r_local32 {
+                        if b2r_local33 {
+                            ReadbackVerdict::RbOk(CtrlState { has_model: true, model_id: expected_model, has_thought: true, thought: OptTier::SomeTier(expected_tier), seq: new_seq })
+                        } else {
+                            ReadbackVerdict::RbRejectThought
+                        }
+                    } else {
+                        ReadbackVerdict::RbRejectModel
+                    }
+                }
+            },
+    }
+}
+
+#[total]
+pub fn expected_parked_thought(st: CtrlState) -> OptTier
+    ensures def_eq { result ≡ specs.expected_parked_thought (st) }
+{
+    match st {
+        CtrlState { has_model: b2r_local34, model_id: b2r_local35, has_thought: b2r_local36, thought: b2r_local37, seq: b2r_local38 } => if b2r_local36 {
+                b2r_local37
+            } else {
+                OptTier::NoTier
+            },
+    }
+}
+
+#[total]
+pub fn check_update_body(has_model: bool, model_id: u64, has_thought: bool, thought: OptTier, update_seq: u64, payload_well_formed: bool, has_model_opt: bool, reported_model: u64, has_thought_opt: bool, reported_thought: OptTier) -> DriftOutcome
+    requires fits { specs.check_update_body_fits (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought) ≡ true }
+    ensures def_eq { result ≡ specs.check_update_body (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought) }
+{
+    {
+        let b2r_local39 = payload_well_formed && (has_model_opt && (has_model && (reported_model == model_id)));
+        {
+            let b2r_local40 = if has_thought {
+                has_thought_opt && opt_tier_eq(reported_thought, thought)
+            } else {
+                true
+            };
+            if b2r_local39 && b2r_local40 {
+                DriftOutcome::DriftOk(CtrlState { has_model: true, model_id: model_id, has_thought: has_thought, thought: thought, seq: update_seq })
+            } else {
+                DriftOutcome::DriftDetected
+            }
+        }
+    }
+}
+
+#[total]
+pub fn check_lane_update(lane: ControlLane, has_model: bool, model_id: u64, has_thought: bool, thought: OptTier, update_seq: u64, payload_well_formed: bool, has_model_opt: bool, reported_model: u64, has_thought_opt: bool, reported_thought: OptTier) -> DriftOutcome
+    requires fits { specs.check_lane_update_fits (lane) (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought) ≡ true }
+    ensures def_eq { result ≡ specs.check_lane_update (lane) (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought) }
+{
+    match lane {
+        ControlLane::CtrlProvider => check_update_body(has_model, model_id, has_thought, thought, update_seq, payload_well_formed, has_model_opt, reported_model, has_thought_opt, reported_thought),
+        ControlLane::CtrlSubscription => check_update_body(has_model, model_id, has_thought, thought, update_seq, payload_well_formed, has_model_opt, reported_model, has_thought_opt, reported_thought),
+    }
+}
+
+#[total]
+pub fn check_turn_config_update(lane: ControlLane, st: CtrlState, update_seq: u64, payload_well_formed: bool, has_model_opt: bool, reported_model: u64, has_thought_opt: bool, reported_thought: OptTier) -> DriftOutcome
+    requires fits { specs.check_turn_config_update_fits (lane) (st) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought) ≡ true }
+    ensures def_eq { result ≡ specs.check_turn_config_update (lane) (st) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought) }
+{
+    match st {
+        CtrlState { has_model: b2r_local41, model_id: b2r_local42, has_thought: b2r_local43, thought: b2r_local44, seq: b2r_local45 } => if update_seq < b2r_local45 {
+                DriftOutcome::StaleInvalidate
+            } else {
+                check_lane_update(lane, b2r_local41, b2r_local42, b2r_local43, b2r_local44, update_seq, payload_well_formed, has_model_opt, reported_model, has_thought_opt, reported_thought)
+            },
+    }
+}
+
+#[total]
+pub fn invalidate_controls(st: CtrlState, next_seq: u64) -> CtrlState
+    ensures def_eq { result ≡ specs.invalidate_controls (st) (next_seq) }
+{
+    match st {
+        CtrlState { has_model: b2r_local46, model_id: b2r_local47, has_thought: b2r_local48, thought: b2r_local49, seq: b2r_local50 } => CtrlState { has_model: false, model_id: 0u64, has_thought: false, thought: OptTier::NoTier, seq: next_seq },
+    }
+}
+
+#[total]
+pub fn provider_cost_is_unknown(lane: ControlLane) -> bool
+    ensures def_eq { result ≡ specs.provider_cost_is_unknown (lane) }
+{
+    match lane {
+        ControlLane::CtrlProvider => true,
+        ControlLane::CtrlSubscription => true,
+    }
+}
+
+#[total]
+pub fn rb_thought_cleared(v: ReadbackVerdict) -> bool
+    requires fits { specs.rb_thought_cleared_fits (v) ≡ true }
+    ensures def_eq { result ≡ specs.rb_thought_cleared (v) }
+{
+    match v {
+        ReadbackVerdict::RbOk(b2r_local143) => match b2r_local143 {
+                CtrlState { has_model: b2r_local144, model_id: b2r_local145, has_thought: b2r_local146, thought: b2r_local147, seq: b2r_local148 } => (!b2r_local146) && opt_tier_eq(b2r_local147, OptTier::NoTier),
+            },
+        b2r_local149 => false,
+    }
+}

@@ -1,0 +1,339 @@
+use core::marker::Model;
+
+#[derive(Clone, Copy)]
+pub enum ErrClass {
+    ErrAborted,
+    ErrAuth,
+    ErrRateLimit,
+    ErrOther,
+}
+
+impl Model for ErrClass {
+    ghost Value = { specs.ErrClass };
+    ghost ErrAborted = { specs.ErrAborted };
+    ghost ErrAuth = { specs.ErrAuth };
+    ghost ErrRateLimit = { specs.ErrRateLimit };
+    ghost ErrOther = { specs.ErrOther };
+}
+
+#[derive(Clone, Copy)]
+pub enum NoticeAction {
+    NoticeIgnore,
+    NoticeHold,
+    NoticeFlush,
+    NoticeTrigger429,
+}
+
+impl Model for NoticeAction {
+    ghost Value = { specs.NoticeAction };
+    ghost NoticeIgnore = { specs.NoticeIgnore };
+    ghost NoticeHold = { specs.NoticeHold };
+    ghost NoticeFlush = { specs.NoticeFlush };
+    ghost NoticeTrigger429 = { specs.NoticeTrigger429 };
+}
+
+#[derive(Clone, Copy)]
+pub enum McpMethod {
+    McpInit,
+    McpPingOrDiscover,
+    McpToolsList,
+    McpToolsCall,
+    McpUnknown,
+}
+
+impl Model for McpMethod {
+    ghost Value = { specs.McpMethod };
+    ghost McpInit = { specs.McpInit };
+    ghost McpPingOrDiscover = { specs.McpPingOrDiscover };
+    ghost McpToolsList = { specs.McpToolsList };
+    ghost McpToolsCall = { specs.McpToolsCall };
+    ghost McpUnknown = { specs.McpUnknown };
+}
+
+#[derive(Clone, Copy)]
+pub enum HttpRoute {
+    Route404,
+    Route401,
+    Route405,
+    Route204,
+    Route413,
+    RouteSilentDrop,
+    Route400Parse,
+    Route400Invalid,
+    Route202Notify,
+    RouteRpcResult,
+    RouteRpcToolsCall,
+    RouteRpcMethodNotFound,
+}
+
+impl Model for HttpRoute {
+    ghost Value = { specs.HttpRoute };
+    ghost Route404 = { specs.Route404 };
+    ghost Route401 = { specs.Route401 };
+    ghost Route405 = { specs.Route405 };
+    ghost Route204 = { specs.Route204 };
+    ghost Route413 = { specs.Route413 };
+    ghost RouteSilentDrop = { specs.RouteSilentDrop };
+    ghost Route400Parse = { specs.Route400Parse };
+    ghost Route400Invalid = { specs.Route400Invalid };
+    ghost Route202Notify = { specs.Route202Notify };
+    ghost RouteRpcResult = { specs.RouteRpcResult };
+    ghost RouteRpcToolsCall = { specs.RouteRpcToolsCall };
+    ghost RouteRpcMethodNotFound = { specs.RouteRpcMethodNotFound };
+}
+
+#[derive(Clone, Copy)]
+pub enum BodyReadStatus {
+    BodyNotRead,
+    BodyOk,
+    BodyTooLarge,
+    BodyAborted,
+}
+
+impl Model for BodyReadStatus {
+    ghost Value = { specs.BodyReadStatus };
+    ghost BodyNotRead = { specs.BodyNotRead };
+    ghost BodyOk = { specs.BodyOk };
+    ghost BodyTooLarge = { specs.BodyTooLarge };
+    ghost BodyAborted = { specs.BodyAborted };
+}
+
+#[derive(Clone, Copy)]
+pub enum HttpMethod {
+    HttpGet,
+    HttpPost,
+    HttpDelete,
+    HttpOther,
+}
+
+impl Model for HttpMethod {
+    ghost Value = { specs.HttpMethod };
+    ghost HttpGet = { specs.HttpGet };
+    ghost HttpPost = { specs.HttpPost };
+    ghost HttpDelete = { specs.HttpDelete };
+    ghost HttpOther = { specs.HttpOther };
+}
+
+#[derive(Clone, Copy)]
+pub enum RpcFrameKind {
+    FrameIgnore,
+    FrameMatchResponse,
+    FrameServerRequest,
+    FrameNotification,
+}
+
+impl Model for RpcFrameKind {
+    ghost Value = { specs.RpcFrameKind };
+    ghost FrameIgnore = { specs.FrameIgnore };
+    ghost FrameMatchResponse = { specs.FrameMatchResponse };
+    ghost FrameServerRequest = { specs.FrameServerRequest };
+    ghost FrameNotification = { specs.FrameNotification };
+}
+
+#[derive(Clone, Copy)]
+pub enum ClientTransportState {
+    ConnOpen,
+    ConnClosed,
+}
+
+impl Model for ClientTransportState {
+    ghost Value = { specs.ClientTransportState };
+    ghost ConnOpen = { specs.ConnOpen };
+    ghost ConnClosed = { specs.ConnClosed };
+}
+
+#[derive(Clone, Copy)]
+pub enum SubAppendVerdict {
+    SubAccept,
+    SubOverflowCancel,
+}
+
+impl Model for SubAppendVerdict {
+    ghost Value = { specs.SubAppendVerdict };
+    ghost SubAccept = { specs.SubAccept };
+    ghost SubOverflowCancel = { specs.SubOverflowCancel };
+}
+
+#[total]
+pub fn classify_error(is_aborted: bool, is_auth: bool, is_rate_limit: bool) -> ErrClass
+    ensures def_eq { result ≡ specs.classify_error (is_aborted) (is_auth) (is_rate_limit) }
+{
+    match is_aborted {
+        true => ErrClass::ErrAborted,
+        false => match is_auth {
+                true => ErrClass::ErrAuth,
+                false => match is_rate_limit {
+                        true => ErrClass::ErrRateLimit,
+                        false => ErrClass::ErrOther,
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn keep_conversation_on_error(cls: ErrClass) -> bool
+    ensures def_eq { result ≡ specs.keep_conversation_on_error (cls) }
+{
+    match cls {
+        ErrClass::ErrAborted => true,
+        ErrClass::ErrRateLimit => true,
+        ErrClass::ErrAuth => false,
+        ErrClass::ErrOther => false,
+    }
+}
+
+#[total]
+pub fn notice_step_eval(has_held: bool, is_retry_prefix: bool, is_quota_hit: bool, fits_len: bool) -> NoticeAction
+    ensures def_eq { result ≡ specs.notice_step_eval (has_held) (is_retry_prefix) (is_quota_hit) (fits_len) }
+{
+    match has_held {
+        true => match is_retry_prefix {
+                true => match is_quota_hit {
+                        true => NoticeAction::NoticeTrigger429,
+                        false => match fits_len {
+                                true => NoticeAction::NoticeHold,
+                                false => NoticeAction::NoticeFlush,
+                            },
+                    },
+                false => match is_quota_hit {
+                        true => NoticeAction::NoticeTrigger429,
+                        false => NoticeAction::NoticeFlush,
+                    },
+            },
+        false => match is_retry_prefix {
+                true => match is_quota_hit {
+                        true => NoticeAction::NoticeTrigger429,
+                        false => match fits_len {
+                                true => NoticeAction::NoticeHold,
+                                false => NoticeAction::NoticeFlush,
+                            },
+                    },
+                false => match is_quota_hit {
+                        true => NoticeAction::NoticeTrigger429,
+                        false => NoticeAction::NoticeIgnore,
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn step_notice(has_held: bool, is_retry_prefix: bool, is_quota_hit: bool, next_len: u64, max_len: u64) -> NoticeAction
+    ensures def_eq { result ≡ specs.step_notice (has_held) (is_retry_prefix) (is_quota_hit) (next_len) (max_len) }
+{
+    notice_step_eval(has_held, is_retry_prefix, is_quota_hit, next_len <= max_len)
+}
+
+#[total]
+pub fn route_bridge_rpc(mcp_method: McpMethod, tool_name_ok: bool) -> HttpRoute
+    ensures def_eq { result ≡ specs.route_bridge_rpc (mcp_method) (tool_name_ok) }
+{
+    match mcp_method {
+        McpMethod::McpInit => HttpRoute::RouteRpcResult,
+        McpMethod::McpPingOrDiscover => HttpRoute::RouteRpcResult,
+        McpMethod::McpToolsList => HttpRoute::RouteRpcResult,
+        McpMethod::McpToolsCall => match tool_name_ok {
+                true => HttpRoute::RouteRpcToolsCall,
+                false => HttpRoute::Route400Invalid,
+            },
+        McpMethod::McpUnknown => HttpRoute::RouteRpcMethodNotFound,
+    }
+}
+
+#[total]
+pub fn route_bridge_body_ok(auth_ok_post: bool, json_ok: bool, rpc_valid: bool, has_id: bool, mcp_method: McpMethod, tool_name_ok: bool) -> HttpRoute
+    ensures def_eq { result ≡ specs.route_bridge_body_ok (auth_ok_post) (json_ok) (rpc_valid) (has_id) (mcp_method) (tool_name_ok) }
+{
+    match auth_ok_post {
+        false => HttpRoute::Route401,
+        true => match json_ok {
+                false => HttpRoute::Route400Parse,
+                true => match rpc_valid {
+                        false => HttpRoute::Route400Invalid,
+                        true => match has_id {
+                                false => HttpRoute::Route202Notify,
+                                true => route_bridge_rpc(mcp_method, tool_name_ok),
+                            },
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn route_bridge_post(body_status: BodyReadStatus, auth_ok_post: bool, json_ok: bool, rpc_valid: bool, has_id: bool, mcp_method: McpMethod, tool_name_ok: bool) -> HttpRoute
+    ensures def_eq { result ≡ specs.route_bridge_post (body_status) (auth_ok_post) (json_ok) (rpc_valid) (has_id) (mcp_method) (tool_name_ok) }
+{
+    match body_status {
+        BodyReadStatus::BodyNotRead => HttpRoute::Route400Invalid,
+        BodyReadStatus::BodyAborted => HttpRoute::RouteSilentDrop,
+        BodyReadStatus::BodyTooLarge => HttpRoute::Route413,
+        BodyReadStatus::BodyOk => route_bridge_body_ok(auth_ok_post, json_ok, rpc_valid, has_id, mcp_method, tool_name_ok),
+    }
+}
+
+#[total]
+pub fn route_bridge_http(path_ok: bool, auth_ok_pre: bool, method: HttpMethod, body_status: BodyReadStatus, auth_ok_post: bool, json_ok: bool, rpc_valid: bool, has_id: bool, mcp_method: McpMethod, tool_name_ok: bool) -> HttpRoute
+    ensures def_eq { result ≡ specs.route_bridge_http (path_ok) (auth_ok_pre) (method) (body_status) (auth_ok_post) (json_ok) (rpc_valid) (has_id) (mcp_method) (tool_name_ok) }
+{
+    match path_ok {
+        false => HttpRoute::Route404,
+        true => match auth_ok_pre {
+                false => HttpRoute::Route401,
+                true => match method {
+                        HttpMethod::HttpGet => HttpRoute::Route405,
+                        HttpMethod::HttpDelete => HttpRoute::Route204,
+                        HttpMethod::HttpOther => HttpRoute::Route405,
+                        HttpMethod::HttpPost => route_bridge_post(body_status, auth_ok_post, json_ok, rpc_valid, has_id, mcp_method, tool_name_ok),
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn classify_jsonrpc_frame(is_object: bool, has_method: bool, has_id: bool, id_is_safe_int: bool, id_matches_pending: bool) -> RpcFrameKind
+    ensures def_eq { result ≡ specs.classify_jsonrpc_frame (is_object) (has_method) (has_id) (id_is_safe_int) (id_matches_pending) }
+{
+    match is_object {
+        false => RpcFrameKind::FrameIgnore,
+        true => match has_method {
+                true => match has_id {
+                        true => RpcFrameKind::FrameServerRequest,
+                        false => RpcFrameKind::FrameNotification,
+                    },
+                false => match has_id {
+                        true => match id_is_safe_int {
+                                true => match id_matches_pending {
+                                        true => RpcFrameKind::FrameMatchResponse,
+                                        b2r_local0 => RpcFrameKind::FrameIgnore,
+                                    },
+                                b2r_local1 => RpcFrameKind::FrameIgnore,
+                            },
+                        b2r_local2 => RpcFrameKind::FrameIgnore,
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn on_stdin_error(state: ClientTransportState) -> ClientTransportState
+    ensures def_eq { result ≡ specs.on_stdin_error (state) }
+{
+    ClientTransportState::ConnClosed
+}
+
+#[total]
+pub fn sub_verdict_of(fits: bool) -> SubAppendVerdict
+    ensures def_eq { result ≡ specs.sub_verdict_of (fits) }
+{
+    match fits {
+        true => SubAppendVerdict::SubAccept,
+        false => SubAppendVerdict::SubOverflowCancel,
+    }
+}
+
+#[total]
+pub fn check_sub_output_append(cur_len: u64, add_len: u64, max_len: u64) -> SubAppendVerdict
+    requires fits { specs.check_sub_output_append_fits (cur_len) (add_len) (max_len) ≡ true }
+    ensures def_eq { result ≡ specs.check_sub_output_append (cur_len) (add_len) (max_len) }
+{
+    sub_verdict_of((cur_len + add_len) <= max_len)
+}

@@ -1,0 +1,71 @@
+-- Arbitrary-trace safety theorems for PermSubscription (SUB2).
+from RattleGenerated.Prelude use Bool, false, true
+from Prim.Native.Nat use ℕ, ◌+◌
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+from specs use BagValidity, CallKind, GuardIgnore, GuardRefuseCancelAndAbort, GuardVerdict, MkPermDecision, OptionAvail, PermDecision, PermOutcome, PermSubscription, PickCancel, StatActive, StatPending, StatTerminal, TitleKind, ToolNameKind, ToolStatus, UpdateKind, decide_permission, guard_tool_update
+
+pub data SubEvent : Type 0 where
+  EvtPerm : Bool → Bool → Bool → Bool → ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → OptionAvail → SubEvent
+  EvtGuard : UpdateKind → ToolStatus → ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → Bool → SubEvent
+
+unfoldable pub verdict_is_allowed : GuardVerdict → ℕ
+verdict_is_allowed GuardIgnore = 0
+verdict_is_allowed GuardRefuseCancelAndAbort = 0
+verdict_is_allowed _ = 1
+
+unfoldable pub perm_is_safe : PermDecision → Bool
+perm_is_safe (MkPermDecision false PickCancel) = true
+perm_is_safe _ = false
+
+unfoldable pub guard_is_safe : ToolStatus → GuardVerdict → Bool
+guard_is_safe StatTerminal GuardIgnore = true
+guard_is_safe StatPending GuardRefuseCancelAndAbort = true
+guard_is_safe StatActive GuardRefuseCancelAndAbort = true
+guard_is_safe _ _ = false
+
+unfoldable pub count_sub_allowed : List SubEvent → ℕ
+count_sub_allowed [] = 0
+count_sub_allowed ((EvtPerm s t i a nk tk ck rb ab ag tm opts) ∷ rest) =
+    (elim (decide_permission PermSubscription s t i a nk tk ck rb ab ag tm opts) [ MkPermDecision allowed _ ↦ (elim allowed [ true ↦ 1 | false ↦ 0 ]) ]) + count_sub_allowed rest
+count_sub_allowed ((EvtGuard upd st nk tk ck rb ab ag tm a) ∷ rest) =
+    verdict_is_allowed (guard_tool_update PermSubscription upd st nk tk ck rb ab ag tm a) + count_sub_allowed rest
+
+unfoldable pub trace_all_sub_safe : List SubEvent → Bool
+trace_all_sub_safe [] = true
+trace_all_sub_safe ((EvtPerm s t i a nk tk ck rb ab ag tm opts) ∷ rest) =
+    (elim (perm_is_safe (decide_permission PermSubscription s t i a nk tk ck rb ab ag tm opts)) [ true ↦ trace_all_sub_safe rest | false ↦ false ])
+trace_all_sub_safe ((EvtGuard upd st nk tk ck rb ab ag tm a) ∷ rest) =
+    (elim (guard_is_safe st (guard_tool_update PermSubscription upd st nk tk ck rb ab ag tm a)) [ true ↦ trace_all_sub_safe rest | false ↦ false ])
+
+-- 1. Across any arbitrary mixed trace of permission requests and tool updates,
+--    PermSubscription allows zero permissions and zero active/pending tools.
+pub sub_trace_zero_allowed :
+    (events : List SubEvent)
+    → count_sub_allowed events ≡ 0
+unfolding count_sub_allowed decide_permission guard_tool_update verdict_is_allowed
+sub_trace_zero_allowed [] = refl
+sub_trace_zero_allowed ((EvtPerm s t i a nk tk ck rb ab ag tm opts) ∷ rest) =
+    grind (sub_trace_zero_allowed rest)
+sub_trace_zero_allowed ((EvtGuard upd StatTerminal nk tk ck rb ab ag tm a) ∷ rest) =
+    grind (sub_trace_zero_allowed rest)
+sub_trace_zero_allowed ((EvtGuard upd StatPending nk tk ck rb ab ag tm a) ∷ rest) =
+    grind (sub_trace_zero_allowed rest)
+sub_trace_zero_allowed ((EvtGuard upd StatActive nk tk ck rb ab ag tm a) ∷ rest) =
+    grind (sub_trace_zero_allowed rest)
+
+-- 2. Every event in any arbitrary trace produces PickCancel (for permissions),
+--    GuardIgnore (for terminal updates), or GuardRefuseCancelAndAbort (for pending/active updates).
+pub sub_trace_all_safe :
+    (events : List SubEvent)
+    → trace_all_sub_safe events ≡ true
+unfolding trace_all_sub_safe decide_permission guard_tool_update perm_is_safe guard_is_safe
+sub_trace_all_safe [] = refl
+sub_trace_all_safe ((EvtPerm s t i a nk tk ck rb ab ag tm opts) ∷ rest) =
+    sub_trace_all_safe rest
+sub_trace_all_safe ((EvtGuard upd StatTerminal nk tk ck rb ab ag tm a) ∷ rest) =
+    sub_trace_all_safe rest
+sub_trace_all_safe ((EvtGuard upd StatPending nk tk ck rb ab ag tm a) ∷ rest) =
+    sub_trace_all_safe rest
+sub_trace_all_safe ((EvtGuard upd StatActive nk tk ck rb ab ag tm a) ∷ rest) =
+    sub_trace_all_safe rest

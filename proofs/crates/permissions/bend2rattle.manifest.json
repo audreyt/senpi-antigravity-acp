@@ -1,0 +1,331 @@
+{
+  "format": "bend2rattle-manifest-v1",
+  "crate_name": "senpi_permissions",
+  "compiler": {
+    "version": "2.0.41",
+    "revision": "4196f030447ad669a56a6fefa061203d8d0c1d5b",
+    "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
+  },
+  "inputs": {
+    "kernel.bend": "d052dd25645463a4079ebe683d28692958868ae09807cde1584905ebae0b26a2",
+    "LAWS.bend": "1ae8bd8b1155e401356c500965f62391fe0792dc414baeb3835c3c70570e40da",
+    "PROOF.bend": "14de9c645c7e749126c7b5710414e2453f7a2f2c524ade1ba0fa6b74f05205f6"
+  },
+  "bend_proof_verified": true,
+  "assumptions": {
+    "nat_representation": "u64",
+    "nat_safe_upper_bound": "9007199254740991",
+    "string_representation": "utf8_bytes_list_nat",
+    "list_representation": "borrowed_slice",
+    "owned_mode": false,
+    "total_functions_stack_caveat": "A Rattle verdict permits stack overflow at any call. Heap exhaustion can also abort execution. Emission alone proves no target contracts."
+  },
+  "adts": [
+    {
+      "name": "BagValidity",
+      "kind": "enum",
+      "constructors": [
+        "BagAbsent",
+        "BagValidHost",
+        "BagInvalid"
+      ]
+    },
+    {
+      "name": "TitleKind",
+      "kind": "enum",
+      "constructors": [
+        "TitleNone",
+        "TitleBridgeCanonical",
+        "TitleCallMcpTool",
+        "TitleMcpBridge",
+        "TitleMcpOther",
+        "TitleOther"
+      ]
+    },
+    {
+      "name": "CallKind",
+      "kind": "enum",
+      "constructors": [
+        "KindExecute",
+        "KindOther"
+      ]
+    },
+    {
+      "name": "ToolNameKind",
+      "kind": "enum",
+      "constructors": [
+        "NameNone",
+        "NameBridgeCanonical",
+        "NameCallMcpTool",
+        "NameHarmlessBuiltin",
+        "NameOther"
+      ]
+    },
+    {
+      "name": "OptionAvail",
+      "kind": "struct",
+      "constructors": [
+        "MkOptionAvail"
+      ]
+    },
+    {
+      "name": "PermOutcome",
+      "kind": "enum",
+      "constructors": [
+        "PickAllowOnce",
+        "PickAllowAlways",
+        "PickRejectOnce",
+        "PickRejectAlways",
+        "PickCancel"
+      ]
+    },
+    {
+      "name": "PermDecision",
+      "kind": "struct",
+      "constructors": [
+        "MkPermDecision"
+      ]
+    },
+    {
+      "name": "PermLane",
+      "kind": "enum",
+      "constructors": [
+        "PermProvider",
+        "PermSubscription"
+      ]
+    },
+    {
+      "name": "ToolStatus",
+      "kind": "enum",
+      "constructors": [
+        "StatPending",
+        "StatActive",
+        "StatTerminal"
+      ]
+    },
+    {
+      "name": "GuardVerdict",
+      "kind": "enum",
+      "constructors": [
+        "GuardAllow",
+        "GuardIgnore",
+        "GuardRefuseCancel",
+        "GuardRefuseCancelAndAbort"
+      ]
+    },
+    {
+      "name": "UpdateKind",
+      "kind": "enum",
+      "constructors": [
+        "UpdToolCall",
+        "UpdToolCallUpdate"
+      ]
+    }
+  ],
+  "runtime_defs": [
+    {
+      "bend_name": "bags_valid_host",
+      "rust_name": "bags_valid_host",
+      "antt_name": "bags_valid_host",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "both_true",
+      "rust_name": "both_true",
+      "antt_name": "both_true",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "resolve_bridge_from_title",
+      "rust_name": "resolve_bridge_from_title",
+      "antt_name": "resolve_bridge_from_title",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "resolve_bridge_target",
+      "rust_name": "resolve_bridge_target",
+      "antt_name": "resolve_bridge_target",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "pick_allow_outcome",
+      "rust_name": "pick_allow_outcome",
+      "antt_name": "pick_allow_outcome",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "pick_reject_outcome",
+      "rust_name": "pick_reject_outcome",
+      "antt_name": "pick_reject_outcome",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "finalize_permission",
+      "rust_name": "finalize_permission",
+      "antt_name": "finalize_permission",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_permission",
+      "rust_name": "decide_permission",
+      "antt_name": "decide_permission",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "guard_provider_verdict",
+      "rust_name": "guard_provider_verdict",
+      "antt_name": "guard_provider_verdict",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "guard_provider_by_name",
+      "rust_name": "guard_provider_by_name",
+      "antt_name": "guard_provider_by_name",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "guard_pending_mcp_bags",
+      "rust_name": "guard_pending_mcp_bags",
+      "antt_name": "guard_pending_mcp_bags",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "guard_provider_pending_call",
+      "rust_name": "guard_provider_pending_call",
+      "antt_name": "guard_provider_pending_call",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "guard_tool_update",
+      "rust_name": "guard_tool_update",
+      "antt_name": "guard_tool_update",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decision_allowed",
+      "rust_name": "decision_allowed",
+      "antt_name": "decision_allowed",
+      "attached_laws": []
+    }
+  ],
+  "erased_type_defs": [],
+  "specialized_defs": [
+    "LAWS:decision_allowed"
+  ],
+  "runtime_primitives_used": [],
+  "laws": [
+    {
+      "name": "sub_always_cancels_permission",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_always_cancels_permission"
+    },
+    {
+      "name": "sub_refuses_all_active_tools",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_refuses_all_active_tools"
+    },
+    {
+      "name": "sub_refuses_all_pending_tools",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_refuses_all_pending_tools"
+    },
+    {
+      "name": "terminal_status_always_ignored",
+      "placement": "laws_module",
+      "rattle_fn": "laws::terminal_status_always_ignored"
+    },
+    {
+      "name": "allow_never_picks_reject",
+      "placement": "laws_module",
+      "rattle_fn": "laws::allow_never_picks_reject"
+    },
+    {
+      "name": "allow_never_picks_reject_always",
+      "placement": "laws_module",
+      "rattle_fn": "laws::allow_never_picks_reject_always"
+    },
+    {
+      "name": "deny_never_picks_allow",
+      "placement": "laws_module",
+      "rattle_fn": "laws::deny_never_picks_allow"
+    },
+    {
+      "name": "deny_never_picks_allow_always",
+      "placement": "laws_module",
+      "rattle_fn": "laws::deny_never_picks_allow_always"
+    },
+    {
+      "name": "missing_session_denies",
+      "placement": "laws_module",
+      "rattle_fn": "laws::missing_session_denies"
+    },
+    {
+      "name": "inactive_turn_denies",
+      "placement": "laws_module",
+      "rattle_fn": "laws::inactive_turn_denies"
+    },
+    {
+      "name": "missing_tool_call_id_denies",
+      "placement": "laws_module",
+      "rattle_fn": "laws::missing_tool_call_id_denies"
+    },
+    {
+      "name": "unlisted_bridge_tool_denies",
+      "placement": "laws_module",
+      "rattle_fn": "laws::unlisted_bridge_tool_denies"
+    },
+    {
+      "name": "nameless_execute_rejected",
+      "placement": "laws_module",
+      "rattle_fn": "laws::nameless_execute_rejected"
+    },
+    {
+      "name": "invalid_raw_bag_rejected",
+      "placement": "laws_module",
+      "rattle_fn": "laws::invalid_raw_bag_rejected"
+    },
+    {
+      "name": "disagreeing_bags_rejected",
+      "placement": "laws_module",
+      "rattle_fn": "laws::disagreeing_bags_rejected"
+    },
+    {
+      "name": "tool_call_update_missing_bags_refused",
+      "placement": "laws_module",
+      "rattle_fn": "laws::tool_call_update_missing_bags_refused"
+    },
+    {
+      "name": "provider_pending_call_mcp_tool_pre_bag_ignored",
+      "placement": "laws_module",
+      "rattle_fn": "laws::provider_pending_call_mcp_tool_pre_bag_ignored"
+    },
+    {
+      "name": "provider_pending_update_call_mcp_tool_missing_bags_refused",
+      "placement": "laws_module",
+      "rattle_fn": "laws::provider_pending_update_call_mcp_tool_missing_bags_refused"
+    },
+    {
+      "name": "non_bridge_other_builtin_refused",
+      "placement": "laws_module",
+      "rattle_fn": "laws::non_bridge_other_builtin_refused"
+    },
+    {
+      "name": "harmless_builtin_allowed_in_provider",
+      "placement": "laws_module",
+      "rattle_fn": "laws::harmless_builtin_allowed_in_provider"
+    }
+  ],
+  "generated_files": {
+    "BUILD.bazel": "87afa0e621f2d305276ab0e9b8e9077c38db2875eecf39c949a4d84aa68f9044",
+    "proofs/Lib.antt": "9f6ec03f74ad4eda060fa97d9a8c0dd281de1c72806a314e7df9a7042d805938",
+    "roundtrip/Back.bend": "c804579c402ddf9f40b3c8e099726904fca1dba9d85aeb6c8c235cedeafb610e",
+    "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
+    "roundtrip/Laws.bend": "3325208126488d5966bed369d826b6bdd38c243bd2b75e933642bcd5771c01ee",
+    "roundtrip/LawsCore.bend": "c7a2f4e6229e06f7d18ebaf7fec0dbbae197e257655b2ce7d51ef95eb4f8758c",
+    "roundtrip/Original.bend": "d052dd25645463a4079ebe683d28692958868ae09807cde1584905ebae0b26a2",
+    "specs/Lib.antt": "edf89a5c006b384f95daf669d2e62fb3a84bbd28c432b5618ddef2c02384322b",
+    "src/kernel.rt": "53376d98d8d5dfe800b51c93be9e4a7868da8e1ddd3115f0c535ff5f0294873e",
+    "src/laws.rt": "9a70ff489314feba3807f2ac5e05742233ac13d322623453764e8109544b398a",
+    "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
+  }
+}

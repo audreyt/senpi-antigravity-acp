@@ -1,0 +1,166 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use zero, suc
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data Tier : Type 0 where
+  TierLow : Tier
+  TierMed : Tier
+  TierHigh : Tier
+  TierXHigh : Tier
+
+pub data OptTier : Type 0 where
+  NoTier : OptTier
+  SomeTier : Tier → OptTier
+
+pub data TierMask : Type 0 where
+  MkTierMask : Bool → Bool → Bool → Bool → TierMask
+
+pub data FamilyPolicy : Type 0 where
+  EmitNothing : FamilyPolicy
+  EmitBareOnly : FamilyPolicy
+  EmitTiersNoBare : FamilyPolicy
+
+pub data EffortReq : Type 0 where
+  EffNone : EffortReq
+  EffOff : EffortReq
+  EffMinimal : EffortReq
+  EffLow : EffortReq
+  EffMed : EffortReq
+  EffHigh : EffortReq
+  EffXHigh : EffortReq
+  EffUnknown : EffortReq
+
+pub data ReconfigPlan : Type 0 where
+  CtrlReady : ReconfigPlan
+  NeedSetModel : ℕ → ReconfigPlan
+  NeedSetThought : Tier → ReconfigPlan
+  RejectUnsupportedThought : Tier → ReconfigPlan
+
+pub data CtrlState : Type 0 where
+  MkCtrlState : Bool → ℕ → Bool → OptTier → ℕ → CtrlState
+
+pub data ReadbackVerdict : Type 0 where
+  RbOk : CtrlState → ReadbackVerdict
+  RbRejectModel : ReadbackVerdict
+  RbRejectThought : ReadbackVerdict
+
+pub data DriftOutcome : Type 0 where
+  DriftOk : CtrlState → DriftOutcome
+  DriftDetected : DriftOutcome
+  StaleInvalidate : DriftOutcome
+
+pub data ControlLane : Type 0 where
+  CtrlProvider : ControlLane
+  CtrlSubscription : ControlLane
+
+abbrev pub tier_to_nat : Tier → ℕ
+tier_to_nat t = (elim (t) [ TierLow ↦ 0 | TierMed ↦ 1 | TierHigh ↦ 2 | TierXHigh ↦ 3 ])
+
+unfoldable pub tier_eq : Tier → Tier → Bool
+tier_eq a b = (eqb ((tier_to_nat (a))) ((tier_to_nat (b))))
+
+unfoldable pub opt_tier_to_nat : OptTier → ℕ
+opt_tier_to_nat t = (elim (t) [ NoTier ↦ 0 | SomeTier b2r_local0 ↦ (((tier_to_nat (b2r_local0))) + (1)) ])
+
+abbrev pub opt_tier_to_nat_fits : OptTier → Bool
+opt_tier_to_nat_fits t = (elim (t) [ NoTier ↦ true | SomeTier b2r_local0 ↦ (ltb ((((tier_to_nat (b2r_local0))) + (1))) (18446744073709551616)) ])
+
+unfoldable pub opt_tier_eq : OptTier → OptTier → Bool
+opt_tier_eq a b = (eqb ((opt_tier_to_nat (a))) ((opt_tier_to_nat (b))))
+
+abbrev pub opt_tier_eq_fits : OptTier → OptTier → Bool
+opt_tier_eq_fits a b = (((opt_tier_to_nat_fits (a))) && ((opt_tier_to_nat_fits (b))))
+
+abbrev pub bool_to_nat : Bool → ℕ
+bool_to_nat b = (elim (b) [ true ↦ 1 | false ↦ 0 ])
+
+abbrev pub tier_mask_has : TierMask → Tier → Bool
+tier_mask_has mask tier = (elim (mask) [ MkTierMask b2r_local1 b2r_local2 b2r_local3 b2r_local4 ↦ (elim (tier) [ TierLow ↦ b2r_local1 | TierMed ↦ b2r_local2 | TierHigh ↦ b2r_local3 | TierXHigh ↦ b2r_local4 ]) ])
+
+unfoldable pub tier_mask_count : TierMask → ℕ
+tier_mask_count mask = (elim (mask) [ MkTierMask b2r_local5 b2r_local6 b2r_local7 b2r_local8 ↦ (((((bool_to_nat (b2r_local5))) + ((bool_to_nat (b2r_local6))))) + ((((bool_to_nat (b2r_local7))) + ((bool_to_nat (b2r_local8)))))) ])
+
+abbrev pub tier_mask_count_fits : TierMask → Bool
+tier_mask_count_fits mask = (elim (mask) [ MkTierMask b2r_local5 b2r_local6 b2r_local7 b2r_local8 ↦ (((ltb ((((bool_to_nat (b2r_local5))) + ((bool_to_nat (b2r_local6))))) (18446744073709551616))) && ((((ltb ((((bool_to_nat (b2r_local7))) + ((bool_to_nat (b2r_local8))))) (18446744073709551616))) && ((ltb ((((((bool_to_nat (b2r_local5))) + ((bool_to_nat (b2r_local6))))) + ((((bool_to_nat (b2r_local7))) + ((bool_to_nat (b2r_local8))))))) (18446744073709551616)))))) ])
+
+unfoldable pub family_emit_policy : ℕ → FamilyPolicy
+family_emit_policy tier_count = (elim (tier_count) [ zero ↦ EmitNothing | suc b2r_local9 ↦ (elim (b2r_local9) [ zero ↦ EmitBareOnly | suc b2r_local10 ↦ EmitTiersNoBare ]) ])
+
+abbrev pub preferred_tier : EffortReq → OptTier
+preferred_tier req = (elim (req) [ EffNone ↦ NoTier | EffOff ↦ NoTier | EffMinimal ↦ (SomeTier (TierLow)) | EffLow ↦ (SomeTier (TierLow)) | EffMed ↦ (SomeTier (TierMed)) | EffHigh ↦ (SomeTier (TierHigh)) | EffXHigh ↦ (SomeTier (TierXHigh)) | EffUnknown ↦ NoTier ])
+
+unfoldable pub pick_first_tier : TierMask → Tier → Tier → Tier → Tier → OptTier
+pick_first_tier mask t1 t2 t3 t4 = (cond ((tier_mask_has (mask) (t1))) ((SomeTier (t1))) ((cond ((tier_mask_has (mask) (t2))) ((SomeTier (t2))) ((cond ((tier_mask_has (mask) (t3))) ((SomeTier (t3))) ((cond ((tier_mask_has (mask) (t4))) ((SomeTier (t4))) (NoTier))))))))
+
+unfoldable pub clamp_tier : TierMask → Tier → OptTier
+clamp_tier mask desired = (elim (desired) [ TierLow ↦ (pick_first_tier (mask) (TierLow) (TierMed) (TierHigh) (TierXHigh)) | TierMed ↦ (pick_first_tier (mask) (TierMed) (TierLow) (TierHigh) (TierXHigh)) | TierHigh ↦ (pick_first_tier (mask) (TierHigh) (TierMed) (TierLow) (TierXHigh)) | TierXHigh ↦ (pick_first_tier (mask) (TierXHigh) (TierHigh) (TierMed) (TierLow)) ])
+
+unfoldable pub check_want : OptTier → Bool → ℕ → Bool → OptTier → ReconfigPlan
+check_want want model_ok target_model has_thought thought = (elim (want) [ NoTier ↦ (cond (model_ok) (CtrlReady) ((NeedSetModel (target_model)))) | SomeTier b2r_local11 ↦ (let b2r_local12 = ((has_thought) && ((opt_tier_eq (thought) ((SomeTier (b2r_local11)))))) in (cond (model_ok) ((cond (b2r_local12) (CtrlReady) ((NeedSetThought (b2r_local11))))) ((NeedSetModel (target_model))))) ])
+
+abbrev pub check_want_fits : OptTier → Bool → ℕ → Bool → OptTier → Bool
+check_want_fits want model_ok target_model has_thought thought = (elim (want) [ NoTier ↦ true | SomeTier b2r_local11 ↦ (opt_tier_eq_fits (thought) ((SomeTier (b2r_local11)))) ])
+
+unfoldable pub check_model_then_thought : CtrlState → ℕ → OptTier → ReconfigPlan
+check_model_then_thought st target_model want = (elim (st) [ MkCtrlState b2r_local13 b2r_local14 b2r_local15 b2r_local16 b2r_local17 ↦ (let b2r_local18 = ((b2r_local13) && ((eqb (b2r_local14) (target_model)))) in (check_want (want) (b2r_local18) (target_model) (b2r_local15) (b2r_local16))) ])
+
+abbrev pub check_model_then_thought_fits : CtrlState → ℕ → OptTier → Bool
+check_model_then_thought_fits st target_model want = (elim (st) [ MkCtrlState b2r_local13 b2r_local14 b2r_local15 b2r_local16 b2r_local17 ↦ (let b2r_local18 = ((b2r_local13) && ((eqb (b2r_local14) (target_model)))) in (check_want_fits (want) (b2r_local18) (target_model) (b2r_local15) (b2r_local16))) ])
+
+unfoldable pub plan_reconfig_pref : OptTier → CtrlState → ℕ → TierMask → Bool → ReconfigPlan
+plan_reconfig_pref pref st target_model mask supports_thought = (elim (pref) [ NoTier ↦ (check_model_then_thought (st) (target_model) (NoTier)) | SomeTier b2r_local19 ↦ (let b2r_local20 = ((supports_thought) && ((tier_mask_has (mask) (b2r_local19)))) in (cond (b2r_local20) ((check_model_then_thought (st) (target_model) ((SomeTier (b2r_local19))))) ((RejectUnsupportedThought (b2r_local19))))) ])
+
+abbrev pub plan_reconfig_pref_fits : OptTier → CtrlState → ℕ → TierMask → Bool → Bool
+plan_reconfig_pref_fits pref st target_model mask supports_thought = (elim (pref) [ NoTier ↦ (check_model_then_thought_fits (st) (target_model) (NoTier)) | SomeTier b2r_local19 ↦ (let b2r_local20 = ((supports_thought) && ((tier_mask_has (mask) (b2r_local19)))) in (cond (b2r_local20) ((check_model_then_thought_fits (st) (target_model) ((SomeTier (b2r_local19))))) (true))) ])
+
+unfoldable pub plan_reconfig : CtrlState → ℕ → EffortReq → TierMask → Bool → ReconfigPlan
+plan_reconfig st target_model req mask supports_thought = (plan_reconfig_pref ((preferred_tier (req))) (st) (target_model) (mask) (supports_thought))
+
+abbrev pub plan_reconfig_fits : CtrlState → ℕ → EffortReq → TierMask → Bool → Bool
+plan_reconfig_fits st target_model req mask supports_thought = (plan_reconfig_pref_fits ((preferred_tier (req))) (st) (target_model) (mask) (supports_thought))
+
+unfoldable pub verify_model_readback : CtrlState → ℕ → Bool → ℕ → ℕ → ReadbackVerdict
+verify_model_readback st expected_model readback_ok readback_model new_seq = (elim (st) [ MkCtrlState b2r_local21 b2r_local22 b2r_local23 b2r_local24 b2r_local25 ↦ (let b2r_local26 = ((readback_ok) && ((eqb (readback_model) (expected_model)))) in (cond (b2r_local26) ((RbOk ((MkCtrlState (true) (expected_model) (false) (NoTier) (new_seq))))) (RbRejectModel))) ])
+
+unfoldable pub verify_thought_readback : CtrlState → ℕ → Tier → Bool → ℕ → Bool → Tier → ℕ → ReadbackVerdict
+verify_thought_readback st expected_model expected_tier readback_ok readback_model readback_has_thought readback_tier new_seq = (elim (st) [ MkCtrlState b2r_local27 b2r_local28 b2r_local29 b2r_local30 b2r_local31 ↦ (let b2r_local32 = ((readback_ok) && ((eqb (readback_model) (expected_model)))) in (let b2r_local33 = ((readback_has_thought) && ((tier_eq (readback_tier) (expected_tier)))) in (cond (b2r_local32) ((cond (b2r_local33) ((RbOk ((MkCtrlState (true) (expected_model) (true) ((SomeTier (expected_tier))) (new_seq))))) (RbRejectThought))) (RbRejectModel)))) ])
+
+unfoldable pub expected_parked_thought : CtrlState → OptTier
+expected_parked_thought st = (elim (st) [ MkCtrlState b2r_local34 b2r_local35 b2r_local36 b2r_local37 b2r_local38 ↦ (cond (b2r_local36) (b2r_local37) (NoTier)) ])
+
+unfoldable pub check_update_body : Bool → ℕ → Bool → OptTier → ℕ → Bool → Bool → ℕ → Bool → OptTier → DriftOutcome
+check_update_body has_model model_id has_thought thought update_seq payload_well_formed has_model_opt reported_model has_thought_opt reported_thought = (let b2r_local39 = ((payload_well_formed) && (((has_model_opt) && (((has_model) && ((eqb (reported_model) (model_id)))))))) in (let b2r_local40 = (cond (has_thought) (((has_thought_opt) && ((opt_tier_eq (reported_thought) (thought))))) (true)) in (cond (((b2r_local39) && (b2r_local40))) ((DriftOk ((MkCtrlState (true) (model_id) (has_thought) (thought) (update_seq))))) (DriftDetected))))
+
+abbrev pub check_update_body_fits : Bool → ℕ → Bool → OptTier → ℕ → Bool → Bool → ℕ → Bool → OptTier → Bool
+check_update_body_fits has_model model_id has_thought thought update_seq payload_well_formed has_model_opt reported_model has_thought_opt reported_thought = (let b2r_local39 = ((payload_well_formed) && (((has_model_opt) && (((has_model) && ((eqb (reported_model) (model_id)))))))) in (cond (has_thought) ((opt_tier_eq_fits (reported_thought) (thought))) (true)))
+
+unfoldable pub check_lane_update : ControlLane → Bool → ℕ → Bool → OptTier → ℕ → Bool → Bool → ℕ → Bool → OptTier → DriftOutcome
+check_lane_update lane has_model model_id has_thought thought update_seq payload_well_formed has_model_opt reported_model has_thought_opt reported_thought = (elim (lane) [ CtrlProvider ↦ (check_update_body (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought)) | CtrlSubscription ↦ (check_update_body (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought)) ])
+
+abbrev pub check_lane_update_fits : ControlLane → Bool → ℕ → Bool → OptTier → ℕ → Bool → Bool → ℕ → Bool → OptTier → Bool
+check_lane_update_fits lane has_model model_id has_thought thought update_seq payload_well_formed has_model_opt reported_model has_thought_opt reported_thought = (elim (lane) [ CtrlProvider ↦ (check_update_body_fits (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought)) | CtrlSubscription ↦ (check_update_body_fits (has_model) (model_id) (has_thought) (thought) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought)) ])
+
+unfoldable pub check_turn_config_update : ControlLane → CtrlState → ℕ → Bool → Bool → ℕ → Bool → OptTier → DriftOutcome
+check_turn_config_update lane st update_seq payload_well_formed has_model_opt reported_model has_thought_opt reported_thought = (elim (st) [ MkCtrlState b2r_local41 b2r_local42 b2r_local43 b2r_local44 b2r_local45 ↦ (cond ((ltb (update_seq) (b2r_local45))) (StaleInvalidate) ((check_lane_update (lane) (b2r_local41) (b2r_local42) (b2r_local43) (b2r_local44) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought)))) ])
+
+abbrev pub check_turn_config_update_fits : ControlLane → CtrlState → ℕ → Bool → Bool → ℕ → Bool → OptTier → Bool
+check_turn_config_update_fits lane st update_seq payload_well_formed has_model_opt reported_model has_thought_opt reported_thought = (elim (st) [ MkCtrlState b2r_local41 b2r_local42 b2r_local43 b2r_local44 b2r_local45 ↦ (cond ((ltb (update_seq) (b2r_local45))) (true) ((check_lane_update_fits (lane) (b2r_local41) (b2r_local42) (b2r_local43) (b2r_local44) (update_seq) (payload_well_formed) (has_model_opt) (reported_model) (has_thought_opt) (reported_thought)))) ])
+
+unfoldable pub invalidate_controls : CtrlState → ℕ → CtrlState
+invalidate_controls st next_seq = (elim (st) [ MkCtrlState b2r_local46 b2r_local47 b2r_local48 b2r_local49 b2r_local50 ↦ (MkCtrlState (false) (0) (false) (NoTier) (next_seq)) ])
+
+unfoldable pub provider_cost_is_unknown : ControlLane → Bool
+provider_cost_is_unknown lane = (elim (lane) [ CtrlProvider ↦ true | CtrlSubscription ↦ true ])
+
+unfoldable pub rb_thought_cleared : ReadbackVerdict → Bool
+rb_thought_cleared v = (elim (v) [ RbOk b2r_local143 ↦ (elim (b2r_local143) [ MkCtrlState b2r_local144 b2r_local145 b2r_local146 b2r_local147 b2r_local148 ↦ (((not (b2r_local146))) && ((opt_tier_eq (b2r_local147) (NoTier)))) ]) | RbRejectModel ↦ false | RbRejectThought ↦ false ])
+
+abbrev pub rb_thought_cleared_fits : ReadbackVerdict → Bool
+rb_thought_cleared_fits v = (elim (v) [ RbOk b2r_local143 ↦ (elim (b2r_local143) [ MkCtrlState b2r_local144 b2r_local145 b2r_local146 b2r_local147 b2r_local148 ↦ (opt_tier_eq_fits (b2r_local147) (NoTier)) ]) | RbRejectModel ↦ true | RbRejectThought ↦ true ])

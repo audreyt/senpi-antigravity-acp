@@ -1,0 +1,202 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_policy.crate.needs as needs
+use Rattle.senpi_policy.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use ◌-◌
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-resolve_global_source-returns-clause-def_eq {𝓁} : needs.kernel-resolve_global_source-returns-clause-def_eq-goal {𝓁}
+unfolding specs.resolve_global_source
+kernel-resolve_global_source-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-merge_env_enabled-returns-clause-def_eq {𝓁} : needs.kernel-merge_env_enabled-returns-clause-def_eq-goal {𝓁}
+unfolding specs.merge_env_enabled
+kernel-merge_env_enabled-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-merge_auth_setting-returns-clause-def_eq {𝓁} : needs.kernel-merge_auth_setting-returns-clause-def_eq-goal {𝓁}
+unfolding specs.merge_auth_setting
+kernel-merge_auth_setting-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-effective_auth_kind-returns-clause-def_eq {𝓁} : needs.kernel-effective_auth_kind-returns-clause-def_eq-goal {𝓁}
+unfolding specs.effective_auth_kind
+kernel-effective_auth_kind-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-gate_with_kind-returns-clause-def_eq {𝓁} : needs.kernel-gate_with_kind-returns-clause-def_eq-goal {𝓁}
+unfolding specs.gate_with_kind
+kernel-gate_with_kind-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_provider_gate-returns-clause-def_eq {𝓁} : needs.kernel-decide_provider_gate-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_provider_gate
+kernel-decide_provider_gate-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_subscription_enabled-returns-clause-def_eq {𝓁} : needs.kernel-decide_subscription_enabled-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_subscription_enabled
+kernel-decide_subscription_enabled-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_cache_action-returns-clause-def_eq {𝓁} : needs.kernel-decide_cache_action-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_cache_action
+kernel-decide_cache_action-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_executable-returns-clause-def_eq {𝓁} : needs.kernel-decide_executable-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_executable
+kernel-decide_executable-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-should_resume_conversation-returns-clause-def_eq {𝓁} : needs.kernel-should_resume_conversation-returns-clause-def_eq-goal {𝓁}
+unfolding specs.should_resume_conversation
+kernel-should_resume_conversation-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-is_gate_allow-returns-clause-def_eq {𝓁} : needs.kernel-is_gate_allow-returns-clause-def_eq-goal {𝓁}
+unfolding specs.is_gate_allow
+kernel-is_gate_allow-returns-clause-def_eq known = grind (default_tactic)
+
+law-jsonc_dominates_json : (has_json : Bool) → ((specs.resolve_global_source (true) (has_json)) ≡ specs.JsoncConfig)
+unfolding specs.resolve_global_source
+law-jsonc_dominates_json b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-jsonc_dominates_json-returns {𝓁} : needs.laws-jsonc_dominates_json-returns-goal {𝓁}
+laws-jsonc_dominates_json-returns known = law-jsonc_dominates_json
+
+law-json_when_no_jsonc : ((specs.resolve_global_source (false) (true)) ≡ specs.JsonConfig)
+unfolding specs.resolve_global_source
+law-json_when_no_jsonc = grind (default_tactic)
+
+pub laws-json_when_no_jsonc-returns {𝓁} : needs.laws-json_when_no_jsonc-returns-goal {𝓁}
+laws-json_when_no_jsonc-returns known = law-json_when_no_jsonc
+
+law-no_config_when_neither : ((specs.resolve_global_source (false) (false)) ≡ specs.NoConfig)
+unfolding specs.resolve_global_source
+law-no_config_when_neither = grind (default_tactic)
+
+pub laws-no_config_when_neither-returns {𝓁} : needs.laws-no_config_when_neither-returns-goal {𝓁}
+laws-no_config_when_neither-returns known = law-no_config_when_neither
+
+law-invalid_auth_always_denies : (op : specs.ProviderOp) → (gflag : specs.TriFlag) → (eflag : specs.EnvBoolParse) → (sentinel : Bool) → ((specs.decide_provider_gate (op) (specs.AuthInvalid) (gflag) (eflag) (sentinel)) ≡ (specs.GateDeny (specs.DenyInvalidAuth)))
+unfolding specs.decide_provider_gate specs.gate_with_kind
+law-invalid_auth_always_denies b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-invalid_auth_always_denies-returns {𝓁} : needs.laws-invalid_auth_always_denies-returns-goal {𝓁}
+laws-invalid_auth_always_denies-returns known = law-invalid_auth_always_denies
+
+law-env_garbage_fails_closed_provider : (op : specs.ProviderOp) → (auth : specs.AuthSetting) → (gflag : specs.TriFlag) → (sentinel : Bool) → ((specs.is_gate_allow ((specs.decide_provider_gate (op) (auth) (gflag) (specs.EnvGarbage) (sentinel)))) ≡ false)
+unfolding specs.is_gate_allow specs.decide_provider_gate specs.gate_with_kind
+law-env_garbage_fails_closed_provider b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-env_garbage_fails_closed_provider-returns {𝓁} : needs.laws-env_garbage_fails_closed_provider-returns-goal {𝓁}
+laws-env_garbage_fails_closed_provider-returns known = law-env_garbage_fails_closed_provider
+
+law-env_garbage_fails_closed_sub : (pflag : specs.TriFlag) → (penv : specs.EnvBoolParse) → (pauth : specs.AuthSetting) → (sentinel : Bool) → (sflag : specs.TriFlag) → ((specs.decide_subscription_enabled (pflag) (penv) (pauth) (sentinel) (sflag) (specs.EnvGarbage)) ≡ false)
+unfolding specs.decide_subscription_enabled
+law-env_garbage_fails_closed_sub b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-env_garbage_fails_closed_sub-returns {𝓁} : needs.laws-env_garbage_fails_closed_sub-returns-goal {𝓁}
+laws-env_garbage_fails_closed_sub-returns known = law-env_garbage_fails_closed_sub
+
+law-explicit_disable_dominates_sentinel : (op : specs.ProviderOp) → (auth : specs.AuthSetting) → (sentinel : Bool) → ((specs.is_gate_allow ((specs.decide_provider_gate (op) (auth) (specs.FlagOff) (specs.EnvAbsent) (sentinel)))) ≡ false)
+unfolding specs.is_gate_allow specs.decide_provider_gate specs.gate_with_kind
+law-explicit_disable_dominates_sentinel b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-explicit_disable_dominates_sentinel-returns {𝓁} : needs.laws-explicit_disable_dominates_sentinel-returns-goal {𝓁}
+laws-explicit_disable_dominates_sentinel-returns known = law-explicit_disable_dominates_sentinel
+
+law-env_false_dominates_global_on : (op : specs.ProviderOp) → (auth : specs.AuthSetting) → (sentinel : Bool) → ((specs.is_gate_allow ((specs.decide_provider_gate (op) (auth) (specs.FlagOn) (specs.EnvFalse) (sentinel)))) ≡ false)
+unfolding specs.is_gate_allow specs.decide_provider_gate specs.gate_with_kind
+law-env_false_dominates_global_on b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-env_false_dominates_global_on-returns {𝓁} : needs.laws-env_false_dominates_global_on-returns-goal {𝓁}
+laws-env_false_dominates_global_on-returns known = law-env_false_dominates_global_on
+
+law-default_off_without_sentinel : (op : specs.ProviderOp) → (auth : specs.AuthSetting) → ((specs.is_gate_allow ((specs.decide_provider_gate (op) (auth) (specs.FlagUnset) (specs.EnvAbsent) (false)))) ≡ false)
+unfolding specs.is_gate_allow specs.decide_provider_gate specs.gate_with_kind
+law-default_off_without_sentinel b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-default_off_without_sentinel-returns {𝓁} : needs.laws-default_off_without_sentinel-returns-goal {𝓁}
+laws-default_off_without_sentinel-returns known = law-default_off_without_sentinel
+
+law-subscription_non_interference : (pflag1 : specs.TriFlag) → (pflag2 : specs.TriFlag) → (penv1 : specs.EnvBoolParse) → (penv2 : specs.EnvBoolParse) → (pauth1 : specs.AuthSetting) → (pauth2 : specs.AuthSetting) → (s1 : Bool) → (s2 : Bool) → (sflag : specs.TriFlag) → (senv : specs.EnvBoolParse) → ((specs.decide_subscription_enabled (pflag1) (penv1) (pauth1) (s1) (sflag) (senv)) ≡ (specs.decide_subscription_enabled (pflag2) (penv2) (pauth2) (s2) (sflag) (senv)))
+unfolding specs.decide_subscription_enabled
+law-subscription_non_interference b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 b2r_argvvvvvvvvvv8 b2r_argvvvvvvvvvv9 = grind (default_tactic)
+
+pub laws-subscription_non_interference-returns {𝓁} : needs.laws-subscription_non_interference-returns-goal {𝓁}
+laws-subscription_non_interference-returns known = law-subscription_non_interference
+
+law-sub_default_off : (pflag : specs.TriFlag) → (penv : specs.EnvBoolParse) → (pauth : specs.AuthSetting) → (sentinel : Bool) → ((specs.decide_subscription_enabled (pflag) (penv) (pauth) (sentinel) (specs.FlagUnset) (specs.EnvAbsent)) ≡ false)
+unfolding specs.decide_subscription_enabled
+law-sub_default_off b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-sub_default_off-returns {𝓁} : needs.laws-sub_default_off-returns-goal {𝓁}
+laws-sub_default_off-returns known = law-sub_default_off
+
+law-cache_forced_runs_probe : (ok : Bool) → (meta : Bool) → (now : ℕ) → (checked : ℕ) → (ttl : ℕ) → ((specs.decide_cache_action (true) (ok) (meta) (now) (checked) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_cache_action
+law-cache_forced_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-cache_forced_runs_probe-returns {𝓁} : needs.laws-cache_forced_runs_probe-returns-goal {𝓁}
+laws-cache_forced_runs_probe-returns known = law-cache_forced_runs_probe
+
+law-cache_meta_mismatch_runs_probe : (forced : Bool) → (ok : Bool) → (now : ℕ) → (checked : ℕ) → (ttl : ℕ) → ((specs.decide_cache_action (forced) (ok) (false) (now) (checked) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_cache_action
+law-cache_meta_mismatch_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-cache_meta_mismatch_runs_probe-returns {𝓁} : needs.laws-cache_meta_mismatch_runs_probe-returns-goal {𝓁}
+laws-cache_meta_mismatch_runs_probe-returns known = law-cache_meta_mismatch_runs_probe
+
+law-cache_clock_skew_runs_probe : (forced : Bool) → (ok : Bool) → (meta : Bool) → (now : ℕ) → (gap : ℕ) → (ttl : ℕ) → ((specs.decide_cache_action (forced) (ok) (meta) (now) (((now) + (((1) + (gap))))) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_cache_action
+law-cache_clock_skew_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 = grind (default_tactic)
+
+pub laws-cache_clock_skew_runs_probe-returns {𝓁} : needs.laws-cache_clock_skew_runs_probe-returns-goal {𝓁}
+laws-cache_clock_skew_runs_probe-returns known = law-cache_clock_skew_runs_probe
+
+law-cache_expired_runs_probe : (forced : Bool) → (ok : Bool) → (meta : Bool) → (checked : ℕ) → (ttl : ℕ) → (extra : ℕ) → ((specs.decide_cache_action (forced) (ok) (meta) (((checked) + (((ttl) + (extra))))) (checked) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_cache_action
+law-cache_expired_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 = grind (default_tactic)
+
+pub laws-cache_expired_runs_probe-returns {𝓁} : needs.laws-cache_expired_runs_probe-returns-goal {𝓁}
+laws-cache_expired_runs_probe-returns known = law-cache_expired_runs_probe
+
+law-explicit_exe_env_fails_closed : (s : specs.ExeSlot) → ((specs.decide_executable (specs.ExeNotExecutable) (s)) ≡ specs.ExeFailClosed)
+unfolding specs.decide_executable
+law-explicit_exe_env_fails_closed b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-explicit_exe_env_fails_closed-returns {𝓁} : needs.laws-explicit_exe_env_fails_closed-returns-goal {𝓁}
+laws-explicit_exe_env_fails_closed-returns known = law-explicit_exe_env_fails_closed
+
+law-explicit_exe_setting_fails_closed : ((specs.decide_executable (specs.ExeMissing) (specs.ExeNotExecutable)) ≡ specs.ExeFailClosed)
+unfolding specs.decide_executable
+law-explicit_exe_setting_fails_closed = grind (default_tactic)
+
+pub laws-explicit_exe_setting_fails_closed-returns {𝓁} : needs.laws-explicit_exe_setting_fails_closed-returns-goal {𝓁}
+laws-explicit_exe_setting_fails_closed-returns known = law-explicit_exe_setting_fails_closed
+
+law-oauth_personal_allowed_when_enabled : (op : specs.ProviderOp) → (sentinel : Bool) → ((specs.decide_provider_gate (op) ((specs.AuthValid (specs.OauthPersonal))) (specs.FlagOn) (specs.EnvAbsent) (sentinel)) ≡ (specs.GateAllow (specs.OauthPersonal)))
+unfolding specs.decide_provider_gate specs.gate_with_kind
+law-oauth_personal_allowed_when_enabled b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-oauth_personal_allowed_when_enabled-returns {𝓁} : needs.laws-oauth_personal_allowed_when_enabled-returns-goal {𝓁}
+laws-oauth_personal_allowed_when_enabled-returns known = law-oauth_personal_allowed_when_enabled
+
+law-oauth_business_allowed_when_enabled : (op : specs.ProviderOp) → (sentinel : Bool) → ((specs.decide_provider_gate (op) ((specs.AuthValid (specs.OauthBusiness))) (specs.FlagOn) (specs.EnvAbsent) (sentinel)) ≡ (specs.GateAllow (specs.OauthBusiness)))
+unfolding specs.decide_provider_gate specs.gate_with_kind
+law-oauth_business_allowed_when_enabled b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-oauth_business_allowed_when_enabled-returns {𝓁} : needs.laws-oauth_business_allowed_when_enabled-returns-goal {𝓁}
+laws-oauth_business_allowed_when_enabled-returns known = law-oauth_business_allowed_when_enabled
+
+law-oauth_personal_denied_when_disabled : (op : specs.ProviderOp) → (sentinel : Bool) → ((specs.decide_provider_gate (op) ((specs.AuthValid (specs.OauthPersonal))) (specs.FlagOff) (specs.EnvAbsent) (sentinel)) ≡ (specs.GateDeny (specs.DenyDisabled)))
+unfolding specs.decide_provider_gate specs.gate_with_kind
+law-oauth_personal_denied_when_disabled b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-oauth_personal_denied_when_disabled-returns {𝓁} : needs.laws-oauth_personal_denied_when_disabled-returns-goal {𝓁}
+laws-oauth_personal_denied_when_disabled-returns known = law-oauth_personal_denied_when_disabled
+
+law-oauth_business_denied_when_disabled : (op : specs.ProviderOp) → (sentinel : Bool) → ((specs.decide_provider_gate (op) ((specs.AuthValid (specs.OauthBusiness))) (specs.FlagOff) (specs.EnvAbsent) (sentinel)) ≡ (specs.GateDeny (specs.DenyDisabled)))
+unfolding specs.decide_provider_gate specs.gate_with_kind
+law-oauth_business_denied_when_disabled b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-oauth_business_denied_when_disabled-returns {𝓁} : needs.laws-oauth_business_denied_when_disabled-returns-goal {𝓁}
+laws-oauth_business_denied_when_disabled-returns known = law-oauth_business_denied_when_disabled

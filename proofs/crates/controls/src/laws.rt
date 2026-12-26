@@ -1,0 +1,264 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+
+ghost {
+    from Rattle.senpi_controls.specs use
+        ControlLane, CtrlState, DriftDetected, EffHigh, EffXHigh, EmitBareOnly,
+        EmitNothing, EmitTiersNoBare, MkCtrlState, MkTierMask, NoTier, OptTier,
+        RbRejectModel, RbRejectThought, RejectUnsupportedThought, SomeTier,
+        StaleInvalidate, Tier, TierHigh, TierLow, TierMask, TierXHigh,
+        check_turn_config_update, clamp_tier, expected_parked_thought,
+        family_emit_policy, invalidate_controls, plan_reconfig,
+        provider_cost_is_unknown, rb_thought_cleared, tier_mask_has,
+        verify_model_readback, verify_thought_readback
+};
+
+#[total]
+pub fn family_zero_emits_nothing()
+    ensures {
+        family_emit_policy 0 ≡ EmitNothing
+    }
+{}
+
+#[total]
+pub fn family_one_emits_bare_only()
+    ensures {
+        family_emit_policy 1 ≡ EmitBareOnly
+    }
+{}
+
+#[total]
+pub fn family_two_plus_emits_tiers_no_bare()
+    ensures {
+        (rest : ℕ) →
+        family_emit_policy (2 + rest) ≡ EmitTiersNoBare
+    }
+{}
+
+#[total]
+pub fn clamp_tier_keeps_supported()
+    ensures {
+        (mask : TierMask) → (t : Tier) →
+        tier_mask_has mask t ≡ true →
+        clamp_tier mask t ≡ SomeTier t
+    }
+{}
+
+#[total]
+pub fn plan_reconfig_rejects_unsupported_thought()
+    ensures {
+        (st : CtrlState) → (target_model : ℕ) → (mask : TierMask) →
+        plan_reconfig st target_model EffHigh mask false
+        ≡ RejectUnsupportedThought TierHigh
+    }
+{}
+
+#[total]
+pub fn plan_reconfig_rejects_unmasked_tier()
+    ensures {
+        (st : CtrlState) → (target_model : ℕ) → (supports : Bool) →
+        plan_reconfig
+            st
+            target_model
+            EffXHigh
+            (MkTierMask true true true false)
+            supports
+        ≡ RejectUnsupportedThought TierXHigh
+    }
+{}
+
+#[total]
+pub fn model_readback_mismatch_rejected()
+    ensures {
+        (st : CtrlState) → (expected gap new_seq : ℕ) →
+        verify_model_readback st expected true (expected + (1 + gap)) new_seq
+        ≡ RbRejectModel
+    }
+{}
+
+#[total]
+pub fn model_readback_clears_stale_thought()
+    ensures {
+        (st : CtrlState) → (expected new_seq : ℕ) →
+        rb_thought_cleared (verify_model_readback st expected true expected new_seq)
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn thought_readback_checks_model()
+    ensures {
+        (st : CtrlState) → (expected_model gap : ℕ) → (expected_tier : Tier) →
+        (has_t : Bool) → (rb_tier : Tier) → (new_seq : ℕ) →
+        verify_thought_readback
+            st
+            expected_model
+            expected_tier
+            true
+            (expected_model + (1 + gap))
+            has_t
+            rb_tier
+            new_seq
+        ≡ RbRejectModel
+    }
+{}
+
+#[total]
+pub fn thought_readback_checks_thought()
+    ensures {
+        (st : CtrlState) → (expected_model : ℕ) → (expected_tier rb_tier : Tier) →
+        (new_seq : ℕ) →
+        verify_thought_readback
+            st
+            expected_model
+            expected_tier
+            true
+            expected_model
+            false
+            rb_tier
+            new_seq
+        ≡ RbRejectThought
+    }
+{}
+
+#[total]
+pub fn parked_thought_equals_verified_active()
+    ensures {
+        (hm : Bool) → (m : ℕ) → (t : OptTier) → (s : ℕ) →
+        expected_parked_thought (MkCtrlState hm m true t s) ≡ t
+    }
+{}
+
+#[total]
+pub fn parked_thought_none_when_unverified()
+    ensures {
+        (hm : Bool) → (m : ℕ) → (t : OptTier) → (s : ℕ) →
+        expected_parked_thought (MkCtrlState hm m false t s) ≡ NoTier
+    }
+{}
+
+#[total]
+pub fn stale_seq_never_overwrites_controls()
+    ensures {
+        (lane : ControlLane) → (hm : Bool) → (m : ℕ) → (ht : Bool) → (t : OptTier) →
+        (update_seq gap : ℕ) → (wf hmo : Bool) → (rm : ℕ) → (hto : Bool) →
+        (rt : OptTier) →
+        check_turn_config_update
+            lane
+            (MkCtrlState hm m ht t (update_seq + (1 + gap)))
+            update_seq
+            wf
+            hmo
+            rm
+            hto
+            rt
+        ≡ StaleInvalidate
+    }
+{}
+
+#[total]
+pub fn malformed_config_update_drifts()
+    ensures {
+        (lane : ControlLane) → (hm : Bool) → (m : ℕ) → (ht : Bool) → (t : OptTier) →
+        (seq gap : ℕ) → (hmo : Bool) → (rm : ℕ) → (hto : Bool) → (rt : OptTier) →
+        check_turn_config_update
+            lane
+            (MkCtrlState hm m ht t seq)
+            (seq + gap)
+            false
+            hmo
+            rm
+            hto
+            rt
+        ≡ DriftDetected
+    }
+{}
+
+#[total]
+pub fn empty_model_config_update_drifts()
+    ensures {
+        (lane : ControlLane) → (hm : Bool) → (m : ℕ) → (ht : Bool) → (t : OptTier) →
+        (seq gap rm : ℕ) → (hto : Bool) → (rt : OptTier) →
+        check_turn_config_update
+            lane
+            (MkCtrlState hm m ht t seq)
+            (seq + gap)
+            true
+            false
+            rm
+            hto
+            rt
+        ≡ DriftDetected
+    }
+{}
+
+#[total]
+pub fn model_drift_detected_both_lanes()
+    ensures {
+        (lane : ControlLane) → (m gap : ℕ) → (ht : Bool) → (t : OptTier) →
+        (seq sgap : ℕ) → (hto : Bool) → (rt : OptTier) →
+        check_turn_config_update
+            lane
+            (MkCtrlState true m ht t seq)
+            (seq + sgap)
+            true
+            true
+            (m + (1 + gap))
+            hto
+            rt
+        ≡ DriftDetected
+    }
+{}
+
+#[total]
+pub fn omitted_thought_drifts_both_lanes()
+    ensures {
+        (lane : ControlLane) → (m : ℕ) → (t : OptTier) → (seq sgap : ℕ) →
+        (rt : OptTier) →
+        check_turn_config_update
+            lane
+            (MkCtrlState true m true t seq)
+            (seq + sgap)
+            true
+            true
+            m
+            false
+            rt
+        ≡ DriftDetected
+    }
+{}
+
+#[total]
+pub fn thought_drift_detected_both_lanes()
+    ensures {
+        (lane : ControlLane) → (m seq sgap : ℕ) →
+        check_turn_config_update
+            lane
+            (MkCtrlState true m true (SomeTier TierHigh) seq)
+            (seq + sgap)
+            true
+            true
+            m
+            true
+            (SomeTier TierLow)
+        ≡ DriftDetected
+    }
+{}
+
+#[total]
+pub fn invalidate_clears_verified_controls()
+    ensures {
+        (st : CtrlState) → (next_seq : ℕ) →
+        invalidate_controls st next_seq ≡ MkCtrlState false 0 false NoTier next_seq
+    }
+{}
+
+#[total]
+pub fn cost_unknown()
+    ensures {
+        (lane : ControlLane) →
+        provider_cost_is_unknown lane ≡ true
+    }
+{}

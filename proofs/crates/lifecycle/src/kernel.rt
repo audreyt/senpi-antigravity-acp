@@ -1,0 +1,413 @@
+use core::marker::Model;
+
+#[derive(Clone, Copy)]
+pub enum SessPhase {
+    PhaseIdle,
+    PhaseStarting,
+    PhaseActive,
+    PhaseParked,
+    PhaseDetaching,
+    PhaseDetachedReady,
+    PhaseClosed,
+}
+
+impl Model for SessPhase {
+    ghost Value = { specs.SessPhase };
+    ghost PhaseIdle = { specs.PhaseIdle };
+    ghost PhaseStarting = { specs.PhaseStarting };
+    ghost PhaseActive = { specs.PhaseActive };
+    ghost PhaseParked = { specs.PhaseParked };
+    ghost PhaseDetaching = { specs.PhaseDetaching };
+    ghost PhaseDetachedReady = { specs.PhaseDetachedReady };
+    ghost PhaseClosed = { specs.PhaseClosed };
+}
+
+#[derive(Clone, Copy)]
+pub enum ContDecision {
+    ContResume,
+    ContDeltaIdle,
+    ContFreshSpawn,
+    ContBusyError,
+}
+
+impl Model for ContDecision {
+    ghost Value = { specs.ContDecision };
+    ghost ContResume = { specs.ContResume };
+    ghost ContDeltaIdle = { specs.ContDeltaIdle };
+    ghost ContFreshSpawn = { specs.ContFreshSpawn };
+    ghost ContBusyError = { specs.ContBusyError };
+}
+
+#[derive(Clone, Copy)]
+pub enum PendingMix {
+    MixNone,
+    MixAllParked,
+    MixAllDetached,
+    MixPartial,
+}
+
+impl Model for PendingMix {
+    ghost Value = { specs.PendingMix };
+    ghost MixNone = { specs.MixNone };
+    ghost MixAllParked = { specs.MixAllParked };
+    ghost MixAllDetached = { specs.MixAllDetached };
+    ghost MixPartial = { specs.MixPartial };
+}
+
+#[derive(Clone, Copy)]
+pub enum ToolResAction {
+    ResNoOp,
+    ResReplyParked,
+    ResDetachFirst,
+    ResReplyDetached,
+}
+
+impl Model for ToolResAction {
+    ghost Value = { specs.ToolResAction };
+    ghost ResNoOp = { specs.ResNoOp };
+    ghost ResReplyParked = { specs.ResReplyParked };
+    ghost ResDetachFirst = { specs.ResDetachFirst };
+    ghost ResReplyDetached = { specs.ResReplyDetached };
+}
+
+#[derive(Clone, Copy)]
+pub enum CallEvent {
+    EvClaim,
+    EvPark,
+    EvBeginDetach,
+    EvAbort,
+    EvFinishDetach,
+    EvComplete,
+    EvReset,
+}
+
+impl Model for CallEvent {
+    ghost Value = { specs.CallEvent };
+    ghost EvClaim = { specs.EvClaim };
+    ghost EvPark = { specs.EvPark };
+    ghost EvBeginDetach = { specs.EvBeginDetach };
+    ghost EvAbort = { specs.EvAbort };
+    ghost EvFinishDetach = { specs.EvFinishDetach };
+    ghost EvComplete = { specs.EvComplete };
+    ghost EvReset = { specs.EvReset };
+}
+
+#[derive(Clone, Copy)]
+pub enum CallState {
+    CallQueued,
+    CallActive,
+    CallParked,
+    CallDetaching(bool),
+    CallDetached,
+    CallAborted,
+}
+
+impl Model for CallState {
+    ghost Value = { specs.CallState };
+    ghost CallQueued = { specs.CallQueued };
+    ghost CallActive = { specs.CallActive };
+    ghost CallParked = { specs.CallParked };
+    ghost CallDetaching = { λ aborted. specs.CallDetaching aborted };
+    ghost CallDetached = { specs.CallDetached };
+    ghost CallAborted = { specs.CallAborted };
+}
+
+#[derive(Clone, Copy)]
+pub enum BranchEntryKind {
+    BrNone,
+    BrBindingValid,
+    BrBindingCorrupt,
+    BrCompaction,
+}
+
+impl Model for BranchEntryKind {
+    ghost Value = { specs.BranchEntryKind };
+    ghost BrNone = { specs.BrNone };
+    ghost BrBindingValid = { specs.BrBindingValid };
+    ghost BrBindingCorrupt = { specs.BrBindingCorrupt };
+    ghost BrCompaction = { specs.BrCompaction };
+}
+
+#[derive(Clone, Drop)]
+#[total]
+pub enum BranchList {
+    BranchNil,
+    BranchCons(BranchEntryKind, Box<BranchList>),
+}
+
+impl Model for BranchList {
+    ghost Value = { specs.BranchList };
+    ghost BranchNil = { specs.BranchNil };
+    ghost BranchCons = { λ head tail. specs.BranchCons head tail };
+}
+
+#[derive(Clone, Copy)]
+pub enum BindLookup {
+    BindNone,
+    BindFound,
+}
+
+impl Model for BindLookup {
+    ghost Value = { specs.BindLookup };
+    ghost BindNone = { specs.BindNone };
+    ghost BindFound = { specs.BindFound };
+}
+
+#[derive(Clone, Copy)]
+pub enum CleanupDecision {
+    RemoveNow,
+    PreserveLiveOwner,
+    PreserveGenMismatch,
+    PreserveInUse,
+}
+
+impl Model for CleanupDecision {
+    ghost Value = { specs.CleanupDecision };
+    ghost RemoveNow = { specs.RemoveNow };
+    ghost PreserveLiveOwner = { specs.PreserveLiveOwner };
+    ghost PreserveGenMismatch = { specs.PreserveGenMismatch };
+    ghost PreserveInUse = { specs.PreserveInUse };
+}
+
+#[derive(Clone, Copy)]
+pub enum BridgeStopDecision {
+    KeepBridge,
+    StopBridge,
+}
+
+impl Model for BridgeStopDecision {
+    ghost Value = { specs.BridgeStopDecision };
+    ghost KeepBridge = { specs.KeepBridge };
+    ghost StopBridge = { specs.StopBridge };
+}
+
+#[derive(Clone, Copy)]
+pub struct BridgeState {
+    pub is_running: bool,
+    pub active_leases: u64,
+    pub has_pending_io: bool,
+}
+
+impl Model for BridgeState {
+    ghost Value = { specs.BridgeState };
+    ghost BridgeState = { λ is_running active_leases has_pending_io. specs.MkBridgeState is_running active_leases has_pending_io };
+}
+
+#[total]
+pub fn can_dispatch_prompt(phase: SessPhase) -> bool
+    ensures def_eq { result ≡ specs.can_dispatch_prompt (phase) }
+{
+    match phase {
+        SessPhase::PhaseIdle => true,
+        SessPhase::PhaseDetachedReady => true,
+        b2r_local0 => false,
+    }
+}
+
+#[total]
+pub fn decide_continuity(phase: SessPhase, has_binding: bool, history_matches: bool, is_new_branch: bool) -> ContDecision
+    ensures def_eq { result ≡ specs.decide_continuity (phase) (has_binding) (history_matches) (is_new_branch) }
+{
+    match phase {
+        SessPhase::PhaseIdle => {
+                let b2r_local1 = has_binding && (history_matches && (!is_new_branch));
+                if b2r_local1 {
+                    ContDecision::ContDeltaIdle
+                } else {
+                    ContDecision::ContFreshSpawn
+                }
+            },
+        SessPhase::PhaseDetachedReady => ContDecision::ContResume,
+        SessPhase::PhaseClosed => ContDecision::ContFreshSpawn,
+        b2r_local2 => ContDecision::ContBusyError,
+    }
+}
+
+#[total]
+pub fn decide_tool_resolution(mix: PendingMix, tools_changed: bool, controls_changed: bool, system_prompt_changed: bool) -> ToolResAction
+    ensures def_eq { result ≡ specs.decide_tool_resolution (mix) (tools_changed) (controls_changed) (system_prompt_changed) }
+{
+    match mix {
+        PendingMix::MixNone => ToolResAction::ResNoOp,
+        PendingMix::MixAllDetached => ToolResAction::ResReplyDetached,
+        PendingMix::MixPartial => ToolResAction::ResDetachFirst,
+        PendingMix::MixAllParked => if tools_changed || controls_changed {
+                ToolResAction::ResDetachFirst
+            } else {
+                ToolResAction::ResReplyParked
+            },
+    }
+}
+
+#[total]
+pub fn step_call_ev(ev: CallEvent, st: CallState) -> CallState
+    ensures def_eq { result ≡ specs.step_call_ev (ev) (st) }
+{
+    match ev {
+        CallEvent::EvReset => CallState::CallQueued,
+        CallEvent::EvClaim => match st {
+                CallState::CallQueued => CallState::CallActive,
+                b2r_local3 => b2r_local3,
+            },
+        CallEvent::EvPark => match st {
+                CallState::CallActive => CallState::CallParked,
+                b2r_local4 => b2r_local4,
+            },
+        CallEvent::EvBeginDetach => match st {
+                CallState::CallQueued => CallState::CallDetaching(false),
+                CallState::CallActive => CallState::CallDetaching(false),
+                CallState::CallParked => CallState::CallDetaching(false),
+                b2r_local5 => b2r_local5,
+            },
+        CallEvent::EvAbort => match st {
+                CallState::CallDetaching(b2r_local6) => CallState::CallDetaching(true),
+                CallState::CallDetached => CallState::CallDetached,
+                b2r_local7 => CallState::CallAborted,
+            },
+        CallEvent::EvFinishDetach => match st {
+                CallState::CallDetaching(b2r_local8) => if b2r_local8 {
+                        CallState::CallAborted
+                    } else {
+                        CallState::CallDetached
+                    },
+                b2r_local9 => b2r_local9,
+            },
+        CallEvent::EvComplete => match st {
+                CallState::CallActive => CallState::CallDetached,
+                CallState::CallParked => CallState::CallDetached,
+                b2r_local10 => b2r_local10,
+            },
+    }
+}
+
+#[total]
+pub fn step_call_state(st: CallState, ev: CallEvent) -> CallState
+    ensures def_eq { result ≡ specs.step_call_state (st) (ev) }
+{
+    step_call_ev(ev, st)
+}
+
+#[total]
+pub fn call_is_detached_visible(st: CallState) -> bool
+    ensures def_eq { result ≡ specs.call_is_detached_visible (st) }
+{
+    match st {
+        CallState::CallDetached => true,
+        CallState::CallAborted => true,
+        b2r_local11 => false,
+    }
+}
+
+#[total]
+pub fn scan_newest_binding(entries: BranchList) -> BindLookup
+    ensures def_eq { result ≡ specs.scan_newest_binding (entries) }
+{
+    match entries {
+        BranchList::BranchNil => BindLookup::BindNone,
+        BranchList::BranchCons(b2r_local12, b2r_local13) => {
+            let b2r_local13 = *b2r_local13;
+            match b2r_local12 {
+                BranchEntryKind::BrBindingValid => BindLookup::BindFound,
+                BranchEntryKind::BrBindingCorrupt => BindLookup::BindNone,
+                BranchEntryKind::BrCompaction => BindLookup::BindNone,
+                BranchEntryKind::BrNone => scan_newest_binding(b2r_local13),
+            }
+        },
+    }
+}
+
+#[total]
+pub fn is_evictable(phase: SessPhase, has_pending_tools: bool) -> bool
+    ensures def_eq { result ≡ specs.is_evictable (phase) (has_pending_tools) }
+{
+    match phase {
+        SessPhase::PhaseIdle => !has_pending_tools,
+        b2r_local14 => false,
+    }
+}
+
+#[total]
+pub fn decide_workspace_remove(expected_gen: u64, current_gen: u64, has_live_owner: bool, in_use: bool) -> CleanupDecision
+    ensures def_eq { result ≡ specs.decide_workspace_remove (expected_gen) (current_gen) (has_live_owner) (in_use) }
+{
+    if expected_gen == current_gen {
+        if has_live_owner {
+            CleanupDecision::PreserveLiveOwner
+        } else {
+            if in_use {
+                CleanupDecision::PreserveInUse
+            } else {
+                CleanupDecision::RemoveNow
+            }
+        }
+    } else {
+        CleanupDecision::PreserveGenMismatch
+    }
+}
+
+#[total]
+pub fn decide_workspace_prune(expected_gen: u64, current_gen: u64, has_live_owner: bool, is_expired: bool) -> CleanupDecision
+    ensures def_eq { result ≡ specs.decide_workspace_prune (expected_gen) (current_gen) (has_live_owner) (is_expired) }
+{
+    if expected_gen == current_gen {
+        if has_live_owner {
+            CleanupDecision::PreserveLiveOwner
+        } else {
+            if is_expired {
+                CleanupDecision::RemoveNow
+            } else {
+                CleanupDecision::PreserveInUse
+            }
+        }
+    } else {
+        CleanupDecision::PreserveGenMismatch
+    }
+}
+
+#[total]
+pub fn bridge_stop_check(is_running: bool, active_leases: u64, has_pending_io: bool) -> BridgeStopDecision
+    ensures def_eq { result ≡ specs.bridge_stop_check (is_running) (active_leases) (has_pending_io) }
+{
+    match is_running {
+        false => BridgeStopDecision::KeepBridge,
+        true => if active_leases == 0 {
+                if has_pending_io {
+                        BridgeStopDecision::KeepBridge
+                    } else {
+                        BridgeStopDecision::StopBridge
+                    }
+            } else {
+                let b2r_local15 = active_leases - 1;
+                BridgeStopDecision::KeepBridge
+            },
+    }
+}
+
+#[total]
+pub fn decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision
+    ensures def_eq { result ≡ specs.decide_bridge_stop_if_idle (st) }
+{
+    match st {
+        BridgeState { is_running: b2r_local16, active_leases: b2r_local17, has_pending_io: b2r_local18 } => bridge_stop_check(b2r_local16, b2r_local17, b2r_local18),
+    }
+}
+
+#[total]
+pub fn is_delta_decision(d: ContDecision) -> bool
+    ensures def_eq { result ≡ specs.is_delta_decision (d) }
+{
+    match d {
+        ContDecision::ContDeltaIdle => true,
+        b2r_local59 => false,
+    }
+}
+
+#[total]
+pub fn is_idle_phase(p: SessPhase) -> bool
+    ensures def_eq { result ≡ specs.is_idle_phase (p) }
+{
+    match p {
+        SessPhase::PhaseIdle => true,
+        b2r_local60 => false,
+    }
+}

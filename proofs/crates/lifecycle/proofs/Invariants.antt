@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.senpi_lifecycle.crate.given {𝓁} as given
+use Rattle.senpi_lifecycle.specs as specs
+from native.List use length
+from RattleGenerated.Prelude use ℕ
+from RattleOwnership.References use RefValue
+
+abbrev pub kernel-BranchList-impl-Drop-drop-size : specs.BranchList → ℕ
+kernel-BranchList-impl-Drop-drop-size = specs.b2r_size_BranchList
+abbrev pub kernel-BranchList-impl-Clone-clone-size : RefValue specs.BranchList → ℕ
+kernel-BranchList-impl-Clone-clone-size self = specs.b2r_size_BranchList self.now
+
+abbrev pub kernel-scan_newest_binding-size : given.kernel-scan_newest_binding-size-type
+kernel-scan_newest_binding-size entries = specs.b2r_size_BranchList entries

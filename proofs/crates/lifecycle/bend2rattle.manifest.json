@@ -1,0 +1,357 @@
+{
+  "format": "bend2rattle-manifest-v1",
+  "crate_name": "senpi_lifecycle",
+  "compiler": {
+    "version": "2.0.41",
+    "revision": "4196f030447ad669a56a6fefa061203d8d0c1d5b",
+    "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
+  },
+  "inputs": {
+    "kernel.bend": "2eea7a104df3c01ece480f0a09889895858e1957be37bdc51f4a96543b1be69b",
+    "LAWS.bend": "735e9f87175789737e8d2fa215c899bc18053348feb283f33e2758259deaf4b0",
+    "PROOF.bend": "27c025a1eb3989b8ddce6c7c436dd85bee948f3f0aee3bad80ea87e0fc3fc7c1"
+  },
+  "bend_proof_verified": true,
+  "assumptions": {
+    "nat_representation": "u64",
+    "nat_safe_upper_bound": "9007199254740991",
+    "string_representation": "utf8_bytes_list_nat",
+    "list_representation": "borrowed_slice",
+    "owned_mode": false,
+    "total_functions_stack_caveat": "A Rattle verdict permits stack overflow at any call. Heap exhaustion can also abort execution. Emission alone proves no target contracts."
+  },
+  "adts": [
+    {
+      "name": "SessPhase",
+      "kind": "enum",
+      "constructors": [
+        "PhaseIdle",
+        "PhaseStarting",
+        "PhaseActive",
+        "PhaseParked",
+        "PhaseDetaching",
+        "PhaseDetachedReady",
+        "PhaseClosed"
+      ]
+    },
+    {
+      "name": "ContDecision",
+      "kind": "enum",
+      "constructors": [
+        "ContResume",
+        "ContDeltaIdle",
+        "ContFreshSpawn",
+        "ContBusyError"
+      ]
+    },
+    {
+      "name": "PendingMix",
+      "kind": "enum",
+      "constructors": [
+        "MixNone",
+        "MixAllParked",
+        "MixAllDetached",
+        "MixPartial"
+      ]
+    },
+    {
+      "name": "ToolResAction",
+      "kind": "enum",
+      "constructors": [
+        "ResNoOp",
+        "ResReplyParked",
+        "ResDetachFirst",
+        "ResReplyDetached"
+      ]
+    },
+    {
+      "name": "CallEvent",
+      "kind": "enum",
+      "constructors": [
+        "EvClaim",
+        "EvPark",
+        "EvBeginDetach",
+        "EvAbort",
+        "EvFinishDetach",
+        "EvComplete",
+        "EvReset"
+      ]
+    },
+    {
+      "name": "CallState",
+      "kind": "enum",
+      "constructors": [
+        "CallQueued",
+        "CallActive",
+        "CallParked",
+        "CallDetaching",
+        "CallDetached",
+        "CallAborted"
+      ]
+    },
+    {
+      "name": "BranchEntryKind",
+      "kind": "enum",
+      "constructors": [
+        "BrNone",
+        "BrBindingValid",
+        "BrBindingCorrupt",
+        "BrCompaction"
+      ]
+    },
+    {
+      "name": "BranchList",
+      "kind": "enum",
+      "constructors": [
+        "BranchNil",
+        "BranchCons"
+      ]
+    },
+    {
+      "name": "BindLookup",
+      "kind": "enum",
+      "constructors": [
+        "BindNone",
+        "BindFound"
+      ]
+    },
+    {
+      "name": "CleanupDecision",
+      "kind": "enum",
+      "constructors": [
+        "RemoveNow",
+        "PreserveLiveOwner",
+        "PreserveGenMismatch",
+        "PreserveInUse"
+      ]
+    },
+    {
+      "name": "BridgeStopDecision",
+      "kind": "enum",
+      "constructors": [
+        "KeepBridge",
+        "StopBridge"
+      ]
+    },
+    {
+      "name": "BridgeState",
+      "kind": "struct",
+      "constructors": [
+        "MkBridgeState"
+      ]
+    }
+  ],
+  "runtime_defs": [
+    {
+      "bend_name": "can_dispatch_prompt",
+      "rust_name": "can_dispatch_prompt",
+      "antt_name": "can_dispatch_prompt",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_continuity",
+      "rust_name": "decide_continuity",
+      "antt_name": "decide_continuity",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_tool_resolution",
+      "rust_name": "decide_tool_resolution",
+      "antt_name": "decide_tool_resolution",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "step_call_ev",
+      "rust_name": "step_call_ev",
+      "antt_name": "step_call_ev",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "step_call_state",
+      "rust_name": "step_call_state",
+      "antt_name": "step_call_state",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "call_is_detached_visible",
+      "rust_name": "call_is_detached_visible",
+      "antt_name": "call_is_detached_visible",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "scan_newest_binding",
+      "rust_name": "scan_newest_binding",
+      "antt_name": "scan_newest_binding",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "is_evictable",
+      "rust_name": "is_evictable",
+      "antt_name": "is_evictable",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_workspace_remove",
+      "rust_name": "decide_workspace_remove",
+      "antt_name": "decide_workspace_remove",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_workspace_prune",
+      "rust_name": "decide_workspace_prune",
+      "antt_name": "decide_workspace_prune",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "bridge_stop_check",
+      "rust_name": "bridge_stop_check",
+      "antt_name": "bridge_stop_check",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_bridge_stop_if_idle",
+      "rust_name": "decide_bridge_stop_if_idle",
+      "antt_name": "decide_bridge_stop_if_idle",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "is_delta_decision",
+      "rust_name": "is_delta_decision",
+      "antt_name": "is_delta_decision",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "is_idle_phase",
+      "rust_name": "is_idle_phase",
+      "antt_name": "is_idle_phase",
+      "attached_laws": []
+    }
+  ],
+  "erased_type_defs": [],
+  "specialized_defs": [
+    "LAWS:is_delta_decision",
+    "LAWS:is_idle_phase"
+  ],
+  "runtime_primitives_used": [],
+  "laws": [
+    {
+      "name": "delta_implies_idle_phase",
+      "placement": "laws_module",
+      "rattle_fn": "laws::delta_implies_idle_phase"
+    },
+    {
+      "name": "delta_implies_dispatchable",
+      "placement": "laws_module",
+      "rattle_fn": "laws::delta_implies_dispatchable"
+    },
+    {
+      "name": "active_never_dispatches",
+      "placement": "laws_module",
+      "rattle_fn": "laws::active_never_dispatches"
+    },
+    {
+      "name": "parked_never_dispatches",
+      "placement": "laws_module",
+      "rattle_fn": "laws::parked_never_dispatches"
+    },
+    {
+      "name": "detaching_never_dispatches",
+      "placement": "laws_module",
+      "rattle_fn": "laws::detaching_never_dispatches"
+    },
+    {
+      "name": "mixed_results_always_detach_first",
+      "placement": "laws_module",
+      "rattle_fn": "laws::mixed_results_always_detach_first"
+    },
+    {
+      "name": "tools_change_detaches_parked",
+      "placement": "laws_module",
+      "rattle_fn": "laws::tools_change_detaches_parked"
+    },
+    {
+      "name": "controls_change_detaches_parked",
+      "placement": "laws_module",
+      "rattle_fn": "laws::controls_change_detaches_parked"
+    },
+    {
+      "name": "system_prompt_alone_keeps_parked",
+      "placement": "laws_module",
+      "rattle_fn": "laws::system_prompt_alone_keeps_parked"
+    },
+    {
+      "name": "abort_mid_detach_stays_private",
+      "placement": "laws_module",
+      "rattle_fn": "laws::abort_mid_detach_stays_private"
+    },
+    {
+      "name": "finish_detach_publishes_aborted",
+      "placement": "laws_module",
+      "rattle_fn": "laws::finish_detach_publishes_aborted"
+    },
+    {
+      "name": "finish_detach_publishes_detached",
+      "placement": "laws_module",
+      "rattle_fn": "laws::finish_detach_publishes_detached"
+    },
+    {
+      "name": "compaction_blocks_binding",
+      "placement": "laws_module",
+      "rattle_fn": "laws::compaction_blocks_binding"
+    },
+    {
+      "name": "corrupt_binding_fails_closed",
+      "placement": "laws_module",
+      "rattle_fn": "laws::corrupt_binding_fails_closed"
+    },
+    {
+      "name": "non_idle_never_evicted",
+      "placement": "laws_module",
+      "rattle_fn": "laws::non_idle_never_evicted"
+    },
+    {
+      "name": "remove_gen_mismatch_preserves",
+      "placement": "laws_module",
+      "rattle_fn": "laws::remove_gen_mismatch_preserves"
+    },
+    {
+      "name": "remove_live_owner_preserves",
+      "placement": "laws_module",
+      "rattle_fn": "laws::remove_live_owner_preserves"
+    },
+    {
+      "name": "prune_gen_mismatch_preserves",
+      "placement": "laws_module",
+      "rattle_fn": "laws::prune_gen_mismatch_preserves"
+    },
+    {
+      "name": "prune_live_owner_preserves",
+      "placement": "laws_module",
+      "rattle_fn": "laws::prune_live_owner_preserves"
+    },
+    {
+      "name": "active_lease_blocks_bridge_stop",
+      "placement": "laws_module",
+      "rattle_fn": "laws::active_lease_blocks_bridge_stop"
+    },
+    {
+      "name": "idle_bridge_with_zero_leases_stops",
+      "placement": "laws_module",
+      "rattle_fn": "laws::idle_bridge_with_zero_leases_stops"
+    }
+  ],
+  "generated_files": {
+    "BUILD.bazel": "40ce2012a8d9f86a13369b9cf86dd7181c138fe37a172967ef1ae39f63822955",
+    "proofs/Invariants.antt": "c47dd97ccd53d4e78b97fe1fa43f38e59624ee058414b155f26c60b41f8545fc",
+    "proofs/Lib.antt": "8f7a82f8d24256a1df003d52b8aac922dda54a1d3c6e45a08eb94b6f5cf8a05b",
+    "roundtrip/Back.bend": "aeeeb21b01ff2611b091d21aedbc69ab8c362cecda64cdae6895cc2dcd218584",
+    "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
+    "roundtrip/Laws.bend": "b35fe4f0cffa7ee947fd85496dfaca4616e24263b2389f15d4eeb366817b7ed9",
+    "roundtrip/LawsCore.bend": "668884232bb5a3c6b5e0f4891e43e4c12066bb7f4b68989ab880b3872ec5c97b",
+    "roundtrip/Original.bend": "2eea7a104df3c01ece480f0a09889895858e1957be37bdc51f4a96543b1be69b",
+    "specs/Lib.antt": "694696b3bb88e16f520e8df4e9d286af3f3e5123cb4173af9c49b48f36a6a22e",
+    "src/kernel.rt": "850ec5df3e9e48660b32c17599cfc629d956e8a957bb2bb51919b496f3f2a027",
+    "src/laws.rt": "c863e292741470a4df35f6932d9051b1ad9537ec9b53db0431c03db46a0b4e08",
+    "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
+  }
+}

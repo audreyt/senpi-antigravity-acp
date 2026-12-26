@@ -1,0 +1,107 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data BagValidity : Type 0 where
+  BagAbsent : BagValidity
+  BagValidHost : BagValidity
+  BagInvalid : BagValidity
+
+pub data TitleKind : Type 0 where
+  TitleNone : TitleKind
+  TitleBridgeCanonical : TitleKind
+  TitleCallMcpTool : TitleKind
+  TitleMcpBridge : TitleKind
+  TitleMcpOther : TitleKind
+  TitleOther : TitleKind
+
+pub data CallKind : Type 0 where
+  KindExecute : CallKind
+  KindOther : CallKind
+
+pub data ToolNameKind : Type 0 where
+  NameNone : ToolNameKind
+  NameBridgeCanonical : ToolNameKind
+  NameCallMcpTool : ToolNameKind
+  NameHarmlessBuiltin : ToolNameKind
+  NameOther : ToolNameKind
+
+pub data OptionAvail : Type 0 where
+  MkOptionAvail : Bool → Bool → Bool → Bool → OptionAvail
+
+pub data PermOutcome : Type 0 where
+  PickAllowOnce : PermOutcome
+  PickAllowAlways : PermOutcome
+  PickRejectOnce : PermOutcome
+  PickRejectAlways : PermOutcome
+  PickCancel : PermOutcome
+
+pub data PermDecision : Type 0 where
+  MkPermDecision : Bool → PermOutcome → PermDecision
+
+pub data PermLane : Type 0 where
+  PermProvider : PermLane
+  PermSubscription : PermLane
+
+pub data ToolStatus : Type 0 where
+  StatPending : ToolStatus
+  StatActive : ToolStatus
+  StatTerminal : ToolStatus
+
+pub data GuardVerdict : Type 0 where
+  GuardAllow : GuardVerdict
+  GuardIgnore : GuardVerdict
+  GuardRefuseCancel : GuardVerdict
+  GuardRefuseCancelAndAbort : GuardVerdict
+
+pub data UpdateKind : Type 0 where
+  UpdToolCall : UpdateKind
+  UpdToolCallUpdate : UpdateKind
+
+unfoldable pub bags_valid_host : BagValidity → BagValidity → Bool → Bool
+bags_valid_host raw_bag args_bag bags_agree = (elim (raw_bag) [ BagValidHost ↦ (elim (args_bag) [ BagAbsent ↦ true | BagValidHost ↦ bags_agree | BagInvalid ↦ false ]) | BagAbsent ↦ (elim (args_bag) [ BagValidHost ↦ true | BagAbsent ↦ false | BagInvalid ↦ false ]) | BagInvalid ↦ false ])
+
+unfoldable pub both_true : Bool → Bool → Bool
+both_true a b = (elim (a) [ true ↦ (elim (b) [ true ↦ true | false ↦ false ]) | false ↦ false ])
+
+unfoldable pub resolve_bridge_from_title : TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → Bool
+resolve_bridge_from_title title_kind call_kind raw_bag args_bag bags_agree title_matches_bag = (elim (title_kind) [ TitleBridgeCanonical ↦ (elim (call_kind) [ KindExecute ↦ false | KindOther ↦ true ]) | TitleCallMcpTool ↦ (bags_valid_host (raw_bag) (args_bag) (bags_agree)) | TitleMcpBridge ↦ (both_true ((bags_valid_host (raw_bag) (args_bag) (bags_agree))) (title_matches_bag)) | TitleMcpOther ↦ false | TitleNone ↦ false | TitleOther ↦ false ])
+
+unfoldable pub resolve_bridge_target : ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → Bool
+resolve_bridge_target name_kind title_kind call_kind raw_bag args_bag bags_agree title_matches_bag = (elim (name_kind) [ NameBridgeCanonical ↦ true | NameCallMcpTool ↦ (bags_valid_host (raw_bag) (args_bag) (bags_agree)) | NameHarmlessBuiltin ↦ false | NameOther ↦ false | NameNone ↦ (resolve_bridge_from_title (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag)) ])
+
+unfoldable pub pick_allow_outcome : OptionAvail → PermOutcome
+pick_allow_outcome opts = (elim (opts) [ MkOptionAvail b2r_local5 b2r_local6 b2r_local7 b2r_local8 ↦ (elim (b2r_local5) [ true ↦ PickAllowOnce | false ↦ (elim (b2r_local6) [ true ↦ PickAllowAlways | false ↦ PickCancel ]) ]) ])
+
+unfoldable pub pick_reject_outcome : OptionAvail → PermOutcome
+pick_reject_outcome opts = (elim (opts) [ MkOptionAvail b2r_local9 b2r_local10 b2r_local11 b2r_local12 ↦ (elim (b2r_local11) [ true ↦ PickRejectOnce | false ↦ (elim (b2r_local12) [ true ↦ PickRejectAlways | false ↦ PickCancel ]) ]) ])
+
+unfoldable pub finalize_permission : Bool → Bool → Bool → Bool → Bool → OptionAvail → PermDecision
+finalize_permission session_ok turn_active tool_call_id_ok in_allowlist bridge_ok opts = (elim (session_ok) [ true ↦ (elim (turn_active) [ true ↦ (elim (tool_call_id_ok) [ true ↦ (elim (in_allowlist) [ true ↦ (elim (bridge_ok) [ true ↦ (MkPermDecision (true) ((pick_allow_outcome (opts)))) | false ↦ (MkPermDecision (false) ((pick_reject_outcome (opts)))) ]) | false ↦ (MkPermDecision (false) ((pick_reject_outcome (opts)))) ]) | false ↦ (MkPermDecision (false) ((pick_reject_outcome (opts)))) ]) | false ↦ (MkPermDecision (false) ((pick_reject_outcome (opts)))) ]) | false ↦ (MkPermDecision (false) ((pick_reject_outcome (opts)))) ])
+
+unfoldable pub decide_permission : PermLane → Bool → Bool → Bool → Bool → ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → OptionAvail → PermDecision
+decide_permission lane session_ok turn_active tool_call_id_ok in_allowlist name_kind title_kind call_kind raw_bag args_bag bags_agree title_matches_bag opts = (elim (lane) [ PermSubscription ↦ (MkPermDecision (false) (PickCancel)) | PermProvider ↦ (finalize_permission (session_ok) (turn_active) (tool_call_id_ok) (in_allowlist) ((resolve_bridge_target (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag))) (opts)) ])
+
+unfoldable pub guard_provider_verdict : ToolStatus → Bool → Bool → GuardVerdict
+guard_provider_verdict status in_allowlist bridge_ok = (elim (status) [ StatTerminal ↦ (elim (in_allowlist) [ true ↦ (elim (bridge_ok) [ true ↦ GuardIgnore | false ↦ GuardIgnore ]) | false ↦ GuardIgnore ]) | StatPending ↦ (elim (in_allowlist) [ true ↦ (elim (bridge_ok) [ true ↦ GuardAllow | false ↦ GuardRefuseCancel ]) | false ↦ GuardRefuseCancel ]) | StatActive ↦ (elim (in_allowlist) [ true ↦ (elim (bridge_ok) [ true ↦ GuardAllow | false ↦ GuardRefuseCancelAndAbort ]) | false ↦ GuardRefuseCancelAndAbort ]) ])
+
+unfoldable pub guard_provider_by_name : ToolStatus → ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → Bool → GuardVerdict
+guard_provider_by_name status name_kind title_kind call_kind raw_bag args_bag bags_agree title_matches_bag in_allowlist = (elim (name_kind) [ NameHarmlessBuiltin ↦ GuardAllow | NameNone ↦ (guard_provider_verdict (status) (in_allowlist) ((resolve_bridge_target (NameNone) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag)))) | NameBridgeCanonical ↦ (guard_provider_verdict (status) (in_allowlist) ((resolve_bridge_target (NameBridgeCanonical) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag)))) | NameCallMcpTool ↦ (guard_provider_verdict (status) (in_allowlist) ((resolve_bridge_target (NameCallMcpTool) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag)))) | NameOther ↦ (guard_provider_verdict (status) (in_allowlist) ((resolve_bridge_target (NameOther) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag)))) ])
+
+unfoldable pub guard_pending_mcp_bags : BagValidity → BagValidity → Bool → Bool → GuardVerdict
+guard_pending_mcp_bags raw_bag args_bag bags_agree in_allowlist = (elim (raw_bag) [ BagAbsent ↦ (elim (args_bag) [ BagAbsent ↦ GuardIgnore | BagValidHost ↦ (guard_provider_verdict (StatPending) (in_allowlist) (true)) | BagInvalid ↦ GuardRefuseCancel ]) | BagValidHost ↦ (elim (args_bag) [ BagAbsent ↦ (guard_provider_verdict (StatPending) (in_allowlist) (true)) | BagValidHost ↦ (guard_provider_verdict (StatPending) (in_allowlist) (bags_agree)) | BagInvalid ↦ GuardRefuseCancel ]) | BagInvalid ↦ GuardRefuseCancel ])
+
+unfoldable pub guard_provider_pending_call : ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → Bool → GuardVerdict
+guard_provider_pending_call name_kind title_kind call_kind raw_bag args_bag bags_agree title_matches_bag in_allowlist = (elim (name_kind) [ NameHarmlessBuiltin ↦ GuardAllow | NameCallMcpTool ↦ (guard_pending_mcp_bags (raw_bag) (args_bag) (bags_agree) (in_allowlist)) | NameBridgeCanonical ↦ (guard_provider_verdict (StatPending) (in_allowlist) (true)) | NameOther ↦ GuardRefuseCancel | NameNone ↦ (guard_provider_verdict (StatPending) (in_allowlist) ((resolve_bridge_from_title (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag)))) ])
+
+unfoldable pub guard_tool_update : PermLane → UpdateKind → ToolStatus → ToolNameKind → TitleKind → CallKind → BagValidity → BagValidity → Bool → Bool → Bool → GuardVerdict
+guard_tool_update lane upd_kind status name_kind title_kind call_kind raw_bag args_bag bags_agree title_matches_bag in_allowlist = (elim (lane) [ PermSubscription ↦ (elim (status) [ StatTerminal ↦ GuardIgnore | StatPending ↦ GuardRefuseCancelAndAbort | StatActive ↦ GuardRefuseCancelAndAbort ]) | PermProvider ↦ (elim (upd_kind) [ UpdToolCall ↦ (elim (status) [ StatTerminal ↦ GuardIgnore | StatPending ↦ (guard_provider_pending_call (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist)) | StatActive ↦ (guard_provider_by_name (StatActive) (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist)) ]) | UpdToolCallUpdate ↦ (elim (status) [ StatTerminal ↦ GuardIgnore | StatPending ↦ (guard_provider_by_name (StatPending) (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist)) | StatActive ↦ (guard_provider_by_name (StatActive) (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist)) ]) ]) ])
+
+unfoldable pub decision_allowed : PermDecision → Bool
+decision_allowed d = (elim (d) [ MkPermDecision b2r_local172 b2r_local173 ↦ b2r_local172 ])

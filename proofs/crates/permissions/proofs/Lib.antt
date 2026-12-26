@@ -1,0 +1,206 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_permissions.crate.needs as needs
+use Rattle.senpi_permissions.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-bags_valid_host-returns-clause-def_eq {𝓁} : needs.kernel-bags_valid_host-returns-clause-def_eq-goal {𝓁}
+unfolding specs.bags_valid_host
+kernel-bags_valid_host-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-both_true-returns-clause-def_eq {𝓁} : needs.kernel-both_true-returns-clause-def_eq-goal {𝓁}
+unfolding specs.both_true
+kernel-both_true-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-resolve_bridge_from_title-returns-clause-def_eq {𝓁} : needs.kernel-resolve_bridge_from_title-returns-clause-def_eq-goal {𝓁}
+unfolding specs.resolve_bridge_from_title
+kernel-resolve_bridge_from_title-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-resolve_bridge_target-returns-clause-def_eq {𝓁} : needs.kernel-resolve_bridge_target-returns-clause-def_eq-goal {𝓁}
+unfolding specs.resolve_bridge_target
+kernel-resolve_bridge_target-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-pick_allow_outcome-returns-clause-def_eq {𝓁} : needs.kernel-pick_allow_outcome-returns-clause-def_eq-goal {𝓁}
+unfolding specs.pick_allow_outcome
+kernel-pick_allow_outcome-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-pick_reject_outcome-returns-clause-def_eq {𝓁} : needs.kernel-pick_reject_outcome-returns-clause-def_eq-goal {𝓁}
+unfolding specs.pick_reject_outcome
+kernel-pick_reject_outcome-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-finalize_permission-returns-clause-def_eq {𝓁} : needs.kernel-finalize_permission-returns-clause-def_eq-goal {𝓁}
+unfolding specs.finalize_permission
+kernel-finalize_permission-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_permission-returns-clause-def_eq {𝓁} : needs.kernel-decide_permission-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_permission
+kernel-decide_permission-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-guard_provider_verdict-returns-clause-def_eq {𝓁} : needs.kernel-guard_provider_verdict-returns-clause-def_eq-goal {𝓁}
+unfolding specs.guard_provider_verdict
+kernel-guard_provider_verdict-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-guard_provider_by_name-returns-clause-def_eq {𝓁} : needs.kernel-guard_provider_by_name-returns-clause-def_eq-goal {𝓁}
+unfolding specs.guard_provider_by_name
+kernel-guard_provider_by_name-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-guard_pending_mcp_bags-returns-clause-def_eq {𝓁} : needs.kernel-guard_pending_mcp_bags-returns-clause-def_eq-goal {𝓁}
+unfolding specs.guard_pending_mcp_bags
+kernel-guard_pending_mcp_bags-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-guard_provider_pending_call-returns-clause-def_eq {𝓁} : needs.kernel-guard_provider_pending_call-returns-clause-def_eq-goal {𝓁}
+unfolding specs.guard_provider_pending_call
+kernel-guard_provider_pending_call-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-guard_tool_update-returns-clause-def_eq {𝓁} : needs.kernel-guard_tool_update-returns-clause-def_eq-goal {𝓁}
+unfolding specs.guard_tool_update
+kernel-guard_tool_update-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decision_allowed-returns-clause-def_eq {𝓁} : needs.kernel-decision_allowed-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decision_allowed
+kernel-decision_allowed-returns-clause-def_eq known = grind (default_tactic)
+
+law-sub_always_cancels_permission : (s_ok : Bool) → (turn_ok : Bool) → (id_ok : Bool) → (allow_ok : Bool) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (opts : specs.OptionAvail) → ((specs.decide_permission (specs.PermSubscription) (s_ok) (turn_ok) (id_ok) (allow_ok) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (opts)) ≡ (specs.MkPermDecision (false) (specs.PickCancel)))
+unfolding specs.decide_permission specs.finalize_permission specs.resolve_bridge_target specs.pick_allow_outcome specs.pick_reject_outcome specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-sub_always_cancels_permission b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 b2r_argvvvvvvvvvvvvvvvvvvvvv9 b2r_argvvvvvvvvvvvvvvvvvvvvv10 b2r_argvvvvvvvvvvvvvvvvvvvvv11 = grind (default_tactic)
+
+pub laws-sub_always_cancels_permission-returns {𝓁} : needs.laws-sub_always_cancels_permission-returns-goal {𝓁}
+laws-sub_always_cancels_permission-returns known = law-sub_always_cancels_permission
+
+law-sub_refuses_all_active_tools : (upd : specs.UpdateKind) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermSubscription) (upd) (specs.StatActive) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (allow_ok)) ≡ specs.GuardRefuseCancelAndAbort)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-sub_refuses_all_active_tools b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 = grind (default_tactic)
+
+pub laws-sub_refuses_all_active_tools-returns {𝓁} : needs.laws-sub_refuses_all_active_tools-returns-goal {𝓁}
+laws-sub_refuses_all_active_tools-returns known = law-sub_refuses_all_active_tools
+
+law-sub_refuses_all_pending_tools : (upd : specs.UpdateKind) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermSubscription) (upd) (specs.StatPending) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (allow_ok)) ≡ specs.GuardRefuseCancelAndAbort)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-sub_refuses_all_pending_tools b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 = grind (default_tactic)
+
+pub laws-sub_refuses_all_pending_tools-returns {𝓁} : needs.laws-sub_refuses_all_pending_tools-returns-goal {𝓁}
+laws-sub_refuses_all_pending_tools-returns known = law-sub_refuses_all_pending_tools
+
+law-terminal_status_always_ignored : (lane : specs.PermLane) → (upd : specs.UpdateKind) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (lane) (upd) (specs.StatTerminal) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (allow_ok)) ≡ specs.GuardIgnore)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-terminal_status_always_ignored b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 b2r_argvvvvvvvvvvvvvvvvvvvvv9 = grind (default_tactic)
+
+pub laws-terminal_status_always_ignored-returns {𝓁} : needs.laws-terminal_status_always_ignored-returns-goal {𝓁}
+laws-terminal_status_always_ignored-returns known = law-terminal_status_always_ignored
+
+law-allow_never_picks_reject : (a1 : Bool) → (a2 : Bool) → (r1 : Bool) → (r2 : Bool) → ((specs.pick_allow_outcome ((specs.MkOptionAvail (a1) (a2) (r1) (r2)))) ≢ specs.PickRejectOnce)
+unfolding specs.pick_allow_outcome
+law-allow_never_picks_reject b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-allow_never_picks_reject-returns {𝓁} : needs.laws-allow_never_picks_reject-returns-goal {𝓁}
+laws-allow_never_picks_reject-returns known = law-allow_never_picks_reject
+
+law-allow_never_picks_reject_always : (a1 : Bool) → (a2 : Bool) → (r1 : Bool) → (r2 : Bool) → ((specs.pick_allow_outcome ((specs.MkOptionAvail (a1) (a2) (r1) (r2)))) ≢ specs.PickRejectAlways)
+unfolding specs.pick_allow_outcome
+law-allow_never_picks_reject_always b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-allow_never_picks_reject_always-returns {𝓁} : needs.laws-allow_never_picks_reject_always-returns-goal {𝓁}
+laws-allow_never_picks_reject_always-returns known = law-allow_never_picks_reject_always
+
+law-deny_never_picks_allow : (a1 : Bool) → (a2 : Bool) → (r1 : Bool) → (r2 : Bool) → ((specs.pick_reject_outcome ((specs.MkOptionAvail (a1) (a2) (r1) (r2)))) ≢ specs.PickAllowOnce)
+unfolding specs.pick_reject_outcome
+law-deny_never_picks_allow b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-deny_never_picks_allow-returns {𝓁} : needs.laws-deny_never_picks_allow-returns-goal {𝓁}
+laws-deny_never_picks_allow-returns known = law-deny_never_picks_allow
+
+law-deny_never_picks_allow_always : (a1 : Bool) → (a2 : Bool) → (r1 : Bool) → (r2 : Bool) → ((specs.pick_reject_outcome ((specs.MkOptionAvail (a1) (a2) (r1) (r2)))) ≢ specs.PickAllowAlways)
+unfolding specs.pick_reject_outcome
+law-deny_never_picks_allow_always b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-deny_never_picks_allow_always-returns {𝓁} : needs.laws-deny_never_picks_allow_always-returns-goal {𝓁}
+laws-deny_never_picks_allow_always-returns known = law-deny_never_picks_allow_always
+
+law-missing_session_denies : (turn_ok : Bool) → (id_ok : Bool) → (allow_ok : Bool) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (opts : specs.OptionAvail) → ((specs.decision_allowed ((specs.decide_permission (specs.PermProvider) (false) (turn_ok) (id_ok) (allow_ok) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (opts)))) ≡ false)
+unfolding specs.decision_allowed specs.decide_permission specs.finalize_permission specs.resolve_bridge_target specs.pick_allow_outcome specs.pick_reject_outcome specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-missing_session_denies b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 b2r_argvvvvvvvvvvvvvvvvvvvvv9 b2r_argvvvvvvvvvvvvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-missing_session_denies-returns {𝓁} : needs.laws-missing_session_denies-returns-goal {𝓁}
+laws-missing_session_denies-returns known = law-missing_session_denies
+
+law-inactive_turn_denies : (s_ok : Bool) → (id_ok : Bool) → (allow_ok : Bool) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (opts : specs.OptionAvail) → ((specs.decision_allowed ((specs.decide_permission (specs.PermProvider) (s_ok) (false) (id_ok) (allow_ok) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (opts)))) ≡ false)
+unfolding specs.decision_allowed specs.decide_permission specs.finalize_permission specs.resolve_bridge_target specs.pick_allow_outcome specs.pick_reject_outcome specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-inactive_turn_denies b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 b2r_argvvvvvvvvvvvvvvvvvvvvv9 b2r_argvvvvvvvvvvvvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-inactive_turn_denies-returns {𝓁} : needs.laws-inactive_turn_denies-returns-goal {𝓁}
+laws-inactive_turn_denies-returns known = law-inactive_turn_denies
+
+law-missing_tool_call_id_denies : (s_ok : Bool) → (turn_ok : Bool) → (allow_ok : Bool) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (opts : specs.OptionAvail) → ((specs.decision_allowed ((specs.decide_permission (specs.PermProvider) (s_ok) (turn_ok) (false) (allow_ok) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (opts)))) ≡ false)
+unfolding specs.decision_allowed specs.decide_permission specs.finalize_permission specs.resolve_bridge_target specs.pick_allow_outcome specs.pick_reject_outcome specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-missing_tool_call_id_denies b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 b2r_argvvvvvvvvvvvvvvvvvvvvv9 b2r_argvvvvvvvvvvvvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-missing_tool_call_id_denies-returns {𝓁} : needs.laws-missing_tool_call_id_denies-returns-goal {𝓁}
+laws-missing_tool_call_id_denies-returns known = law-missing_tool_call_id_denies
+
+law-unlisted_bridge_tool_denies : (s_ok : Bool) → (turn_ok : Bool) → (id_ok : Bool) → (nk : specs.ToolNameKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (opts : specs.OptionAvail) → ((specs.decision_allowed ((specs.decide_permission (specs.PermProvider) (s_ok) (turn_ok) (id_ok) (false) (nk) (tk) (ck) (rb) (ab) (agree) (tmatch) (opts)))) ≡ false)
+unfolding specs.decision_allowed specs.decide_permission specs.finalize_permission specs.resolve_bridge_target specs.pick_allow_outcome specs.pick_reject_outcome specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-unlisted_bridge_tool_denies b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 b2r_argvvvvvvvvvvvvvvvvvvvvv8 b2r_argvvvvvvvvvvvvvvvvvvvvv9 b2r_argvvvvvvvvvvvvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-unlisted_bridge_tool_denies-returns {𝓁} : needs.laws-unlisted_bridge_tool_denies-returns-goal {𝓁}
+laws-unlisted_bridge_tool_denies-returns known = law-unlisted_bridge_tool_denies
+
+law-nameless_execute_rejected : (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → ((specs.resolve_bridge_target (specs.NameNone) (specs.TitleBridgeCanonical) (specs.KindExecute) (rb) (ab) (agree) (tmatch)) ≡ false)
+unfolding specs.resolve_bridge_target specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-nameless_execute_rejected b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-nameless_execute_rejected-returns {𝓁} : needs.laws-nameless_execute_rejected-returns-goal {𝓁}
+laws-nameless_execute_rejected-returns known = law-nameless_execute_rejected
+
+law-invalid_raw_bag_rejected : (tk : specs.TitleKind) → (ck : specs.CallKind) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → ((specs.resolve_bridge_target (specs.NameCallMcpTool) (tk) (ck) (specs.BagInvalid) (ab) (agree) (tmatch)) ≡ false)
+unfolding specs.resolve_bridge_target specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-invalid_raw_bag_rejected b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-invalid_raw_bag_rejected-returns {𝓁} : needs.laws-invalid_raw_bag_rejected-returns-goal {𝓁}
+laws-invalid_raw_bag_rejected-returns known = law-invalid_raw_bag_rejected
+
+law-disagreeing_bags_rejected : (tk : specs.TitleKind) → (ck : specs.CallKind) → (tmatch : Bool) → ((specs.resolve_bridge_target (specs.NameCallMcpTool) (tk) (ck) (specs.BagValidHost) (specs.BagValidHost) (false) (tmatch)) ≡ false)
+unfolding specs.resolve_bridge_target specs.bags_valid_host specs.resolve_bridge_from_title specs.both_true
+law-disagreeing_bags_rejected b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-disagreeing_bags_rejected-returns {𝓁} : needs.laws-disagreeing_bags_rejected-returns-goal {𝓁}
+laws-disagreeing_bags_rejected-returns known = law-disagreeing_bags_rejected
+
+law-tool_call_update_missing_bags_refused : (tk : specs.TitleKind) → (ck : specs.CallKind) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermProvider) (specs.UpdToolCallUpdate) (specs.StatActive) (specs.NameCallMcpTool) (tk) (ck) (specs.BagAbsent) (specs.BagAbsent) (agree) (tmatch) (allow_ok)) ≡ specs.GuardRefuseCancelAndAbort)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-tool_call_update_missing_bags_refused b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-tool_call_update_missing_bags_refused-returns {𝓁} : needs.laws-tool_call_update_missing_bags_refused-returns-goal {𝓁}
+laws-tool_call_update_missing_bags_refused-returns known = law-tool_call_update_missing_bags_refused
+
+law-provider_pending_call_mcp_tool_pre_bag_ignored : (tk : specs.TitleKind) → (ck : specs.CallKind) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermProvider) (specs.UpdToolCall) (specs.StatPending) (specs.NameCallMcpTool) (tk) (ck) (specs.BagAbsent) (specs.BagAbsent) (agree) (tmatch) (allow_ok)) ≡ specs.GuardIgnore)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-provider_pending_call_mcp_tool_pre_bag_ignored b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-provider_pending_call_mcp_tool_pre_bag_ignored-returns {𝓁} : needs.laws-provider_pending_call_mcp_tool_pre_bag_ignored-returns-goal {𝓁}
+laws-provider_pending_call_mcp_tool_pre_bag_ignored-returns known = law-provider_pending_call_mcp_tool_pre_bag_ignored
+
+law-provider_pending_update_call_mcp_tool_missing_bags_refused : (tk : specs.TitleKind) → (ck : specs.CallKind) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermProvider) (specs.UpdToolCallUpdate) (specs.StatPending) (specs.NameCallMcpTool) (tk) (ck) (specs.BagAbsent) (specs.BagAbsent) (agree) (tmatch) (allow_ok)) ≡ specs.GuardRefuseCancel)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-provider_pending_update_call_mcp_tool_missing_bags_refused b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-provider_pending_update_call_mcp_tool_missing_bags_refused-returns {𝓁} : needs.laws-provider_pending_update_call_mcp_tool_missing_bags_refused-returns-goal {𝓁}
+laws-provider_pending_update_call_mcp_tool_missing_bags_refused-returns known = law-provider_pending_update_call_mcp_tool_missing_bags_refused
+
+law-non_bridge_other_builtin_refused : (upd : specs.UpdateKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermProvider) (upd) (specs.StatActive) (specs.NameOther) (tk) (ck) (rb) (ab) (agree) (tmatch) (allow_ok)) ≡ specs.GuardRefuseCancelAndAbort)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-non_bridge_other_builtin_refused b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 = grind (default_tactic)
+
+pub laws-non_bridge_other_builtin_refused-returns {𝓁} : needs.laws-non_bridge_other_builtin_refused-returns-goal {𝓁}
+laws-non_bridge_other_builtin_refused-returns known = law-non_bridge_other_builtin_refused
+
+law-harmless_builtin_allowed_in_provider : (upd : specs.UpdateKind) → (tk : specs.TitleKind) → (ck : specs.CallKind) → (rb : specs.BagValidity) → (ab : specs.BagValidity) → (agree : Bool) → (tmatch : Bool) → (allow_ok : Bool) → ((specs.guard_tool_update (specs.PermProvider) (upd) (specs.StatActive) (specs.NameHarmlessBuiltin) (tk) (ck) (rb) (ab) (agree) (tmatch) (allow_ok)) ≡ specs.GuardAllow)
+unfolding specs.guard_tool_update specs.guard_provider_pending_call specs.guard_provider_by_name specs.guard_pending_mcp_bags specs.guard_provider_verdict specs.resolve_bridge_from_title specs.resolve_bridge_target specs.bags_valid_host specs.both_true
+law-harmless_builtin_allowed_in_provider b2r_argvvvvvvvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvvvvvvvv6 b2r_argvvvvvvvvvvvvvvvvvvvvv7 = grind (default_tactic)
+
+pub laws-harmless_builtin_allowed_in_provider-returns {𝓁} : needs.laws-harmless_builtin_allowed_in_provider-returns-goal {𝓁}
+laws-harmless_builtin_allowed_in_provider-returns known = law-harmless_builtin_allowed_in_provider

@@ -1,0 +1,15 @@
+{
+  "name": "senpi_budget",
+  "src": "specs",
+  "mounts": {
+    "Rattle.core.specs": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattlecore",
+    "RattleGenerated": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattlegenerated",
+    "RattleIeee": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattleieee",
+    "RattleIntegers": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattleintegers",
+    "native": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib/native",
+    "std": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib"
+  },
+  "native-extensions": [
+    "nat"
+  ]
+}

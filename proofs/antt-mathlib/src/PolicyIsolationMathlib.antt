@@ -1,0 +1,214 @@
+-- Policy & Permission isolation theorems over `senpi_policy` and
+-- `senpi_permissions` using AnTT Mathlib (`Data.Finset`, `Data.List`,
+-- `Data.Set`, `MeasureTheory`).
+
+from mathlib.Base.Notation use ◌≢◌
+from mathlib.Basic.EnnReal.Basic.EnnReal use has_zero
+from mathlib.Core.Prelude use DecidablePred
+from mathlib.Data.Finset.Card use ♯◌
+from mathlib.Data.Finset.Defs use Finset
+from mathlib.Data.Set.Defs use set_of
+from mathlib.Instances.Data use all_data
+from mathlib.MeasureTheory.MeasurableSpace.Defs use MeasurableSpace
+from mathlib.MeasureTheory.Measure.MeasureSpaceDef use Measure
+from mathlib.MeasureTheory.Measure.MeasureSpaceDef.Measure use
+    coded, fun_like, fun_like-coe, outer_measure_class
+from mathlib.MeasureTheory.OuterMeasure.Basic use measure-empty
+from mathlib.Prelude.Base use
+    Bool, Coded, List, ap, false, out_eq, refl, sym, true, 𝟘, ∅, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ⟦◌⟧
+from mathlib.Rules.DataCodes use data_codes
+from mathlib.SolverAdapter.Steps.Sets use out_set
+from senpi_permissions use
+    BagValidity, CallKind, GuardAllow, GuardVerdict, MkPermDecision, OptionAvail, PermSubscription,
+    PickCancel, StatActive, StatPending, StatTerminal, TitleKind, ToolNameKind, ToolStatus,
+    UpdateKind, decide_permission, decision_allowed, guard_tool_update
+from senpi_policy use
+    AuthInvalid, AuthSetting, AuthUnset, AuthValid, DenyInvalidAuth, EnvBoolParse, EnvGarbage,
+    FlagOff, FlagOn, FlagUnset, GateDeny, ProviderOp, TriFlag, decide_provider_gate,
+    decide_subscription_enabled, gate_with_kind, is_gate_allow
+from std.Bool use false≢true
+from std.List use []
+mod Finset where
+  pub from mathlib.Data.Finset.Card.Finset use card-eq-zero
+  pub from mathlib.Data.Finset.Filter.Finset use filter, filter-eq-empty_iff
+mod List where
+  pub from mathlib.Core.Data.List.Count.List use count_p, count_p-eq-zero
+  pub from mathlib.Core.Data.List.Lemmas.List use filter, filter-eq-nil_iff
+mod Set where
+  pub from mathlib.Data.Set.Basic.Set use eq-empty_iff_forall_not_mem
+
+instance pub GuardVerdict-coded : Coded GuardVerdict
+GuardVerdict-coded = hlevel data_codes
+
+-- `AuthInvalid` is an absorbing bottom element across all 8 `ProviderOp`s.
+pub auth_invalid_absorbs_all_ops :
+    (op : ProviderOp) (g : TriFlag) (e : EnvBoolParse) (sentinel : Bool)
+    → decide_provider_gate op AuthInvalid g e sentinel ≡ GateDeny DenyInvalidAuth
+unfolding decide_provider_gate
+auth_invalid_absorbs_all_ops _ _ _ _ = refl
+
+pub auth_invalid_not_allowed :
+    (op : ProviderOp) (g : TriFlag) (e : EnvBoolParse) (sentinel : Bool)
+    → is_gate_allow (decide_provider_gate op AuthInvalid g e sentinel) ≡ false
+unfolding is_gate_allow decide_provider_gate
+auth_invalid_not_allowed _ _ _ _ = refl
+
+-- Over any `Finset` of arbitrary `ProviderOp` requests under `AuthInvalid`, zero are allowed.
+pub auth_invalid_finset_card_zero {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι)
+    (op : ι → ProviderOp) (g : ι → TriFlag) (e : ι → EnvBoolParse) (sentinel : ι → Bool)
+    → ♯ (Finset.filter (λ i. is_gate_allow (decide_provider_gate (op i) AuthInvalid (g i) (e i) (sentinel i)) ≡ᵖ true) s) ≡ 0
+auth_invalid_finset_card_zero s op g e sentinel =
+    (Finset.card-eq-zero).1
+      ((Finset.filter-eq-empty_iff).1
+        (λ i _ h.
+          false≢true (sym (auth_invalid_not_allowed (op i) (g i) (e i) (sentinel i)) ∙ out_eq h)))
+
+-- Over any `List` of requests under `AuthInvalid`, `List.count_p` of allowed verdicts is `0`.
+pub auth_invalid_list_count_zero {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (l : List ι)
+    (op : ι → ProviderOp) (g : ι → TriFlag) (e : ι → EnvBoolParse) (sentinel : ι → Bool)
+    → List.count_p (λ i. is_gate_allow (decide_provider_gate (op i) AuthInvalid (g i) (e i) (sentinel i))) l ≡ 0
+auth_invalid_list_count_zero l op g e sentinel =
+    (List.count_p-eq-zero).1
+      (λ i _ h.
+        false≢true (sym (auth_invalid_not_allowed (op i) (g i) (e i) (sentinel i)) ∙ h))
+
+-- `EnvGarbage` fails closed in both provider and subscription lanes.
+pub env_garbage_denies_provider :
+    (op : ProviderOp) (auth : AuthSetting) (g : TriFlag) (sentinel : Bool)
+    → is_gate_allow (decide_provider_gate op auth g EnvGarbage sentinel) ≡ false
+unfolding is_gate_allow decide_provider_gate gate_with_kind
+env_garbage_denies_provider _ AuthInvalid _ _ = refl
+env_garbage_denies_provider _ AuthUnset _ _ = refl
+env_garbage_denies_provider _ (AuthValid _) _ _ = refl
+
+pub env_garbage_denies_sub :
+    (pf : TriFlag) (pe : EnvBoolParse) (pa : AuthSetting) (sentinel : Bool) (sf : TriFlag)
+    → decide_subscription_enabled pf pe pa sentinel sf EnvGarbage ≡ false
+unfolding decide_subscription_enabled
+env_garbage_denies_sub _ _ _ _ FlagOn = refl
+env_garbage_denies_sub _ _ _ _ FlagOff = refl
+env_garbage_denies_sub _ _ _ _ FlagUnset = refl
+
+-- `PermSubscription` absorbs every permission request to `(false, PickCancel)`.
+pub sub_perm_absorbs_all :
+    (s_ok t_ok id_ok allow_ok : Bool)
+    (nk : ToolNameKind) (tk : TitleKind) (ck : CallKind)
+    (rb ab : BagValidity) (agree tmatch : Bool) (opts : OptionAvail)
+    → decide_permission PermSubscription s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts
+      ≡ MkPermDecision false PickCancel
+unfolding decide_permission
+sub_perm_absorbs_all _ _ _ _ _ _ _ _ _ _ _ _ = refl
+
+pub sub_perm_not_allowed :
+    (s_ok t_ok id_ok allow_ok : Bool)
+    (nk : ToolNameKind) (tk : TitleKind) (ck : CallKind)
+    (rb ab : BagValidity) (agree tmatch : Bool) (opts : OptionAvail)
+    → decision_allowed (decide_permission PermSubscription s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts) ≡ false
+unfolding decision_allowed decide_permission
+sub_perm_not_allowed _ _ _ _ _ _ _ _ _ _ _ _ = refl
+
+-- Over any `Finset` of permission requests, `PermSubscription` has cardinality `0` of approvals.
+pub sub_perm_finset_card_zero {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι)
+    (s_ok t_ok id_ok allow_ok : ι → Bool)
+    (nk : ι → ToolNameKind) (tk : ι → TitleKind) (ck : ι → CallKind)
+    (rb ab : ι → BagValidity) (agree tmatch : ι → Bool) (opts : ι → OptionAvail)
+    → ♯ (Finset.filter (λ i.
+        decision_allowed (decide_permission PermSubscription
+          (s_ok i) (t_ok i) (id_ok i) (allow_ok i)
+          (nk i) (tk i) (ck i) (rb i) (ab i) (agree i) (tmatch i) (opts i)) ≡ᵖ true) s) ≡ 0
+sub_perm_finset_card_zero s s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts =
+    (Finset.card-eq-zero).1
+      ((Finset.filter-eq-empty_iff).1
+        (λ i _ h.
+          false≢true
+            (sym (sub_perm_not_allowed (s_ok i) (t_ok i) (id_ok i) (allow_ok i)
+              (nk i) (tk i) (ck i) (rb i) (ab i) (agree i) (tmatch i) (opts i)) ∙ out_eq h)))
+
+-- Filtering any request trace under `PermSubscription` for approved requests yields `[]`.
+pub sub_perm_list_filter_nil {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (l : List ι)
+    (s_ok t_ok id_ok allow_ok : ι → Bool)
+    (nk : ι → ToolNameKind) (tk : ι → TitleKind) (ck : ι → CallKind)
+    (rb ab : ι → BagValidity) (agree tmatch : ι → Bool) (opts : ι → OptionAvail)
+    → List.filter (λ i.
+        decision_allowed (decide_permission PermSubscription
+          (s_ok i) (t_ok i) (id_ok i) (allow_ok i)
+          (nk i) (tk i) (ck i) (rb i) (ab i) (agree i) (tmatch i) (opts i))) l ≡ []
+sub_perm_list_filter_nil l s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts =
+    (List.filter-eq-nil_iff).1
+      (λ i _ h.
+        false≢true
+          (sym (sub_perm_not_allowed (s_ok i) (t_ok i) (id_ok i) (allow_ok i)
+            (nk i) (tk i) (ck i) (rb i) (ab i) (agree i) (tmatch i) (opts i)) ∙ h))
+
+-- Predicate helper for `GuardVerdict` disjointness from `GuardAllow`.
+pub is_guard_allow : GuardVerdict → Bool
+is_guard_allow GuardAllow = true
+is_guard_allow _ = false
+
+-- `PermSubscription` never returns `GuardAllow` for any `ToolStatus` or update payload.
+pub sub_guard_never_allows :
+    (upd : UpdateKind) (st : ToolStatus) (nk : ToolNameKind) (tk : TitleKind) (ck : CallKind)
+    (rb ab : BagValidity) (agree tmatch allow_ok : Bool)
+    → guard_tool_update PermSubscription upd st nk tk ck rb ab agree tmatch allow_ok ≢ GuardAllow
+unfolding guard_tool_update is_guard_allow
+sub_guard_never_allows _ StatTerminal _ _ _ _ _ _ _ _ h = false≢true (ap is_guard_allow h)
+sub_guard_never_allows _ StatPending _ _ _ _ _ _ _ _ h = false≢true (ap is_guard_allow h)
+sub_guard_never_allows _ StatActive _ _ _ _ _ _ _ _ h = false≢true (ap is_guard_allow h)
+
+-- Over any `Finset` of tool updates, `PermSubscription` allows `0` tool calls.
+pub sub_guard_finset_zero_allowed {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι)
+    (upd : ι → UpdateKind) (st : ι → ToolStatus)
+    (nk : ι → ToolNameKind) (tk : ι → TitleKind) (ck : ι → CallKind)
+    (rb ab : ι → BagValidity) (agree tmatch allow_ok : ι → Bool)
+    ⦃dp : DecidablePred (λ i.
+      guard_tool_update PermSubscription (upd i) (st i) (nk i) (tk i) (ck i)
+        (rb i) (ab i) (agree i) (tmatch i) (allow_ok i) ≡ᵖ GuardAllow)⦄
+    → ♯ (Finset.filter (λ i.
+        guard_tool_update PermSubscription (upd i) (st i) (nk i) (tk i) (ck i)
+          (rb i) (ab i) (agree i) (tmatch i) (allow_ok i) ≡ᵖ GuardAllow) s) ≡ 0
+sub_guard_finset_zero_allowed s upd st nk tk ck rb ab agree tmatch allow_ok =
+    (Finset.card-eq-zero).1
+      ((Finset.filter-eq-empty_iff).1
+        (λ i _ h.
+          sub_guard_never_allows (upd i) (st i) (nk i) (tk i) (ck i)
+            (rb i) (ab i) (agree i) (tmatch i) (allow_ok i) (out_eq h)))
+
+-- The approval event set under `PermSubscription` is empty (`∅`).
+pub sub_approved_event_empty {ℓ} :
+    {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄
+    (s_ok t_ok id_ok allow_ok : Ω₀ → Bool)
+    (nk : Ω₀ → ToolNameKind) (tk : Ω₀ → TitleKind) (ck : Ω₀ → CallKind)
+    (rb ab : Ω₀ → BagValidity) (agree tmatch : Ω₀ → Bool) (opts : Ω₀ → OptionAvail)
+    → set_of (λ ω.
+        decision_allowed (decide_permission PermSubscription
+          (s_ok ω) (t_ok ω) (id_ok ω) (allow_ok ω)
+          (nk ω) (tk ω) (ck ω) (rb ω) (ab ω) (agree ω) (tmatch ω) (opts ω)) ≡ᵖ true)
+      ≡ ∅
+sub_approved_event_empty s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts =
+    (Set.eq-empty_iff_forall_not_mem).1
+      (λ ω h.
+        false≢true
+          (sym (sub_perm_not_allowed (s_ok ω) (t_ok ω) (id_ok ω) (allow_ok ω)
+            (nk ω) (tk ω) (ck ω) (rb ω) (ab ω) (agree ω) (tmatch ω) (opts ω)) ∙ out_eq (out_set h)))
+
+-- For ANY measure `μ` (in particular any probability measure), the event of a
+-- `PermSubscription` approval has measure `𝟘`.
+pub sub_approved_measure_zero {ℓ} :
+    {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄ ⦃m : MeasurableSpace Ω₀⦄ (μ : Measure Ω₀)
+    (s_ok t_ok id_ok allow_ok : Ω₀ → Bool)
+    (nk : Ω₀ → ToolNameKind) (tk : Ω₀ → TitleKind) (ck : Ω₀ → CallKind)
+    (rb ab : Ω₀ → BagValidity) (agree tmatch : Ω₀ → Bool) (opts : Ω₀ → OptionAvail)
+    → ⟦ μ ⟧ (set_of (λ ω.
+        decision_allowed (decide_permission PermSubscription
+          (s_ok ω) (t_ok ω) (id_ok ω) (allow_ok ω)
+          (nk ω) (tk ω) (ck ω) (rb ω) (ab ω) (agree ω) (tmatch ω) (opts ω)) ≡ᵖ true))
+      ≡ 𝟘
+sub_approved_measure_zero μ s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts =
+    ap (λ S. ⟦ μ ⟧ S)
+      (sub_approved_event_empty s_ok t_ok id_ok allow_ok nk tk ck rb ab agree tmatch opts)
+    ∙ measure-empty

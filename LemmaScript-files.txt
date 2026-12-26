@@ -1,0 +1,10 @@
+# LemmaScript 0.6.24 (--backend=dafny) shipped pure TypeScript shell modules.
+# One repository-relative path per line. Blank lines and `#` comments are ignored.
+# Every listed file is verified in place by `bun scripts/verify-lemma.ts` with
+# zero `//@ extern` or `//@ assume` escapes allowed.
+src/jsonc-strip.ts
+src/settings-marshal.ts
+src/permission-marshal.ts
+src/models-marshal.ts
+src/prompt-marshal.ts
+src/search-binding-marshal.ts

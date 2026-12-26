@@ -1,0 +1,44 @@
+[
+  {
+    "file": "src/settings-marshal.ts",
+    "name": "LeakSshEnv",
+    "from": "  if (name.startsWith(\"SSH_\") || name.startsWith(\"SENPI_\") || name.startsWith(\"AWS_\")) {",
+    "to": "  if (name === \"SSH_AUTH_SOCK\") { return \"allowlisted\"; }\n  if (name.startsWith(\"SSH_\") || name.startsWith(\"SENPI_\") || name.startsWith(\"AWS_\")) {",
+    "expect": "postcondition could not be proved"
+  },
+  {
+    "file": "src/settings-marshal.ts",
+    "name": "AllowArbitraryAuth",
+    "from": "  return \"invalid\";\n}\n\nexport function parseResumeModeRaw",
+    "to": "  return \"gemini-api-key\";\n}\n\nexport function parseResumeModeRaw",
+    "expect": "postcondition could not be proved"
+  },
+  {
+    "file": "src/permission-marshal.ts",
+    "name": "AcceptExtraKey",
+    "from": "  let i = 0;\n  const n = keys.length;",
+    "to": "  let i = 1;\n  const n = keys.length;",
+    "expect": "invariant could not be proved"
+  },
+  {
+    "file": "src/permission-marshal.ts",
+    "name": "SkipBagAgreement",
+    "from": "    if (resolved !== undefined && resolved !== argsTarget) {\n      return { tag: \"invalid\" };\n    }",
+    "to": "    if (false) {\n      return { tag: \"invalid\" };\n    }",
+    "expect": "postcondition could not be proved"
+  },
+  {
+    "file": "src/prompt-marshal.ts",
+    "name": "DropLiteralProtection",
+    "from": "  if (key === \"const\" || key === \"enum\" || key === \"default\" || key === \"examples\") {",
+    "to": "  if (key === \"enum\" || key === \"default\" || key === \"examples\") {",
+    "expect": "postcondition could not be proved"
+  },
+  {
+    "file": "src/search-binding-marshal.ts",
+    "name": "IgnoreCompactionBarrier",
+    "from": "    if (kind === \"compaction\" || kind === \"corrupt_binding\") {\n      return -1;\n    }",
+    "to": "    if (kind === \"corrupt_binding\") {\n      return -1;\n    }",
+    "expect": "this invariant could not be proved"
+  }
+]

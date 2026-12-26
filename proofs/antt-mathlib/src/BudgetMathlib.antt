@@ -1,0 +1,176 @@
+-- Additive budget+slack conservation, `compute_history_budget` antitonicity,
+-- `cap_siblings` meet laws, and batch Finset/List sum conservation over
+-- `senpi_budget` using AnTT Mathlib (`Algebra.BigOperators`, `Order.Monotone`,
+-- `Data.Finset`, `Data.List`).
+
+from Prim.Native.Nat use suc, zero, ◌-◌
+from mathlib.Algebra.BigOperators.Group.Finset.Defs use ∑∈
+from mathlib.Data.Finset.Defs use Finset
+from mathlib.Instances.Data use all_data
+from mathlib.Order.Monotone.Defs use Antitone
+from mathlib.Prelude.Base use Coded, List, refl, sym, ℕ, ◌+◌, ◌∈◌, ◌∙◌, ◌≡◌, ◌≤◌
+from mathlib.SolverAdapter.Steps.Omega use all_arith
+from senpi_budget use
+    NatCons, NatList, NatNil, cap_siblings, compute_history_budget, image_keep_cons,
+    img_kept_bytes, nat_list_len, plan_image_keep, plan_suffix_fit, plan_tool_ref_count,
+    suffix_fit_cons, suffix_kept_cost, suffix_total_count
+mod Antitone where
+  pub from mathlib.Order.Monotone.Defs.Antitone use fold
+mod Finset where
+  pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use sum-add_distrib, sum_congr
+  pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use sum-le-sum
+mod List where
+  pub from mathlib.Algebra.Order.BigOperators.Group.List.List use sum-le-sum
+  pub from mathlib.Core.Data.List.Basic.List use sum
+  pub from mathlib.Core.Prelude.List use map
+
+-- Full universal suffix-fit budget bound over arbitrary `NatList`.
+pub suffix_fit_respects_budget :
+    (xs : NatList) (budget : ℕ) → suffix_kept_cost (plan_suffix_fit xs budget) ≤ budget
+unfolding suffix_kept_cost suffix_fit_cons
+suffix_fit_respects_budget NatNil budget = omega all_arith
+suffix_fit_respects_budget (NatCons head tail) budget =
+    grind (all_arith, suffix_fit_respects_budget tail (budget - head))
+
+-- Additive budget + slack conservation for suffix-fit planning.
+pub suffix_fit_budget_slack :
+    (xs : NatList) (budget : ℕ)
+    → suffix_kept_cost (plan_suffix_fit xs budget)
+        + (budget - suffix_kept_cost (plan_suffix_fit xs budget))
+      ≡ budget
+suffix_fit_budget_slack xs budget =
+    omega (all_arith, suffix_fit_respects_budget xs budget)
+
+-- Universal count conservation (`kept + dropped = length`) for `plan_suffix_fit`.
+pub suffix_fit_conserves_count :
+    (xs : NatList) (budget : ℕ)
+    → suffix_total_count (plan_suffix_fit xs budget) ≡ nat_list_len xs
+unfolding suffix_total_count suffix_fit_cons
+suffix_fit_conserves_count NatNil budget = refl
+suffix_fit_conserves_count (NatCons head tail) budget =
+    grind (suffix_fit_conserves_count tail (budget - head))
+
+-- Universal image-keep byte bound over arbitrary `NatList`.
+pub image_keep_respects_bytes :
+    (xs : NatList) (max_count max_bytes : ℕ)
+    → img_kept_bytes (plan_image_keep xs max_count max_bytes) ≤ max_bytes
+unfolding img_kept_bytes image_keep_cons
+image_keep_respects_bytes NatNil _ _ = omega all_arith
+image_keep_respects_bytes (NatCons _ _) zero _ = omega all_arith
+image_keep_respects_bytes (NatCons head tail) (suc rem) max_bytes =
+    grind (all_arith, image_keep_respects_bytes tail rem (max_bytes - head))
+
+-- Additive byte budget + slack conservation for image-keep planning.
+pub image_keep_bytes_slack :
+    (xs : NatList) (max_count max_bytes : ℕ)
+    → img_kept_bytes (plan_image_keep xs max_count max_bytes)
+        + (max_bytes - img_kept_bytes (plan_image_keep xs max_count max_bytes))
+      ≡ max_bytes
+image_keep_bytes_slack xs max_count max_bytes =
+    omega (all_arith, image_keep_respects_bytes xs max_count max_bytes)
+
+-- `compute_history_budget` never exceeds `total_cap` and is `Antitone` in `reserved_overhead`.
+pub compute_history_budget_le_total :
+    (total_cap overhead floor_cap : ℕ)
+    → compute_history_budget total_cap overhead floor_cap ≤ total_cap
+unfolding compute_history_budget
+compute_history_budget_le_total total_cap overhead floor_cap = grind all_arith
+
+pub compute_history_budget_antitone_step :
+    (total_cap floor_cap ov₁ ov₂ : ℕ) → ov₁ ≤ ov₂
+    → compute_history_budget total_cap ov₂ floor_cap
+      ≤ compute_history_budget total_cap ov₁ floor_cap
+unfolding compute_history_budget
+compute_history_budget_antitone_step total_cap floor_cap ov₁ ov₂ h = grind (all_arith, h)
+
+pub compute_history_budget_antitone :
+    (total_cap floor_cap : ℕ)
+    → Antitone (λ overhead. compute_history_budget total_cap overhead floor_cap)
+compute_history_budget_antitone total_cap floor_cap =
+    Antitone.fold (λ ov₁ ov₂ h. compute_history_budget_antitone_step total_cap floor_cap ov₁ ov₂ h)
+
+-- `cap_siblings` satisfies the meet-semilattice laws (commutativity, associativity, idempotence).
+pub cap_siblings_comm : (a b : ℕ) → cap_siblings a b ≡ cap_siblings b a
+unfolding cap_siblings
+cap_siblings_comm a b = grind all_arith
+
+pub cap_siblings_assoc :
+    (a b c : ℕ) → cap_siblings (cap_siblings a b) c ≡ cap_siblings a (cap_siblings b c)
+unfolding cap_siblings
+cap_siblings_assoc a b c = grind all_arith
+
+pub cap_siblings_idem : (a : ℕ) → cap_siblings a a ≡ a
+unfolding cap_siblings
+cap_siblings_idem a = grind all_arith
+
+pub cap_siblings_le_cap : (count cap : ℕ) → cap_siblings count cap ≤ cap
+unfolding cap_siblings
+cap_siblings_le_cap count cap = grind all_arith
+
+-- Tool-reference footer reservation (T8).
+pub tool_ref_reserves_footer :
+    (items max_total footer : ℕ) → footer ≤ max_total
+    → plan_tool_ref_count items max_total footer + footer ≤ max_total
+unfolding plan_tool_ref_count
+tool_ref_reserves_footer items max_total footer h = grind (all_arith, h)
+
+-- Batch `Finset` additive budget + slack conservation for `plan_suffix_fit`.
+pub batch_suffix_budget_slack_conservation {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι) (costs : ι → NatList) (budget : ι → ℕ)
+    → ∑∈ s (λ i. suffix_kept_cost (plan_suffix_fit (costs i) (budget i)))
+        + ∑∈ s (λ i. budget i - suffix_kept_cost (plan_suffix_fit (costs i) (budget i)))
+      ≡ ∑∈ s budget
+batch_suffix_budget_slack_conservation s costs budget =
+    sym (Finset.sum-add_distrib)
+    ∙ Finset.sum_congr refl (λ i _. suffix_fit_budget_slack (costs i) (budget i))
+
+-- Batch `Finset` count conservation (`kept + dropped = length`).
+pub batch_suffix_count_conservation {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι) (costs : ι → NatList) (budget : ι → ℕ)
+    → ∑∈ s (λ i. suffix_total_count (plan_suffix_fit (costs i) (budget i)))
+      ≡ ∑∈ s (λ i. nat_list_len (costs i))
+batch_suffix_count_conservation s costs budget =
+    Finset.sum_congr refl (λ i _. suffix_fit_conserves_count (costs i) (budget i))
+
+-- Batch `Finset` image-byte + slack conservation.
+pub batch_image_bytes_slack_conservation {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι) (sizes : ι → NatList) (mc mb : ι → ℕ)
+    → ∑∈ s (λ i. img_kept_bytes (plan_image_keep (sizes i) (mc i) (mb i)))
+        + ∑∈ s (λ i. mb i - img_kept_bytes (plan_image_keep (sizes i) (mc i) (mb i)))
+      ≡ ∑∈ s mb
+batch_image_bytes_slack_conservation s sizes mc mb =
+    sym (Finset.sum-add_distrib)
+    ∙ Finset.sum_congr refl (λ i _. image_keep_bytes_slack (sizes i) (mc i) (mb i))
+
+-- Batch `Finset` history-budget upper bound.
+pub batch_history_budget_sum_le {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι) (total_cap overhead floor_cap : ι → ℕ)
+    → ∑∈ s (λ i. compute_history_budget (total_cap i) (overhead i) (floor_cap i))
+      ≤ ∑∈ s total_cap
+batch_history_budget_sum_le s total_cap overhead floor_cap =
+    Finset.sum-le-sum (λ i _. compute_history_budget_le_total (total_cap i) (overhead i) (floor_cap i))
+
+-- Batch `Finset` tool-reference footer reservation (T8).
+pub batch_tool_ref_footer_sum_le {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι) (items max_total footer : ι → ℕ)
+    → ((i : ι) → i ∈ s → footer i ≤ max_total i)
+    → ∑∈ s (λ i. plan_tool_ref_count (items i) (max_total i) (footer i) + footer i)
+      ≤ ∑∈ s max_total
+batch_tool_ref_footer_sum_le s items max_total footer h =
+    Finset.sum-le-sum (λ i hi. tool_ref_reserves_footer (items i) (max_total i) (footer i) (h i hi))
+
+-- Batch `List` sum bound for `cap_siblings` across arbitrary session sibling lists.
+pub batch_list_cap_siblings_sum_le {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (l : List ι) (count cap : ι → ℕ)
+    → List.sum (List.map (λ i. cap_siblings (count i) (cap i)) l)
+      ≤ List.sum (List.map cap l)
+batch_list_cap_siblings_sum_le l count cap =
+    List.sum-le-sum (λ i _. cap_siblings_le_cap (count i) (cap i))
+
+-- Batch `List` sum bound for suffix-fit kept costs vs budgets.
+pub batch_list_suffix_cost_sum_le {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (l : List ι) (costs : ι → NatList) (budget : ι → ℕ)
+    → List.sum (List.map (λ i. suffix_kept_cost (plan_suffix_fit (costs i) (budget i))) l)
+      ≤ List.sum (List.map budget l)
+batch_list_suffix_cost_sum_le l costs budget =
+    List.sum-le-sum (λ i _. suffix_fit_respects_budget (costs i) (budget i))

@@ -1,0 +1,389 @@
+use core::marker::Model;
+
+#[derive(Clone, Copy)]
+pub enum BagValidity {
+    BagAbsent,
+    BagValidHost,
+    BagInvalid,
+}
+
+impl Model for BagValidity {
+    ghost Value = { specs.BagValidity };
+    ghost BagAbsent = { specs.BagAbsent };
+    ghost BagValidHost = { specs.BagValidHost };
+    ghost BagInvalid = { specs.BagInvalid };
+}
+
+#[derive(Clone, Copy)]
+pub enum TitleKind {
+    TitleNone,
+    TitleBridgeCanonical,
+    TitleCallMcpTool,
+    TitleMcpBridge,
+    TitleMcpOther,
+    TitleOther,
+}
+
+impl Model for TitleKind {
+    ghost Value = { specs.TitleKind };
+    ghost TitleNone = { specs.TitleNone };
+    ghost TitleBridgeCanonical = { specs.TitleBridgeCanonical };
+    ghost TitleCallMcpTool = { specs.TitleCallMcpTool };
+    ghost TitleMcpBridge = { specs.TitleMcpBridge };
+    ghost TitleMcpOther = { specs.TitleMcpOther };
+    ghost TitleOther = { specs.TitleOther };
+}
+
+#[derive(Clone, Copy)]
+pub enum CallKind {
+    KindExecute,
+    KindOther,
+}
+
+impl Model for CallKind {
+    ghost Value = { specs.CallKind };
+    ghost KindExecute = { specs.KindExecute };
+    ghost KindOther = { specs.KindOther };
+}
+
+#[derive(Clone, Copy)]
+pub enum ToolNameKind {
+    NameNone,
+    NameBridgeCanonical,
+    NameCallMcpTool,
+    NameHarmlessBuiltin,
+    NameOther,
+}
+
+impl Model for ToolNameKind {
+    ghost Value = { specs.ToolNameKind };
+    ghost NameNone = { specs.NameNone };
+    ghost NameBridgeCanonical = { specs.NameBridgeCanonical };
+    ghost NameCallMcpTool = { specs.NameCallMcpTool };
+    ghost NameHarmlessBuiltin = { specs.NameHarmlessBuiltin };
+    ghost NameOther = { specs.NameOther };
+}
+
+#[derive(Clone, Copy)]
+pub struct OptionAvail {
+    pub has_allow_once: bool,
+    pub has_allow_always: bool,
+    pub has_reject_once: bool,
+    pub has_reject_always: bool,
+}
+
+impl Model for OptionAvail {
+    ghost Value = { specs.OptionAvail };
+    ghost OptionAvail = { λ has_allow_once has_allow_always has_reject_once has_reject_always. specs.MkOptionAvail has_allow_once has_allow_always has_reject_once has_reject_always };
+}
+
+#[derive(Clone, Copy)]
+pub enum PermOutcome {
+    PickAllowOnce,
+    PickAllowAlways,
+    PickRejectOnce,
+    PickRejectAlways,
+    PickCancel,
+}
+
+impl Model for PermOutcome {
+    ghost Value = { specs.PermOutcome };
+    ghost PickAllowOnce = { specs.PickAllowOnce };
+    ghost PickAllowAlways = { specs.PickAllowAlways };
+    ghost PickRejectOnce = { specs.PickRejectOnce };
+    ghost PickRejectAlways = { specs.PickRejectAlways };
+    ghost PickCancel = { specs.PickCancel };
+}
+
+#[derive(Clone, Copy)]
+pub struct PermDecision {
+    pub allowed: bool,
+    pub outcome: PermOutcome,
+}
+
+impl Model for PermDecision {
+    ghost Value = { specs.PermDecision };
+    ghost PermDecision = { λ allowed outcome. specs.MkPermDecision allowed outcome };
+}
+
+#[derive(Clone, Copy)]
+pub enum PermLane {
+    PermProvider,
+    PermSubscription,
+}
+
+impl Model for PermLane {
+    ghost Value = { specs.PermLane };
+    ghost PermProvider = { specs.PermProvider };
+    ghost PermSubscription = { specs.PermSubscription };
+}
+
+#[derive(Clone, Copy)]
+pub enum ToolStatus {
+    StatPending,
+    StatActive,
+    StatTerminal,
+}
+
+impl Model for ToolStatus {
+    ghost Value = { specs.ToolStatus };
+    ghost StatPending = { specs.StatPending };
+    ghost StatActive = { specs.StatActive };
+    ghost StatTerminal = { specs.StatTerminal };
+}
+
+#[derive(Clone, Copy)]
+pub enum GuardVerdict {
+    GuardAllow,
+    GuardIgnore,
+    GuardRefuseCancel,
+    GuardRefuseCancelAndAbort,
+}
+
+impl Model for GuardVerdict {
+    ghost Value = { specs.GuardVerdict };
+    ghost GuardAllow = { specs.GuardAllow };
+    ghost GuardIgnore = { specs.GuardIgnore };
+    ghost GuardRefuseCancel = { specs.GuardRefuseCancel };
+    ghost GuardRefuseCancelAndAbort = { specs.GuardRefuseCancelAndAbort };
+}
+
+#[derive(Clone, Copy)]
+pub enum UpdateKind {
+    UpdToolCall,
+    UpdToolCallUpdate,
+}
+
+impl Model for UpdateKind {
+    ghost Value = { specs.UpdateKind };
+    ghost UpdToolCall = { specs.UpdToolCall };
+    ghost UpdToolCallUpdate = { specs.UpdToolCallUpdate };
+}
+
+#[total]
+pub fn bags_valid_host(raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool) -> bool
+    ensures def_eq { result ≡ specs.bags_valid_host (raw_bag) (args_bag) (bags_agree) }
+{
+    match raw_bag {
+        BagValidity::BagValidHost => match args_bag {
+                BagValidity::BagAbsent => true,
+                BagValidity::BagValidHost => bags_agree,
+                b2r_local0 => false,
+            },
+        BagValidity::BagAbsent => match args_bag {
+                BagValidity::BagValidHost => true,
+                b2r_local1 => false,
+            },
+        b2r_local2 => false,
+    }
+}
+
+#[total]
+pub fn both_true(a: bool, b: bool) -> bool
+    ensures def_eq { result ≡ specs.both_true (a) (b) }
+{
+    match a {
+        true => match b {
+                true => true,
+                b2r_local3 => false,
+            },
+        b2r_local4 => false,
+    }
+}
+
+#[total]
+pub fn resolve_bridge_from_title(title_kind: TitleKind, call_kind: CallKind, raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, title_matches_bag: bool) -> bool
+    ensures def_eq { result ≡ specs.resolve_bridge_from_title (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) }
+{
+    match title_kind {
+        TitleKind::TitleBridgeCanonical => match call_kind {
+                CallKind::KindExecute => false,
+                CallKind::KindOther => true,
+            },
+        TitleKind::TitleCallMcpTool => bags_valid_host(raw_bag, args_bag, bags_agree),
+        TitleKind::TitleMcpBridge => both_true(bags_valid_host(raw_bag, args_bag, bags_agree), title_matches_bag),
+        TitleKind::TitleMcpOther => false,
+        TitleKind::TitleNone => false,
+        TitleKind::TitleOther => false,
+    }
+}
+
+#[total]
+pub fn resolve_bridge_target(name_kind: ToolNameKind, title_kind: TitleKind, call_kind: CallKind, raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, title_matches_bag: bool) -> bool
+    ensures def_eq { result ≡ specs.resolve_bridge_target (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) }
+{
+    match name_kind {
+        ToolNameKind::NameBridgeCanonical => true,
+        ToolNameKind::NameCallMcpTool => bags_valid_host(raw_bag, args_bag, bags_agree),
+        ToolNameKind::NameHarmlessBuiltin => false,
+        ToolNameKind::NameOther => false,
+        ToolNameKind::NameNone => resolve_bridge_from_title(title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag),
+    }
+}
+
+#[total]
+pub fn pick_allow_outcome(opts: OptionAvail) -> PermOutcome
+    ensures def_eq { result ≡ specs.pick_allow_outcome (opts) }
+{
+    match opts {
+        OptionAvail { has_allow_once: b2r_local5, has_allow_always: b2r_local6, has_reject_once: b2r_local7, has_reject_always: b2r_local8 } => match b2r_local5 {
+                true => PermOutcome::PickAllowOnce,
+                false => match b2r_local6 {
+                        true => PermOutcome::PickAllowAlways,
+                        false => PermOutcome::PickCancel,
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn pick_reject_outcome(opts: OptionAvail) -> PermOutcome
+    ensures def_eq { result ≡ specs.pick_reject_outcome (opts) }
+{
+    match opts {
+        OptionAvail { has_allow_once: b2r_local9, has_allow_always: b2r_local10, has_reject_once: b2r_local11, has_reject_always: b2r_local12 } => match b2r_local11 {
+                true => PermOutcome::PickRejectOnce,
+                false => match b2r_local12 {
+                        true => PermOutcome::PickRejectAlways,
+                        false => PermOutcome::PickCancel,
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn finalize_permission(session_ok: bool, turn_active: bool, tool_call_id_ok: bool, in_allowlist: bool, bridge_ok: bool, opts: OptionAvail) -> PermDecision
+    ensures def_eq { result ≡ specs.finalize_permission (session_ok) (turn_active) (tool_call_id_ok) (in_allowlist) (bridge_ok) (opts) }
+{
+    match session_ok {
+        true => match turn_active {
+                true => match tool_call_id_ok {
+                        true => match in_allowlist {
+                                true => match bridge_ok {
+                                        true => PermDecision { allowed: true, outcome: pick_allow_outcome(opts) },
+                                        b2r_local13 => PermDecision { allowed: false, outcome: pick_reject_outcome(opts) },
+                                    },
+                                b2r_local14 => PermDecision { allowed: false, outcome: pick_reject_outcome(opts) },
+                            },
+                        b2r_local15 => PermDecision { allowed: false, outcome: pick_reject_outcome(opts) },
+                    },
+                b2r_local16 => PermDecision { allowed: false, outcome: pick_reject_outcome(opts) },
+            },
+        b2r_local17 => PermDecision { allowed: false, outcome: pick_reject_outcome(opts) },
+    }
+}
+
+#[total]
+pub fn decide_permission(lane: PermLane, session_ok: bool, turn_active: bool, tool_call_id_ok: bool, in_allowlist: bool, name_kind: ToolNameKind, title_kind: TitleKind, call_kind: CallKind, raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, title_matches_bag: bool, opts: OptionAvail) -> PermDecision
+    ensures def_eq { result ≡ specs.decide_permission (lane) (session_ok) (turn_active) (tool_call_id_ok) (in_allowlist) (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (opts) }
+{
+    match lane {
+        PermLane::PermSubscription => PermDecision { allowed: false, outcome: PermOutcome::PickCancel },
+        PermLane::PermProvider => finalize_permission(session_ok, turn_active, tool_call_id_ok, in_allowlist, resolve_bridge_target(name_kind, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag), opts),
+    }
+}
+
+#[total]
+pub fn guard_provider_verdict(status: ToolStatus, in_allowlist: bool, bridge_ok: bool) -> GuardVerdict
+    ensures def_eq { result ≡ specs.guard_provider_verdict (status) (in_allowlist) (bridge_ok) }
+{
+    match status {
+        ToolStatus::StatTerminal => match in_allowlist {
+                true => match bridge_ok {
+                        true => GuardVerdict::GuardIgnore,
+                        b2r_local18 => GuardVerdict::GuardIgnore,
+                    },
+                b2r_local19 => GuardVerdict::GuardIgnore,
+            },
+        ToolStatus::StatPending => match in_allowlist {
+                true => match bridge_ok {
+                        true => GuardVerdict::GuardAllow,
+                        b2r_local20 => GuardVerdict::GuardRefuseCancel,
+                    },
+                b2r_local21 => GuardVerdict::GuardRefuseCancel,
+            },
+        ToolStatus::StatActive => match in_allowlist {
+                true => match bridge_ok {
+                        true => GuardVerdict::GuardAllow,
+                        b2r_local22 => GuardVerdict::GuardRefuseCancelAndAbort,
+                    },
+                b2r_local23 => GuardVerdict::GuardRefuseCancelAndAbort,
+            },
+    }
+}
+
+#[total]
+pub fn guard_provider_by_name(status: ToolStatus, name_kind: ToolNameKind, title_kind: TitleKind, call_kind: CallKind, raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, title_matches_bag: bool, in_allowlist: bool) -> GuardVerdict
+    ensures def_eq { result ≡ specs.guard_provider_by_name (status) (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist) }
+{
+    match name_kind {
+        ToolNameKind::NameHarmlessBuiltin => GuardVerdict::GuardAllow,
+        b2r_local24 => guard_provider_verdict(status, in_allowlist, resolve_bridge_target(b2r_local24, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag)),
+    }
+}
+
+#[total]
+pub fn guard_pending_mcp_bags(raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, in_allowlist: bool) -> GuardVerdict
+    ensures def_eq { result ≡ specs.guard_pending_mcp_bags (raw_bag) (args_bag) (bags_agree) (in_allowlist) }
+{
+    match raw_bag {
+        BagValidity::BagAbsent => match args_bag {
+                BagValidity::BagAbsent => GuardVerdict::GuardIgnore,
+                BagValidity::BagValidHost => guard_provider_verdict(ToolStatus::StatPending, in_allowlist, true),
+                BagValidity::BagInvalid => GuardVerdict::GuardRefuseCancel,
+            },
+        BagValidity::BagValidHost => match args_bag {
+                BagValidity::BagAbsent => guard_provider_verdict(ToolStatus::StatPending, in_allowlist, true),
+                BagValidity::BagValidHost => guard_provider_verdict(ToolStatus::StatPending, in_allowlist, bags_agree),
+                BagValidity::BagInvalid => GuardVerdict::GuardRefuseCancel,
+            },
+        BagValidity::BagInvalid => GuardVerdict::GuardRefuseCancel,
+    }
+}
+
+#[total]
+pub fn guard_provider_pending_call(name_kind: ToolNameKind, title_kind: TitleKind, call_kind: CallKind, raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, title_matches_bag: bool, in_allowlist: bool) -> GuardVerdict
+    ensures def_eq { result ≡ specs.guard_provider_pending_call (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist) }
+{
+    match name_kind {
+        ToolNameKind::NameHarmlessBuiltin => GuardVerdict::GuardAllow,
+        ToolNameKind::NameCallMcpTool => guard_pending_mcp_bags(raw_bag, args_bag, bags_agree, in_allowlist),
+        ToolNameKind::NameBridgeCanonical => guard_provider_verdict(ToolStatus::StatPending, in_allowlist, true),
+        ToolNameKind::NameOther => GuardVerdict::GuardRefuseCancel,
+        ToolNameKind::NameNone => guard_provider_verdict(ToolStatus::StatPending, in_allowlist, resolve_bridge_from_title(title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag)),
+    }
+}
+
+#[total]
+pub fn guard_tool_update(lane: PermLane, upd_kind: UpdateKind, status: ToolStatus, name_kind: ToolNameKind, title_kind: TitleKind, call_kind: CallKind, raw_bag: BagValidity, args_bag: BagValidity, bags_agree: bool, title_matches_bag: bool, in_allowlist: bool) -> GuardVerdict
+    ensures def_eq { result ≡ specs.guard_tool_update (lane) (upd_kind) (status) (name_kind) (title_kind) (call_kind) (raw_bag) (args_bag) (bags_agree) (title_matches_bag) (in_allowlist) }
+{
+    match lane {
+        PermLane::PermSubscription => match status {
+                ToolStatus::StatTerminal => GuardVerdict::GuardIgnore,
+                ToolStatus::StatPending => GuardVerdict::GuardRefuseCancelAndAbort,
+                ToolStatus::StatActive => GuardVerdict::GuardRefuseCancelAndAbort,
+            },
+        PermLane::PermProvider => match upd_kind {
+                UpdateKind::UpdToolCall => match status {
+                        ToolStatus::StatTerminal => GuardVerdict::GuardIgnore,
+                        ToolStatus::StatPending => guard_provider_pending_call(name_kind, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag, in_allowlist),
+                        ToolStatus::StatActive => guard_provider_by_name(ToolStatus::StatActive, name_kind, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag, in_allowlist),
+                    },
+                UpdateKind::UpdToolCallUpdate => match status {
+                        ToolStatus::StatTerminal => GuardVerdict::GuardIgnore,
+                        ToolStatus::StatPending => guard_provider_by_name(ToolStatus::StatPending, name_kind, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag, in_allowlist),
+                        ToolStatus::StatActive => guard_provider_by_name(ToolStatus::StatActive, name_kind, title_kind, call_kind, raw_bag, args_bag, bags_agree, title_matches_bag, in_allowlist),
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn decision_allowed(d: PermDecision) -> bool
+    ensures def_eq { result ≡ specs.decision_allowed (d) }
+{
+    match d {
+        PermDecision { allowed: b2r_local172, outcome: b2r_local173 } => b2r_local172,
+    }
+}

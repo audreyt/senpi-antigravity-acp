@@ -1,0 +1,73 @@
+-- Extra multi-step AnTT theorems for core/lifecycle (H4 detach privacy & T7 bridge-lease release liveness).
+from Prim.Native.Nat use ℕ, zero, suc
+from RattleGenerated.Prelude use Bool, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+from specs use BridgeState, BridgeStopDecision, CallEvent, CallState, CallAborted, CallDetaching, EvAbort, EvBeginDetach, EvClaim, EvComplete, EvFinishDetach, EvPark, EvReset, MkBridgeState, StopBridge, bridge_stop_check, call_is_detached_visible, decide_bridge_stop_if_idle, step_call_ev, step_call_state
+
+unfoldable pub is_abort_or_claim : CallEvent → Bool
+is_abort_or_claim EvAbort = true
+is_abort_or_claim EvClaim = true
+is_abort_or_claim _ = false
+
+unfoldable pub run_call_events : List CallEvent → CallState → CallState
+run_call_events [] st = st
+run_call_events (ev ∷ rest) st = run_call_events rest (step_call_state st ev)
+
+unfoldable pub is_abort_or_claim_all : List CallEvent → Bool
+is_abort_or_claim_all [] = true
+is_abort_or_claim_all (EvAbort ∷ rest) = is_abort_or_claim_all rest
+is_abort_or_claim_all (EvClaim ∷ rest) = is_abort_or_claim_all rest
+is_abort_or_claim_all (_ ∷ _) = false
+
+-- H4 multi-step detach privacy: over ANY sequence of EvAbort/EvClaim events,
+-- a call in CallDetaching remains private (not detached-visible).
+pub h4_abort_claim_trace_stays_private :
+    (evs : List CallEvent) (ab : Bool)
+    → is_abort_or_claim_all evs ≡ true
+    → call_is_detached_visible (run_call_events evs (CallDetaching ab)) ≡ false
+unfolding is_abort_or_claim_all run_call_events step_call_state step_call_ev call_is_detached_visible
+h4_abort_claim_trace_stays_private [] ab h = refl
+h4_abort_claim_trace_stays_private (EvAbort ∷ rest) ab h =
+    h4_abort_claim_trace_stays_private rest true h
+h4_abort_claim_trace_stays_private (EvClaim ∷ rest) ab h =
+    h4_abort_claim_trace_stays_private rest ab h
+h4_abort_claim_trace_stays_private (EvPark ∷ rest) ab h = grind
+h4_abort_claim_trace_stays_private (EvBeginDetach ∷ rest) ab h = grind
+h4_abort_claim_trace_stays_private (EvFinishDetach ∷ rest) ab h = grind
+h4_abort_claim_trace_stays_private (EvComplete ∷ rest) ab h = grind
+h4_abort_claim_trace_stays_private (EvReset ∷ rest) ab h = grind
+
+-- H4 finish-after-abort: once aborted mid-detach, ANY EvAbort/EvClaim trace
+-- followed by EvFinishDetach publishes CallAborted.
+pub h4_abort_claim_trace_finishes_aborted :
+    (evs : List CallEvent)
+    → is_abort_or_claim_all evs ≡ true
+    → step_call_state (run_call_events evs (CallDetaching true)) EvFinishDetach ≡ CallAborted
+unfolding is_abort_or_claim_all run_call_events step_call_state step_call_ev
+h4_abort_claim_trace_finishes_aborted [] h = refl
+h4_abort_claim_trace_finishes_aborted (EvAbort ∷ rest) h =
+    h4_abort_claim_trace_finishes_aborted rest h
+h4_abort_claim_trace_finishes_aborted (EvClaim ∷ rest) h =
+    h4_abort_claim_trace_finishes_aborted rest h
+h4_abort_claim_trace_finishes_aborted (EvPark ∷ rest) h = grind
+h4_abort_claim_trace_finishes_aborted (EvBeginDetach ∷ rest) h = grind
+h4_abort_claim_trace_finishes_aborted (EvFinishDetach ∷ rest) h = grind
+h4_abort_claim_trace_finishes_aborted (EvComplete ∷ rest) h = grind
+h4_abort_claim_trace_finishes_aborted (EvReset ∷ rest) h = grind
+
+-- T7 bridge-lease release liveness: releasing all n active leases enables StopBridge.
+unfoldable pub release_one_lease : BridgeState → BridgeState
+release_one_lease (MkBridgeState running zero io) = MkBridgeState running zero io
+release_one_lease (MkBridgeState running (suc k) io) = MkBridgeState running k io
+
+unfoldable pub release_n_leases : ℕ → BridgeState → BridgeState
+release_n_leases zero st = st
+release_n_leases (suc k) st = release_n_leases k (release_one_lease st)
+
+pub t7_release_all_leases_stops_bridge :
+    (n : ℕ)
+    → decide_bridge_stop_if_idle (release_n_leases n (MkBridgeState true n false)) ≡ StopBridge
+unfolding release_n_leases release_one_lease decide_bridge_stop_if_idle bridge_stop_check
+t7_release_all_leases_stops_bridge zero = refl
+t7_release_all_leases_stops_bridge (suc k) = t7_release_all_leases_stops_bridge k

@@ -1,0 +1,397 @@
+{
+  "format": "bend2rattle-manifest-v1",
+  "crate_name": "senpi_budget",
+  "compiler": {
+    "version": "2.0.41",
+    "revision": "4196f030447ad669a56a6fefa061203d8d0c1d5b",
+    "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
+  },
+  "inputs": {
+    "kernel.bend": "fbf7747ba69f98d94399c50fee074957c99c7c2133e9ef866ef040b8f592e1c3",
+    "LAWS.bend": "066e7bd249e050e37d0281897052785380d9a435b7a03287c4300e3c29647a96",
+    "PROOF.bend": "c579496e3470e26cdfe4fa32cb52502e1ac0bbaac13cf59a5d37c0d2d9b8f810"
+  },
+  "bend_proof_verified": true,
+  "assumptions": {
+    "nat_representation": "u64",
+    "nat_safe_upper_bound": "9007199254740991",
+    "string_representation": "utf8_bytes_list_nat",
+    "list_representation": "borrowed_slice",
+    "owned_mode": false,
+    "total_functions_stack_caveat": "A Rattle verdict permits stack overflow at any call. Heap exhaustion can also abort execution. Emission alone proves no target contracts."
+  },
+  "adts": [
+    {
+      "name": "NatList",
+      "kind": "enum",
+      "constructors": [
+        "NatNil",
+        "NatCons"
+      ]
+    },
+    {
+      "name": "PassId",
+      "kind": "enum",
+      "constructors": [
+        "Pass1",
+        "Pass2",
+        "Pass3"
+      ]
+    },
+    {
+      "name": "SchemaKwClass",
+      "kind": "enum",
+      "constructors": [
+        "KwStructural",
+        "KwSchemaMap",
+        "KwLiteral",
+        "KwConstraint",
+        "KwAnnotation",
+        "KwOther"
+      ]
+    },
+    {
+      "name": "SuffixPlan",
+      "kind": "struct",
+      "constructors": [
+        "MkSuffixPlan"
+      ]
+    },
+    {
+      "name": "ImgKeepPlan",
+      "kind": "struct",
+      "constructors": [
+        "MkImgKeepPlan"
+      ]
+    },
+    {
+      "name": "ClipPlan",
+      "kind": "enum",
+      "constructors": [
+        "ClipUnchanged",
+        "ClipSlices"
+      ]
+    },
+    {
+      "name": "ToolExposure",
+      "kind": "enum",
+      "constructors": [
+        "ExpDirect",
+        "ExpSearch",
+        "ExpHidden"
+      ]
+    },
+    {
+      "name": "PairNatNat",
+      "kind": "struct",
+      "constructors": [
+        "TupleNatNat"
+      ]
+    }
+  ],
+  "runtime_defs": [
+    {
+      "bend_name": "nat_list_len",
+      "rust_name": "nat_list_len",
+      "antt_name": "nat_list_len",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "pass_rank",
+      "rust_name": "pass_rank",
+      "antt_name": "pass_rank",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "select_compaction_pass",
+      "rust_name": "select_compaction_pass",
+      "antt_name": "select_compaction_pass",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "can_collapse_const_union",
+      "rust_name": "can_collapse_const_union",
+      "antt_name": "can_collapse_const_union",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "can_narrow_root_branch",
+      "rust_name": "can_narrow_root_branch",
+      "antt_name": "can_narrow_root_branch",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "should_preserve_verbatim",
+      "rust_name": "should_preserve_verbatim",
+      "antt_name": "should_preserve_verbatim",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "compute_history_budget",
+      "rust_name": "compute_history_budget",
+      "antt_name": "compute_history_budget",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "suffix_fit_cons",
+      "rust_name": "suffix_fit_cons",
+      "antt_name": "suffix_fit_cons",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "plan_suffix_fit",
+      "rust_name": "plan_suffix_fit",
+      "antt_name": "plan_suffix_fit",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "image_keep_cons",
+      "rust_name": "image_keep_cons",
+      "antt_name": "image_keep_cons",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "plan_image_keep",
+      "rust_name": "plan_image_keep",
+      "antt_name": "plan_image_keep",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "plan_tool_ref_count",
+      "rust_name": "plan_tool_ref_count",
+      "antt_name": "plan_tool_ref_count",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "Nat.div.go",
+      "rust_name": "nat_div_go",
+      "antt_name": "Nat_div_go",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "Nat.div",
+      "rust_name": "nat_div",
+      "antt_name": "Nat_div",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "plan_clip",
+      "rust_name": "plan_clip",
+      "antt_name": "plan_clip",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "clip_plan_len",
+      "rust_name": "clip_plan_len",
+      "antt_name": "clip_plan_len",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "is_bridge_discoverable",
+      "rust_name": "is_bridge_discoverable",
+      "antt_name": "is_bridge_discoverable",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "cap_siblings",
+      "rust_name": "cap_siblings",
+      "antt_name": "cap_siblings",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "suffix_kept_cost",
+      "rust_name": "suffix_kept_cost",
+      "antt_name": "suffix_kept_cost",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "suffix_total_count",
+      "rust_name": "suffix_total_count",
+      "antt_name": "suffix_total_count",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "img_kept_count",
+      "rust_name": "img_kept_count",
+      "antt_name": "img_kept_count",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "img_kept_bytes",
+      "rust_name": "img_kept_bytes",
+      "antt_name": "img_kept_bytes",
+      "attached_laws": []
+    }
+  ],
+  "erased_type_defs": [],
+  "specialized_defs": [
+    "LAWS:img_kept_bytes",
+    "LAWS:img_kept_count",
+    "LAWS:suffix_kept_cost",
+    "LAWS:suffix_total_count",
+    "Nat.div",
+    "Nat.div.go"
+  ],
+  "runtime_primitives_used": [],
+  "laws": [
+    {
+      "name": "pass_select_fits_pass1",
+      "placement": "laws_module",
+      "rattle_fn": "laws::pass_select_fits_pass1"
+    },
+    {
+      "name": "pass_select_falls_to_pass2",
+      "placement": "laws_module",
+      "rattle_fn": "laws::pass_select_falls_to_pass2"
+    },
+    {
+      "name": "pass_select_falls_to_pass3",
+      "placement": "laws_module",
+      "rattle_fn": "laws::pass_select_falls_to_pass3"
+    },
+    {
+      "name": "pass_select_monotone_when_p1_fits",
+      "placement": "laws_module",
+      "rattle_fn": "laws::pass_select_monotone_when_p1_fits"
+    },
+    {
+      "name": "pass_select_monotone_when_p2_fits",
+      "placement": "laws_module",
+      "rattle_fn": "laws::pass_select_monotone_when_p2_fits"
+    },
+    {
+      "name": "pass_select_monotone_when_pass3",
+      "placement": "laws_module",
+      "rattle_fn": "laws::pass_select_monotone_when_pass3"
+    },
+    {
+      "name": "const_union_rejects_singleton",
+      "placement": "laws_module",
+      "rattle_fn": "laws::const_union_rejects_singleton"
+    },
+    {
+      "name": "const_union_rejects_duplicates",
+      "placement": "laws_module",
+      "rattle_fn": "laws::const_union_rejects_duplicates"
+    },
+    {
+      "name": "const_union_rejects_existing_enum",
+      "placement": "laws_module",
+      "rattle_fn": "laws::const_union_rejects_existing_enum"
+    },
+    {
+      "name": "const_union_rejects_dual_union",
+      "placement": "laws_module",
+      "rattle_fn": "laws::const_union_rejects_dual_union"
+    },
+    {
+      "name": "narrow_blocked_without_additional_true",
+      "placement": "laws_module",
+      "rattle_fn": "laws::narrow_blocked_without_additional_true"
+    },
+    {
+      "name": "narrow_blocked_by_recursive_uneval",
+      "placement": "laws_module",
+      "rattle_fn": "laws::narrow_blocked_by_recursive_uneval"
+    },
+    {
+      "name": "narrow_blocked_by_id",
+      "placement": "laws_module",
+      "rattle_fn": "laws::narrow_blocked_by_id"
+    },
+    {
+      "name": "literal_keywords_always_verbatim",
+      "placement": "laws_module",
+      "rattle_fn": "laws::literal_keywords_always_verbatim"
+    },
+    {
+      "name": "history_budget_never_exceeds_total",
+      "placement": "laws_module",
+      "rattle_fn": "laws::history_budget_never_exceeds_total"
+    },
+    {
+      "name": "suffix_fit_base_respects_budget",
+      "placement": "laws_module",
+      "rattle_fn": "laws::suffix_fit_base_respects_budget"
+    },
+    {
+      "name": "suffix_fit_step_respects_budget",
+      "placement": "laws_module",
+      "rattle_fn": "laws::suffix_fit_step_respects_budget"
+    },
+    {
+      "name": "suffix_fit_base_conserves_count",
+      "placement": "laws_module",
+      "rattle_fn": "laws::suffix_fit_base_conserves_count"
+    },
+    {
+      "name": "suffix_fit_step_conserves_count",
+      "placement": "laws_module",
+      "rattle_fn": "laws::suffix_fit_step_conserves_count"
+    },
+    {
+      "name": "image_keep_base_respects_count",
+      "placement": "laws_module",
+      "rattle_fn": "laws::image_keep_base_respects_count"
+    },
+    {
+      "name": "image_keep_step_respects_count",
+      "placement": "laws_module",
+      "rattle_fn": "laws::image_keep_step_respects_count"
+    },
+    {
+      "name": "image_keep_base_respects_bytes",
+      "placement": "laws_module",
+      "rattle_fn": "laws::image_keep_base_respects_bytes"
+    },
+    {
+      "name": "image_keep_step_respects_bytes",
+      "placement": "laws_module",
+      "rattle_fn": "laws::image_keep_step_respects_bytes"
+    },
+    {
+      "name": "tool_ref_reserves_footer",
+      "placement": "laws_module",
+      "rattle_fn": "laws::tool_ref_reserves_footer"
+    },
+    {
+      "name": "clip_unchanged_never_exceeds_max",
+      "placement": "laws_module",
+      "rattle_fn": "laws::clip_unchanged_never_exceeds_max"
+    },
+    {
+      "name": "clip_short_cap_never_exceeds_max",
+      "placement": "laws_module",
+      "rattle_fn": "laws::clip_short_cap_never_exceeds_max"
+    },
+    {
+      "name": "clip_sliced_never_exceeds_max",
+      "placement": "laws_module",
+      "rattle_fn": "laws::clip_sliced_never_exceeds_max"
+    },
+    {
+      "name": "hidden_not_discoverable",
+      "placement": "laws_module",
+      "rattle_fn": "laws::hidden_not_discoverable"
+    },
+    {
+      "name": "siblings_never_exceed_cap",
+      "placement": "laws_module",
+      "rattle_fn": "laws::siblings_never_exceed_cap"
+    }
+  ],
+  "generated_files": {
+    "BUILD.bazel": "3c0aaa2c5a6abf6f8e436526e9e12ceadb8afb721cad52403b3aff276d9a911a",
+    "proofs/Invariants.antt": "be749b80bec617651655a6bb210354e7b8efb2e0100d128583b7d9c83bc1b239",
+    "proofs/Lib.antt": "06a5ca2715911b29ab921bdfb8dd13b148f89d2c6c24ea9263350fba6fb64e7a",
+    "roundtrip/Back.bend": "82503eb247869f33264c0d98af1721db7720c98d302e41db6c7f1489bf0e7a00",
+    "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
+    "roundtrip/Laws.bend": "59a7c5ba29e85e89349c8cd28fece47f49fa5930f5ea3504205337788ac6d6c3",
+    "roundtrip/LawsCore.bend": "cd565833ea17226aef368ad4130e5d598802442df1ee63cc378b00822d85d57e",
+    "roundtrip/Original.bend": "fbf7747ba69f98d94399c50fee074957c99c7c2133e9ef866ef040b8f592e1c3",
+    "specs/Lib.antt": "8867f740378d8a2d8d5c15135f56f98c450ffc95734c47ec9d1e3c5b5e8fb2d7",
+    "src/kernel.rt": "d2726b3de78fcf090d1730e71fd7b444a0bc98e31b2a1d8ed78f7ed797ef16bc",
+    "src/laws.rt": "608ed5651102eba49e140f7cd7940fba917da301799f037222050e3cdbba942f",
+    "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
+  }
+}

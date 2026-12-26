@@ -1,0 +1,86 @@
+{
+  "name": "senpi-antigravity-acp",
+  "version": "0.1.0",
+  "description": "Standalone Senpi extension for Google Antigravity (agy acp) with a Bend 2 + bend2rattle 0.3.0 formally verified exoskeletal core",
+  "type": "module",
+  "license": "MIT",
+  "author": "Audrey Tang <au@civic.ai>",
+  "homepage": "https://github.com/audreyt/senpi-antigravity-acp#readme",
+  "bugs": {
+    "url": "https://github.com/audreyt/senpi-antigravity-acp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/audreyt/senpi-antigravity-acp.git"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "senpi",
+    "antigravity",
+    "acp",
+    "bend",
+    "bend2rattle"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src/",
+    "core/",
+    "proofs/rattle-x86_64-receipts.json",
+    "types/",
+    "README.md",
+    "UPSTREAM_API_GAPS.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=22.0.0"
+  },
+  "packageManager": "bun@1.4.4",
+  "dependencies": {},
+  "peerDependencies": {
+    "@code-yeongyu/senpi": "*",
+    "@earendil-works/pi-ai": "*",
+    "typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@code-yeongyu/senpi": {
+      "optional": true
+    },
+    "@earendil-works/pi-ai": {
+      "optional": true
+    },
+    "typebox": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ajv": "^8.17.1",
+    "bend2rattle": "0.3.0",
+    "typebox": "1.4.11",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  },
+  "scripts": {
+    "build:core": "bun scripts/build-core.ts",
+    "check:core": "bun scripts/build-core.ts --check",
+    "prove:b2r": "bun scripts/verify-b2r.ts",
+    "prove:mathlib": "bun scripts/verify-mathlib.ts",
+    "prove:lean": "bun scripts/verify-lean.ts",
+    "verify:lemma": "bun scripts/verify-lemma.ts",
+    "verify:rattle:check": "bun scripts/verify-rattle-try.ts --check",
+    "test:faults": "bun scripts/core-faults.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "verify:all": "bun scripts/verify-all.ts"
+  }
+}

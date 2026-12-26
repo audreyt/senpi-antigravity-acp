@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.lake/
+proofs/antt-mathlib/.cache/
+proofs/lean-mathlib/.lake/
+*.tmp
+.DS_Store

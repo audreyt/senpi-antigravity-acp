@@ -1,0 +1,64 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data EnvLane : Type 0 where
+  LaneSub : EnvLane
+  LaneGeminiKey : EnvLane
+  LaneAgentPlatform : EnvLane
+  LaneOauth : EnvLane
+
+pub data EnvVarClass : Type 0 where
+  VarAllowlisted : EnvVarClass
+  VarCaCert : EnvVarClass
+  VarGeminiKey : EnvVarClass
+  VarGcpPlatform : EnvVarClass
+  VarForbidden : EnvVarClass
+
+pub data ValState : Type 0 where
+  ValAbsent : ValState
+  ValEmpty : ValState
+  ValNonEmpty : ValState
+
+pub data EnvKeep : Type 0 where
+  DropVar : EnvKeep
+  KeepVar : EnvKeep
+
+pub data HostOs : Type 0 where
+  OsLinux : HostOs
+  OsDarwin : HostOs
+  OsWin32 : HostOs
+
+pub data RuntimeDirAction : Type 0 where
+  KeepRuntimeDir : RuntimeDirAction
+  UseRunUserUid : RuntimeDirAction
+  LeaveRuntimeDirUnset : RuntimeDirAction
+
+pub data DbusAction : Type 0 where
+  KeepDbus : DbusAction
+  UseRunUserBus : DbusAction
+  LeaveDbusUnset : DbusAction
+
+unfoldable pub filter_env_var : EnvLane → EnvVarClass → ValState → EnvKeep
+filter_env_var lane cls val = (elim (lane) [ LaneGeminiKey ↦ (elim (cls) [ VarForbidden ↦ DropVar | VarAllowlisted ↦ (elim (val) [ ValAbsent ↦ DropVar | ValEmpty ↦ KeepVar | ValNonEmpty ↦ KeepVar ]) | VarCaCert ↦ (elim (val) [ ValNonEmpty ↦ KeepVar | ValAbsent ↦ DropVar | ValEmpty ↦ DropVar ]) | VarGeminiKey ↦ (elim (val) [ ValNonEmpty ↦ KeepVar | ValAbsent ↦ DropVar | ValEmpty ↦ DropVar ]) | VarGcpPlatform ↦ DropVar ]) | LaneAgentPlatform ↦ (elim (cls) [ VarForbidden ↦ DropVar | VarAllowlisted ↦ (elim (val) [ ValAbsent ↦ DropVar | ValEmpty ↦ KeepVar | ValNonEmpty ↦ KeepVar ]) | VarCaCert ↦ (elim (val) [ ValNonEmpty ↦ KeepVar | ValAbsent ↦ DropVar | ValEmpty ↦ DropVar ]) | VarGeminiKey ↦ DropVar | VarGcpPlatform ↦ (elim (val) [ ValNonEmpty ↦ KeepVar | ValAbsent ↦ DropVar | ValEmpty ↦ DropVar ]) ]) | LaneSub ↦ (elim (cls) [ VarForbidden ↦ DropVar | VarAllowlisted ↦ (elim (val) [ ValAbsent ↦ DropVar | ValEmpty ↦ KeepVar | ValNonEmpty ↦ KeepVar ]) | VarCaCert ↦ (elim (val) [ ValNonEmpty ↦ KeepVar | ValAbsent ↦ DropVar | ValEmpty ↦ DropVar ]) | VarGeminiKey ↦ DropVar | VarGcpPlatform ↦ DropVar ]) | LaneOauth ↦ (elim (cls) [ VarForbidden ↦ DropVar | VarAllowlisted ↦ (elim (val) [ ValAbsent ↦ DropVar | ValEmpty ↦ KeepVar | ValNonEmpty ↦ KeepVar ]) | VarCaCert ↦ (elim (val) [ ValNonEmpty ↦ KeepVar | ValAbsent ↦ DropVar | ValEmpty ↦ DropVar ]) | VarGeminiKey ↦ DropVar | VarGcpPlatform ↦ DropVar ]) ])
+
+unfoldable pub resolve_linux_runtime_dir : HostOs → ValState → Bool → Bool → RuntimeDirAction
+resolve_linux_runtime_dir os current has_uid run_user_exists = (elim (os) [ OsLinux ↦ (elim (current) [ ValNonEmpty ↦ KeepRuntimeDir | ValAbsent ↦ (elim (has_uid) [ true ↦ (elim (run_user_exists) [ true ↦ UseRunUserUid | false ↦ LeaveRuntimeDirUnset ]) | false ↦ LeaveRuntimeDirUnset ]) | ValEmpty ↦ (elim (has_uid) [ true ↦ (elim (run_user_exists) [ true ↦ UseRunUserUid | false ↦ LeaveRuntimeDirUnset ]) | false ↦ LeaveRuntimeDirUnset ]) ]) | OsDarwin ↦ LeaveRuntimeDirUnset | OsWin32 ↦ LeaveRuntimeDirUnset ])
+
+unfoldable pub resolve_linux_dbus : HostOs → ValState → Bool → Bool → DbusAction
+resolve_linux_dbus os current has_uid bus_exists = (elim (os) [ OsLinux ↦ (elim (current) [ ValNonEmpty ↦ KeepDbus | ValAbsent ↦ (elim (has_uid) [ true ↦ (elim (bus_exists) [ true ↦ UseRunUserBus | false ↦ LeaveDbusUnset ]) | false ↦ LeaveDbusUnset ]) | ValEmpty ↦ (elim (has_uid) [ true ↦ (elim (bus_exists) [ true ↦ UseRunUserBus | false ↦ LeaveDbusUnset ]) | false ↦ LeaveDbusUnset ]) ]) | OsDarwin ↦ LeaveDbusUnset | OsWin32 ↦ LeaveDbusUnset ])
+
+abbrev pub missing_one : Bool → ℕ
+missing_one present = (elim (present) [ true ↦ 0 | false ↦ 1 ])
+
+unfoldable pub loopback_append_count : Bool → Bool → Bool → ℕ
+loopback_append_count has_localhost has_ipv4 has_ipv6 = (((missing_one (has_localhost))) + ((((missing_one (has_ipv4))) + ((missing_one (has_ipv6))))))
+
+abbrev pub loopback_append_count_fits : Bool → Bool → Bool → Bool
+loopback_append_count_fits has_localhost has_ipv4 has_ipv6 = (((ltb ((((missing_one (has_ipv4))) + ((missing_one (has_ipv6))))) (18446744073709551616))) && ((ltb ((((missing_one (has_localhost))) + ((((missing_one (has_ipv4))) + ((missing_one (has_ipv6))))))) (18446744073709551616))))

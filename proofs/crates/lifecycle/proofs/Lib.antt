@@ -1,0 +1,214 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_lifecycle.crate.needs as needs
+use Rattle.senpi_lifecycle.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-can_dispatch_prompt-returns-clause-def_eq {𝓁} : needs.kernel-can_dispatch_prompt-returns-clause-def_eq-goal {𝓁}
+unfolding specs.can_dispatch_prompt
+kernel-can_dispatch_prompt-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_continuity-returns-clause-def_eq {𝓁} : needs.kernel-decide_continuity-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_continuity
+kernel-decide_continuity-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_tool_resolution-returns-clause-def_eq {𝓁} : needs.kernel-decide_tool_resolution-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_tool_resolution
+kernel-decide_tool_resolution-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-step_call_ev-returns-clause-def_eq {𝓁} : needs.kernel-step_call_ev-returns-clause-def_eq-goal {𝓁}
+unfolding specs.step_call_ev
+kernel-step_call_ev-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-step_call_state-returns-clause-def_eq {𝓁} : needs.kernel-step_call_state-returns-clause-def_eq-goal {𝓁}
+unfolding specs.step_call_state
+kernel-step_call_state-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-call_is_detached_visible-returns-clause-def_eq {𝓁} : needs.kernel-call_is_detached_visible-returns-clause-def_eq-goal {𝓁}
+unfolding specs.call_is_detached_visible
+kernel-call_is_detached_visible-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-scan_newest_binding-returns-clause-def_eq {𝓁} : needs.kernel-scan_newest_binding-returns-clause-def_eq-goal {𝓁}
+unfolding specs.scan_newest_binding
+kernel-scan_newest_binding-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-is_evictable-returns-clause-def_eq {𝓁} : needs.kernel-is_evictable-returns-clause-def_eq-goal {𝓁}
+unfolding specs.is_evictable
+kernel-is_evictable-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_workspace_remove-returns-clause-def_eq {𝓁} : needs.kernel-decide_workspace_remove-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_workspace_remove
+kernel-decide_workspace_remove-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_workspace_prune-returns-clause-def_eq {𝓁} : needs.kernel-decide_workspace_prune-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_workspace_prune
+kernel-decide_workspace_prune-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-bridge_stop_check-returns-clause-def_eq {𝓁} : needs.kernel-bridge_stop_check-returns-clause-def_eq-goal {𝓁}
+unfolding specs.bridge_stop_check
+kernel-bridge_stop_check-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_bridge_stop_if_idle-returns-clause-def_eq {𝓁} : needs.kernel-decide_bridge_stop_if_idle-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_bridge_stop_if_idle
+kernel-decide_bridge_stop_if_idle-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-is_delta_decision-returns-clause-def_eq {𝓁} : needs.kernel-is_delta_decision-returns-clause-def_eq-goal {𝓁}
+unfolding specs.is_delta_decision
+kernel-is_delta_decision-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-is_idle_phase-returns-clause-def_eq {𝓁} : needs.kernel-is_idle_phase-returns-clause-def_eq-goal {𝓁}
+unfolding specs.is_idle_phase
+kernel-is_idle_phase-returns-clause-def_eq known = grind (default_tactic)
+
+law-delta_implies_idle_phase : (p : specs.SessPhase) → (hb : Bool) → (hm : Bool) → (nb : Bool) → ((specs.is_delta_decision ((specs.decide_continuity (p) (hb) (hm) (nb)))) ≡ true) → ((specs.is_idle_phase (p)) ≡ true)
+unfolding specs.is_delta_decision specs.decide_continuity specs.is_idle_phase
+law-delta_implies_idle_phase b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 given = grind (default_tactic)
+
+pub laws-delta_implies_idle_phase-returns {𝓁} : needs.laws-delta_implies_idle_phase-returns-goal {𝓁}
+laws-delta_implies_idle_phase-returns known = law-delta_implies_idle_phase
+
+law-delta_implies_dispatchable : (p : specs.SessPhase) → (hb : Bool) → (hm : Bool) → (nb : Bool) → ((specs.is_delta_decision ((specs.decide_continuity (p) (hb) (hm) (nb)))) ≡ true) → ((specs.can_dispatch_prompt (p)) ≡ true)
+unfolding specs.is_delta_decision specs.decide_continuity specs.can_dispatch_prompt
+law-delta_implies_dispatchable b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 given = grind (default_tactic)
+
+pub laws-delta_implies_dispatchable-returns {𝓁} : needs.laws-delta_implies_dispatchable-returns-goal {𝓁}
+laws-delta_implies_dispatchable-returns known = law-delta_implies_dispatchable
+
+law-active_never_dispatches : ((specs.can_dispatch_prompt (specs.PhaseActive)) ≡ false)
+unfolding specs.can_dispatch_prompt
+law-active_never_dispatches = grind (default_tactic)
+
+pub laws-active_never_dispatches-returns {𝓁} : needs.laws-active_never_dispatches-returns-goal {𝓁}
+laws-active_never_dispatches-returns known = law-active_never_dispatches
+
+law-parked_never_dispatches : ((specs.can_dispatch_prompt (specs.PhaseParked)) ≡ false)
+unfolding specs.can_dispatch_prompt
+law-parked_never_dispatches = grind (default_tactic)
+
+pub laws-parked_never_dispatches-returns {𝓁} : needs.laws-parked_never_dispatches-returns-goal {𝓁}
+laws-parked_never_dispatches-returns known = law-parked_never_dispatches
+
+law-detaching_never_dispatches : ((specs.can_dispatch_prompt (specs.PhaseDetaching)) ≡ false)
+unfolding specs.can_dispatch_prompt
+law-detaching_never_dispatches = grind (default_tactic)
+
+pub laws-detaching_never_dispatches-returns {𝓁} : needs.laws-detaching_never_dispatches-returns-goal {𝓁}
+laws-detaching_never_dispatches-returns known = law-detaching_never_dispatches
+
+law-mixed_results_always_detach_first : (tc : Bool) → (cc : Bool) → (sc : Bool) → ((specs.decide_tool_resolution (specs.MixPartial) (tc) (cc) (sc)) ≡ specs.ResDetachFirst)
+unfolding specs.decide_tool_resolution
+law-mixed_results_always_detach_first b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-mixed_results_always_detach_first-returns {𝓁} : needs.laws-mixed_results_always_detach_first-returns-goal {𝓁}
+laws-mixed_results_always_detach_first-returns known = law-mixed_results_always_detach_first
+
+law-tools_change_detaches_parked : (cc : Bool) → (sc : Bool) → ((specs.decide_tool_resolution (specs.MixAllParked) (true) (cc) (sc)) ≡ specs.ResDetachFirst)
+unfolding specs.decide_tool_resolution
+law-tools_change_detaches_parked b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-tools_change_detaches_parked-returns {𝓁} : needs.laws-tools_change_detaches_parked-returns-goal {𝓁}
+laws-tools_change_detaches_parked-returns known = law-tools_change_detaches_parked
+
+law-controls_change_detaches_parked : (tc : Bool) → (sc : Bool) → ((specs.decide_tool_resolution (specs.MixAllParked) (tc) (true) (sc)) ≡ specs.ResDetachFirst)
+unfolding specs.decide_tool_resolution
+law-controls_change_detaches_parked b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-controls_change_detaches_parked-returns {𝓁} : needs.laws-controls_change_detaches_parked-returns-goal {𝓁}
+laws-controls_change_detaches_parked-returns known = law-controls_change_detaches_parked
+
+law-system_prompt_alone_keeps_parked : (sc : Bool) → ((specs.decide_tool_resolution (specs.MixAllParked) (false) (false) (sc)) ≡ specs.ResReplyParked)
+unfolding specs.decide_tool_resolution
+law-system_prompt_alone_keeps_parked b2r_argvvvvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-system_prompt_alone_keeps_parked-returns {𝓁} : needs.laws-system_prompt_alone_keeps_parked-returns-goal {𝓁}
+laws-system_prompt_alone_keeps_parked-returns known = law-system_prompt_alone_keeps_parked
+
+law-abort_mid_detach_stays_private : (aborted : Bool) → ((specs.call_is_detached_visible ((specs.step_call_state ((specs.CallDetaching (aborted))) (specs.EvAbort)))) ≡ false)
+unfolding specs.call_is_detached_visible specs.step_call_state specs.step_call_ev
+law-abort_mid_detach_stays_private b2r_argvvvvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-abort_mid_detach_stays_private-returns {𝓁} : needs.laws-abort_mid_detach_stays_private-returns-goal {𝓁}
+laws-abort_mid_detach_stays_private-returns known = law-abort_mid_detach_stays_private
+
+law-finish_detach_publishes_aborted : (aborted : Bool) → ((specs.step_call_state ((specs.step_call_state ((specs.CallDetaching (aborted))) (specs.EvAbort))) (specs.EvFinishDetach)) ≡ specs.CallAborted)
+unfolding specs.step_call_state specs.step_call_ev
+law-finish_detach_publishes_aborted b2r_argvvvvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-finish_detach_publishes_aborted-returns {𝓁} : needs.laws-finish_detach_publishes_aborted-returns-goal {𝓁}
+laws-finish_detach_publishes_aborted-returns known = law-finish_detach_publishes_aborted
+
+law-finish_detach_publishes_detached : ((specs.step_call_state ((specs.CallDetaching (false))) (specs.EvFinishDetach)) ≡ specs.CallDetached)
+unfolding specs.step_call_state specs.step_call_ev
+law-finish_detach_publishes_detached = grind (default_tactic)
+
+pub laws-finish_detach_publishes_detached-returns {𝓁} : needs.laws-finish_detach_publishes_detached-returns-goal {𝓁}
+laws-finish_detach_publishes_detached-returns known = law-finish_detach_publishes_detached
+
+law-compaction_blocks_binding : (rest : specs.BranchList) → ((specs.scan_newest_binding ((specs.BranchCons (specs.BrCompaction) (rest)))) ≡ specs.BindNone)
+unfolding specs.scan_newest_binding
+law-compaction_blocks_binding b2r_argvvvvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-compaction_blocks_binding-returns {𝓁} : needs.laws-compaction_blocks_binding-returns-goal {𝓁}
+laws-compaction_blocks_binding-returns known = law-compaction_blocks_binding
+
+law-corrupt_binding_fails_closed : (rest : specs.BranchList) → ((specs.scan_newest_binding ((specs.BranchCons (specs.BrBindingCorrupt) (rest)))) ≡ specs.BindNone)
+unfolding specs.scan_newest_binding
+law-corrupt_binding_fails_closed b2r_argvvvvvvvvvvvvvvv0 = first_of (grind (default_tactic), grind (default_tactic, law-compaction_blocks_binding))
+
+pub laws-corrupt_binding_fails_closed-returns {𝓁} : needs.laws-corrupt_binding_fails_closed-returns-goal {𝓁}
+laws-corrupt_binding_fails_closed-returns known = law-corrupt_binding_fails_closed
+
+law-non_idle_never_evicted : (p : specs.SessPhase) → (pending : Bool) → ((specs.is_idle_phase (p)) ≡ false) → ((specs.is_evictable (p) (pending)) ≡ false)
+unfolding specs.is_idle_phase specs.is_evictable
+law-non_idle_never_evicted b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = grind (default_tactic)
+
+pub laws-non_idle_never_evicted-returns {𝓁} : needs.laws-non_idle_never_evicted-returns-goal {𝓁}
+laws-non_idle_never_evicted-returns known = law-non_idle_never_evicted
+
+law-remove_gen_mismatch_preserves : (exp : ℕ) → (gap : ℕ) → (live : Bool) → (in_use : Bool) → ((specs.decide_workspace_remove (exp) (((exp) + (((1) + (gap))))) (live) (in_use)) ≡ specs.PreserveGenMismatch)
+unfolding specs.decide_workspace_remove
+law-remove_gen_mismatch_preserves b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-remove_gen_mismatch_preserves-returns {𝓁} : needs.laws-remove_gen_mismatch_preserves-returns-goal {𝓁}
+laws-remove_gen_mismatch_preserves-returns known = law-remove_gen_mismatch_preserves
+
+law-remove_live_owner_preserves : (gen : ℕ) → (in_use : Bool) → ((specs.decide_workspace_remove (gen) (gen) (true) (in_use)) ≡ specs.PreserveLiveOwner)
+unfolding specs.decide_workspace_remove
+law-remove_live_owner_preserves b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-remove_live_owner_preserves-returns {𝓁} : needs.laws-remove_live_owner_preserves-returns-goal {𝓁}
+laws-remove_live_owner_preserves-returns known = law-remove_live_owner_preserves
+
+law-prune_gen_mismatch_preserves : (exp : ℕ) → (gap : ℕ) → (live : Bool) → (expired : Bool) → ((specs.decide_workspace_prune (exp) (((exp) + (((1) + (gap))))) (live) (expired)) ≡ specs.PreserveGenMismatch)
+unfolding specs.decide_workspace_prune
+law-prune_gen_mismatch_preserves b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-prune_gen_mismatch_preserves-returns {𝓁} : needs.laws-prune_gen_mismatch_preserves-returns-goal {𝓁}
+laws-prune_gen_mismatch_preserves-returns known = law-prune_gen_mismatch_preserves
+
+law-prune_live_owner_preserves : (gen : ℕ) → (expired : Bool) → ((specs.decide_workspace_prune (gen) (gen) (true) (expired)) ≡ specs.PreserveLiveOwner)
+unfolding specs.decide_workspace_prune
+law-prune_live_owner_preserves b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-prune_live_owner_preserves-returns {𝓁} : needs.laws-prune_live_owner_preserves-returns-goal {𝓁}
+laws-prune_live_owner_preserves-returns known = law-prune_live_owner_preserves
+
+law-active_lease_blocks_bridge_stop : (running : Bool) → (rest : ℕ) → (io : Bool) → ((specs.decide_bridge_stop_if_idle ((specs.MkBridgeState (running) (((1) + (rest))) (io)))) ≡ specs.KeepBridge)
+unfolding specs.decide_bridge_stop_if_idle specs.bridge_stop_check
+law-active_lease_blocks_bridge_stop b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-active_lease_blocks_bridge_stop-returns {𝓁} : needs.laws-active_lease_blocks_bridge_stop-returns-goal {𝓁}
+laws-active_lease_blocks_bridge_stop-returns known = law-active_lease_blocks_bridge_stop
+
+law-idle_bridge_with_zero_leases_stops : ((specs.decide_bridge_stop_if_idle ((specs.MkBridgeState (true) (0) (false)))) ≡ specs.StopBridge)
+unfolding specs.decide_bridge_stop_if_idle specs.bridge_stop_check
+law-idle_bridge_with_zero_leases_stops = grind (default_tactic)
+
+pub laws-idle_bridge_with_zero_leases_stops-returns {𝓁} : needs.laws-idle_bridge_with_zero_leases_stops-returns-goal {𝓁}
+laws-idle_bridge_with_zero_leases_stops-returns known = law-idle_bridge_with_zero_leases_stops

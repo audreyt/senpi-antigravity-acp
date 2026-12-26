@@ -1,0 +1,267 @@
+-- Error severity lattice, monotonicity, idempotence, and HTTP 401 pre-body
+-- dominance over `senpi_protocol` using AnTT Mathlib (`Order`, `Data.Finset`,
+-- `Data.List`).
+
+from mathlib.Base.Notation use max, ◌<ᵖ◌, ◌≤ᵖ◌, ◌≢◌
+from mathlib.Core.Data.Function use Injective
+from mathlib.Core.Prelude use DecidablePred
+from mathlib.Data.Finset.Card use ♯◌
+from mathlib.Data.Finset.Defs use Finset
+from mathlib.Instances.Data use all_data
+from mathlib.Order.Defs.LinearOrder use LinearOrder, max-eq_left, max-eq_right
+from mathlib.Order.Defs.PartialOrder use le_refl
+from mathlib.Order.Monotone.Defs use Monotone
+from mathlib.Prelude.Base use
+    Bool, Coded, List, ap, false, in_eq, out_eq, refl, sym, true, ℕ, ◌<◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌
+from mathlib.Rules.DataCodes use data_codes
+from mathlib.SolverAdapter.Steps.Omega use all_arith
+from senpi_protocol use
+    BodyReadStatus, ErrAborted, ErrAuth, ErrClass, ErrOther, ErrRateLimit, HttpMethod, HttpRoute,
+    McpMethod, Route401, RouteRpcToolsCall, classify_error, route_bridge_http
+from std.Bool use false≢true, ◌||◌
+from std.List use []
+mod Bool where
+  pub from mathlib.Data.Bool.Basic.Bool use le_iff_imp
+mod Finset where
+  pub from mathlib.Data.Finset.Card.Finset use card-eq-zero
+  pub from mathlib.Data.Finset.Filter.Finset use filter, filter-eq-empty_iff, filter-eq_self
+mod Injective where
+  pub from mathlib.Core.Data.Function.Injective use fold
+mod LinearOrder where
+  pub from mathlib.Order.Basic.LinearOrder use lift'
+mod List where
+  pub from mathlib.Core.Data.List.Lemmas.List use filter, filter-eq-nil_iff
+mod Monotone where
+  pub from mathlib.Order.Monotone.Defs.Monotone use fold
+
+instance pub ErrClass-coded : Coded ErrClass
+ErrClass-coded = hlevel data_codes
+
+instance pub HttpRoute-coded : Coded HttpRoute
+HttpRoute-coded = hlevel data_codes
+
+-- Severity rank on `ErrClass`: `ErrOther < ErrRateLimit < ErrAuth < ErrAborted`.
+pub err_rank : ErrClass → ℕ
+err_rank ErrOther = 0
+err_rank ErrRateLimit = 1
+err_rank ErrAuth = 2
+err_rank ErrAborted = 3
+
+ex_falso : {A : Type 0} → ⊥ → A
+ex_falso x = elim x [ ]
+
+err_rank_inj_aux : (a b : ErrClass) → err_rank a ≡ err_rank b → a ≡ b
+unfolding err_rank
+err_rank_inj_aux ErrOther ErrOther _ = refl
+err_rank_inj_aux ErrRateLimit ErrRateLimit _ = refl
+err_rank_inj_aux ErrAuth ErrAuth _ = refl
+err_rank_inj_aux ErrAborted ErrAborted _ = refl
+err_rank_inj_aux ErrOther ErrRateLimit h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrOther ErrAuth h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrOther ErrAborted h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrRateLimit ErrOther h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrRateLimit ErrAuth h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrRateLimit ErrAborted h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrAuth ErrOther h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrAuth ErrRateLimit h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrAuth ErrAborted h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrAborted ErrOther h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrAborted ErrRateLimit h = ex_falso (omega (all_arith, h))
+err_rank_inj_aux ErrAborted ErrAuth h = ex_falso (omega (all_arith, h))
+
+pub err_rank_inj : Injective err_rank
+err_rank_inj = Injective.fold err_rank_inj_aux
+
+-- Total Mathlib `LinearOrder` on `ErrClass` lifted from `err_rank`.
+instance pub ErrClass-linear_order : LinearOrder ErrClass
+ErrClass-linear_order = LinearOrder.lift' err_rank err_rank_inj
+
+pub err_le_of_rank : {a b : ErrClass} → err_rank a ≤ err_rank b → a ≤ b
+unfolding ErrClass-linear_order ◌≤ᵖ◌
+err_le_of_rank h = h
+
+pub err_lt_of_rank : {a b : ErrClass} → err_rank a < err_rank b → a < b
+unfolding ErrClass-linear_order ◌<ᵖ◌
+err_lt_of_rank h = h
+
+pub err_other_lt_rate_limit : ErrOther < ErrRateLimit
+unfolding err_rank
+err_other_lt_rate_limit = err_lt_of_rank (omega all_arith)
+
+pub err_rate_limit_lt_auth : ErrRateLimit < ErrAuth
+unfolding err_rank
+err_rate_limit_lt_auth = err_lt_of_rank (omega all_arith)
+
+pub err_auth_lt_aborted : ErrAuth < ErrAborted
+unfolding err_rank
+err_auth_lt_aborted = err_lt_of_rank (omega all_arith)
+
+-- Helper: `true ≤ false` is impossible in `Bool`'s linear order.
+bool_not_true_le_false : ¬ (true ≤ false)
+bool_not_true_le_false h = false≢true ((Bool.le_iff_imp).0 h refl)
+
+-- Coordinate-wise order monotonicity of `classify_error` across all 3 fault flags.
+pub classify_error_mono :
+    (a₁ a₂ u₁ u₂ r₁ r₂ : Bool) → a₁ ≤ a₂ → u₁ ≤ u₂ → r₁ ≤ r₂
+    → classify_error a₁ u₁ r₁ ≤ classify_error a₂ u₂ r₂
+unfolding classify_error err_rank
+classify_error_mono true false _ _ _ _ ha _ _ = elim (bool_not_true_le_false ha) [ ]
+classify_error_mono _ _ true false _ _ _ hu _ = elim (bool_not_true_le_false hu) [ ]
+classify_error_mono _ _ _ _ true false _ _ hr = elim (bool_not_true_le_false hr) [ ]
+classify_error_mono true true _ _ _ _ _ _ _ = err_le_of_rank (omega all_arith)
+classify_error_mono false true _ _ _ _ _ _ _ = err_le_of_rank (omega all_arith)
+classify_error_mono false false true true _ _ _ _ _ = err_le_of_rank (omega all_arith)
+classify_error_mono false false false true _ _ _ _ _ = err_le_of_rank (omega all_arith)
+classify_error_mono false false false false true true _ _ _ = err_le_of_rank (omega all_arith)
+classify_error_mono false false false false false true _ _ _ = err_le_of_rank (omega all_arith)
+classify_error_mono false false false false false false _ _ _ = err_le_of_rank (omega all_arith)
+
+-- `classify_error` is `Monotone` in each fault flag (Mathlib `Order.Monotone`).
+pub classify_error_mono_aborted : (u r : Bool) → Monotone (λ a. classify_error a u r)
+classify_error_mono_aborted u r =
+    Monotone.fold (λ a₁ a₂ ha. classify_error_mono a₁ a₂ u u r r ha (le_refl u) (le_refl r))
+
+pub classify_error_mono_auth : (a r : Bool) → Monotone (λ u. classify_error a u r)
+classify_error_mono_auth a r =
+    Monotone.fold (λ u₁ u₂ hu. classify_error_mono a a u₁ u₂ r r (le_refl a) hu (le_refl r))
+
+pub classify_error_mono_rate_limit : (a u : Bool) → Monotone (λ r. classify_error a u r)
+classify_error_mono_rate_limit a u =
+    Monotone.fold (λ r₁ r₂ hr. classify_error_mono a a u u r₁ r₂ (le_refl a) (le_refl u) hr)
+
+-- Canonical fault-flag extractors and reclassification idempotence.
+pub err_flag_aborted : ErrClass → Bool
+err_flag_aborted ErrAborted = true
+err_flag_aborted ErrAuth = false
+err_flag_aborted ErrRateLimit = false
+err_flag_aborted ErrOther = false
+
+pub err_flag_auth : ErrClass → Bool
+err_flag_auth ErrAborted = false
+err_flag_auth ErrAuth = true
+err_flag_auth ErrRateLimit = false
+err_flag_auth ErrOther = false
+
+pub err_flag_rate_limit : ErrClass → Bool
+err_flag_rate_limit ErrAborted = false
+err_flag_rate_limit ErrAuth = false
+err_flag_rate_limit ErrRateLimit = true
+err_flag_rate_limit ErrOther = false
+
+pub reclassify : ErrClass → ErrClass
+reclassify c = classify_error (err_flag_aborted c) (err_flag_auth c) (err_flag_rate_limit c)
+
+pub reclassify_id : (c : ErrClass) → reclassify c ≡ c
+unfolding reclassify classify_error err_flag_aborted err_flag_auth err_flag_rate_limit
+reclassify_id ErrAborted = refl
+reclassify_id ErrAuth = refl
+reclassify_id ErrRateLimit = refl
+reclassify_id ErrOther = refl
+
+pub classify_error_idempotent :
+    (a u r : Bool) → reclassify (classify_error a u r) ≡ classify_error a u r
+classify_error_idempotent a u r = reclassify_id (classify_error a u r)
+
+-- Helper: `ErrAborted` is the top element and `ErrOther` is the bottom element.
+pub err_le_aborted : (c : ErrClass) → c ≤ ErrAborted
+unfolding err_rank
+err_le_aborted ErrOther = err_le_of_rank (omega all_arith)
+err_le_aborted ErrRateLimit = err_le_of_rank (omega all_arith)
+err_le_aborted ErrAuth = err_le_of_rank (omega all_arith)
+err_le_aborted ErrAborted = err_le_of_rank (omega all_arith)
+
+pub err_other_le : (c : ErrClass) → ErrOther ≤ c
+unfolding err_rank
+err_other_le ErrOther = err_le_of_rank (omega all_arith)
+err_other_le ErrRateLimit = err_le_of_rank (omega all_arith)
+err_other_le ErrAuth = err_le_of_rank (omega all_arith)
+err_other_le ErrAborted = err_le_of_rank (omega all_arith)
+
+-- `classify_error` is a join-semilattice homomorphism from `(Bool³, ||)` to `(ErrClass, max)`.
+pub classify_error_max :
+    (a₁ u₁ r₁ a₂ u₂ r₂ : Bool)
+    → max (classify_error a₁ u₁ r₁) (classify_error a₂ u₂ r₂)
+      ≡ classify_error (a₁ || a₂) (u₁ || u₂) (r₁ || r₂)
+unfolding classify_error err_rank
+classify_error_max true _ _ a₂ u₂ r₂ = max-eq_left (err_le_aborted (classify_error a₂ u₂ r₂))
+classify_error_max false u₁ r₁ true _ _ = max-eq_right (err_le_aborted (classify_error false u₁ r₁))
+classify_error_max false true _ false true _ = max-eq_left (err_le_of_rank (omega all_arith))
+classify_error_max false true _ false false true = max-eq_left (err_le_of_rank (omega all_arith))
+classify_error_max false true _ false false false = max-eq_left (err_le_of_rank (omega all_arith))
+classify_error_max false false true false true _ = max-eq_right (err_le_of_rank (omega all_arith))
+classify_error_max false false false false true _ = max-eq_right (err_le_of_rank (omega all_arith))
+classify_error_max false false true false false true = max-eq_left (err_le_of_rank (omega all_arith))
+classify_error_max false false true false false false = max-eq_left (err_le_of_rank (omega all_arith))
+classify_error_max false false false false false true = max-eq_right (err_le_of_rank (omega all_arith))
+classify_error_max false false false false false false = max-eq_left (err_le_of_rank (omega all_arith))
+
+-- Pre-body HTTP `401` dominance across arbitrary HTTP methods, bodies, and RPC payloads.
+pub pre_body_401_dominance :
+    (m : HttpMethod) (bs : BodyReadStatus)
+    (auth_post json_ok rpc_valid has_id : Bool) (mm : McpMethod) (tn_ok : Bool)
+    → route_bridge_http true false m bs auth_post json_ok rpc_valid has_id mm tn_ok ≡ Route401
+unfolding route_bridge_http
+pre_body_401_dominance _ _ _ _ _ _ _ _ = refl
+
+-- Over any `Finset` of valid-path unauthenticated pre-body requests, filtering for `Route401`
+-- keeps every element and preserves cardinality `♯ s`.
+pub pre_body_401_finset_card {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι)
+    (m : ι → HttpMethod) (bs : ι → BodyReadStatus)
+    (auth_post json_ok rpc_valid has_id : ι → Bool) (mm : ι → McpMethod) (tn_ok : ι → Bool)
+    ⦃dp : DecidablePred (λ i.
+      route_bridge_http true false (m i) (bs i)
+        (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i) ≡ᵖ Route401)⦄
+    → ♯ (Finset.filter (λ i.
+        route_bridge_http true false (m i) (bs i)
+          (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i) ≡ᵖ Route401) s)
+      ≡ ♯ s
+pre_body_401_finset_card s m bs auth_post json_ok rpc_valid has_id mm tn_ok =
+    ap (λ t. ♯ t)
+      ((Finset.filter-eq_self).1
+        (λ i _. in_eq (pre_body_401_dominance (m i) (bs i) (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i))))
+
+-- Predicate helper for `HttpRoute` disjointness (`Route401 ≢ RouteRpcToolsCall`).
+pub is_not_401 : HttpRoute → Bool
+is_not_401 Route401 = false
+is_not_401 _ = true
+
+route_401_ne_tools_call : Route401 ≢ RouteRpcToolsCall
+unfolding is_not_401
+route_401_ne_tools_call h = false≢true (ap is_not_401 h)
+
+-- Zero requests in an unauthenticated pre-body `Finset` can ever route to `RouteRpcToolsCall`.
+pub pre_body_401_zero_tools_call_finset {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (s : Finset ι)
+    (m : ι → HttpMethod) (bs : ι → BodyReadStatus)
+    (auth_post json_ok rpc_valid has_id : ι → Bool) (mm : ι → McpMethod) (tn_ok : ι → Bool)
+    ⦃dp : DecidablePred (λ i.
+      route_bridge_http true false (m i) (bs i)
+        (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i) ≡ᵖ RouteRpcToolsCall)⦄
+    → ♯ (Finset.filter (λ i.
+        route_bridge_http true false (m i) (bs i)
+          (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i) ≡ᵖ RouteRpcToolsCall) s)
+      ≡ 0
+pre_body_401_zero_tools_call_finset s m bs auth_post json_ok rpc_valid has_id mm tn_ok =
+    (Finset.card-eq-zero).1
+      ((Finset.filter-eq-empty_iff).1
+        (λ i _ h.
+          route_401_ne_tools_call
+            (sym (pre_body_401_dominance (m i) (bs i) (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i)) ∙ out_eq h)))
+
+-- Filtering any list trace of valid-path unauthenticated pre-body requests for non-401 routes
+-- yields `[]`.
+pub pre_body_401_list_filter_nil {ℓ} :
+    {ι : Type ℓ} ⦃cι : Coded ι⦄ (l : List ι)
+    (m : ι → HttpMethod) (bs : ι → BodyReadStatus)
+    (auth_post json_ok rpc_valid has_id : ι → Bool) (mm : ι → McpMethod) (tn_ok : ι → Bool)
+    → List.filter (λ i.
+        is_not_401 (route_bridge_http true false (m i) (bs i)
+          (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i))) l
+      ≡ []
+unfolding is_not_401
+pre_body_401_list_filter_nil l m bs auth_post json_ok rpc_valid has_id mm tn_ok =
+    (List.filter-eq-nil_iff).1
+      (λ i _ h.
+        false≢true
+          (sym (ap is_not_401 (pre_body_401_dominance (m i) (bs i) (auth_post i) (json_ok i) (rpc_valid i) (has_id i) (mm i) (tn_ok i))) ∙ h))

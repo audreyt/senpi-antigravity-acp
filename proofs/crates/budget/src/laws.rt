@@ -1,0 +1,292 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+// `leb a b` is true when a ≤ b.
+
+ghost {
+    from Rattle.senpi_budget.specs use
+        ExpHidden, KwLiteral, NatCons, NatList, NatNil, Pass1, Pass2, Pass3,
+        can_collapse_const_union, can_narrow_root_branch, cap_siblings,
+        clip_plan_len, compute_history_budget, img_kept_bytes, img_kept_count,
+        is_bridge_discoverable, nat_list_len, pass_rank, plan_clip, plan_image_keep,
+        plan_suffix_fit, plan_tool_ref_count, select_compaction_pass,
+        should_preserve_verbatim, suffix_kept_cost, suffix_total_count
+};
+
+#[total]
+pub fn pass_select_fits_pass1()
+    ensures {
+        (p1 p2 slack : ℕ) →
+        select_compaction_pass p1 p2 (p1 + slack) ≡ Pass1
+    }
+{}
+
+#[total]
+pub fn pass_select_falls_to_pass2()
+    ensures {
+        (cap gap : ℕ) →
+        select_compaction_pass (cap + (1 + gap)) cap cap ≡ Pass2
+    }
+{}
+
+#[total]
+pub fn pass_select_falls_to_pass3()
+    ensures {
+        (cap gap1 gap2 : ℕ) →
+        select_compaction_pass (cap + (1 + gap1)) (cap + (1 + gap2)) cap ≡ Pass3
+    }
+{}
+
+#[total]
+pub fn pass_select_monotone_when_p1_fits()
+    ensures {
+        (p1 p2 cap extra : ℕ) →
+        leb p1 cap ≡ true →
+        leb
+            (pass_rank (select_compaction_pass p1 p2 (cap + extra)))
+            (pass_rank (select_compaction_pass p1 p2 cap))
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn pass_select_monotone_when_p2_fits()
+    ensures {
+        (p1 p2 cap extra : ℕ) →
+        leb p1 cap ≡ false →
+        leb p2 cap ≡ true →
+        leb
+            (pass_rank (select_compaction_pass p1 p2 (cap + extra)))
+            (pass_rank (select_compaction_pass p1 p2 cap))
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn pass_select_monotone_when_pass3()
+    ensures {
+        (p1 p2 cap extra : ℕ) →
+        leb p1 cap ≡ false →
+        leb p2 cap ≡ false →
+        leb
+            (pass_rank (select_compaction_pass p1 p2 (cap + extra)))
+            (pass_rank (select_compaction_pass p1 p2 cap))
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn const_union_rejects_singleton()
+    ensures {
+        (all_c dup en dual : Bool) →
+        can_collapse_const_union 1 all_c dup en dual ≡ false
+    }
+{}
+
+#[total]
+pub fn const_union_rejects_duplicates()
+    ensures {
+        (n : ℕ) → (all_c en dual : Bool) →
+        can_collapse_const_union n all_c true en dual ≡ false
+    }
+{}
+
+#[total]
+pub fn const_union_rejects_existing_enum()
+    ensures {
+        (n : ℕ) → (all_c dup dual : Bool) →
+        can_collapse_const_union n all_c dup true dual ≡ false
+    }
+{}
+
+#[total]
+pub fn const_union_rejects_dual_union()
+    ensures {
+        (n : ℕ) → (all_c dup en : Bool) →
+        can_collapse_const_union n all_c dup en true ≡ false
+    }
+{}
+
+#[total]
+pub fn narrow_blocked_without_additional_true()
+    ensures {
+        (rec_u has_id : Bool) →
+        can_narrow_root_branch false rec_u has_id ≡ false
+    }
+{}
+
+#[total]
+pub fn narrow_blocked_by_recursive_uneval()
+    ensures {
+        (add_t has_id : Bool) →
+        can_narrow_root_branch add_t true has_id ≡ false
+    }
+{}
+
+#[total]
+pub fn narrow_blocked_by_id()
+    ensures {
+        (add_t rec_u : Bool) →
+        can_narrow_root_branch add_t rec_u true ≡ false
+    }
+{}
+
+#[total]
+pub fn literal_keywords_always_verbatim()
+    ensures {
+        should_preserve_verbatim KwLiteral ≡ true
+    }
+{}
+
+#[total]
+pub fn history_budget_never_exceeds_total()
+    ensures {
+        (total_cap overhead floor_cap : ℕ) →
+        leb (compute_history_budget total_cap overhead floor_cap) total_cap ≡ true
+    }
+{}
+
+#[total]
+pub fn suffix_fit_base_respects_budget()
+    ensures {
+        (budget : ℕ) →
+        leb (suffix_kept_cost (plan_suffix_fit NatNil budget)) budget ≡ true
+    }
+{}
+
+#[total]
+pub fn suffix_fit_step_respects_budget()
+    ensures {
+        (head : ℕ) → (tail : NatList) → (budget : ℕ) →
+        leb
+            (suffix_kept_cost (plan_suffix_fit tail (budget - head)))
+            (budget - head)
+        ≡ true →
+        leb (suffix_kept_cost (plan_suffix_fit (NatCons head tail) budget)) budget
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn suffix_fit_base_conserves_count()
+    ensures {
+        (budget : ℕ) →
+        suffix_total_count (plan_suffix_fit NatNil budget) ≡ nat_list_len NatNil
+    }
+{}
+
+#[total]
+pub fn suffix_fit_step_conserves_count()
+    ensures {
+        (head : ℕ) → (tail : NatList) → (budget : ℕ) →
+        suffix_total_count (plan_suffix_fit tail (budget - head))
+        ≡ nat_list_len tail →
+        suffix_total_count (plan_suffix_fit (NatCons head tail) budget)
+        ≡ nat_list_len (NatCons head tail)
+    }
+{}
+
+#[total]
+pub fn image_keep_base_respects_count()
+    ensures {
+        (max_count max_bytes : ℕ) →
+        leb (img_kept_count (plan_image_keep NatNil max_count max_bytes)) max_count
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn image_keep_step_respects_count()
+    ensures {
+        (head : ℕ) → (tail : NatList) → (rem max_bytes : ℕ) →
+        leb (img_kept_count (plan_image_keep tail rem (max_bytes - head))) rem
+        ≡ true →
+        leb
+            (img_kept_count
+                 (plan_image_keep (NatCons head tail) (rem + 1) max_bytes))
+            (rem + 1)
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn image_keep_base_respects_bytes()
+    ensures {
+        (max_count max_bytes : ℕ) →
+        leb (img_kept_bytes (plan_image_keep NatNil max_count max_bytes)) max_bytes
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn image_keep_step_respects_bytes()
+    ensures {
+        (head : ℕ) → (tail : NatList) → (rem max_bytes : ℕ) →
+        leb
+            (img_kept_bytes (plan_image_keep tail rem (max_bytes - head)))
+            (max_bytes - head)
+        ≡ true →
+        leb
+            (img_kept_bytes
+                 (plan_image_keep (NatCons head tail) (rem + 1) max_bytes))
+            max_bytes
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn tool_ref_reserves_footer()
+    ensures {
+        (n max_total footer : ℕ) →
+        leb footer max_total ≡ true →
+        leb (plan_tool_ref_count n max_total footer + footer) max_total ≡ true
+    }
+{}
+
+#[total]
+pub fn clip_unchanged_never_exceeds_max()
+    ensures {
+        (text_len max_len marker_len : ℕ) →
+        leb text_len max_len ≡ true →
+        leb (clip_plan_len (plan_clip text_len max_len marker_len) text_len) max_len
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn clip_short_cap_never_exceeds_max()
+    ensures {
+        (text_len max_len marker_len : ℕ) →
+        leb text_len max_len ≡ false →
+        leb max_len marker_len ≡ true →
+        leb (clip_plan_len (plan_clip text_len max_len marker_len) text_len) max_len
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn clip_sliced_never_exceeds_max()
+    ensures {
+        (text_len max_len marker_len : ℕ) →
+        leb text_len max_len ≡ false →
+        leb max_len marker_len ≡ false →
+        leb (clip_plan_len (plan_clip text_len max_len marker_len) text_len) max_len
+        ≡ true
+    }
+{}
+
+#[total]
+pub fn hidden_not_discoverable()
+    ensures {
+        is_bridge_discoverable ExpHidden ≡ false
+    }
+{}
+
+#[total]
+pub fn siblings_never_exceed_cap()
+    ensures {
+        (count cap : ℕ) →
+        leb (cap_siblings count cap) cap ≡ true
+    }
+{}

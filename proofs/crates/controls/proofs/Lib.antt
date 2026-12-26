@@ -1,0 +1,231 @@
+from RattleGenerated.Prelude use ThisTarget, inl, inr
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_controls.crate.needs as needs
+use Rattle.senpi_controls.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-tier_eq-returns-clause-def_eq {𝓁} : needs.kernel-tier_eq-returns-clause-def_eq-goal {𝓁}
+unfolding specs.tier_eq
+kernel-tier_eq-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-opt_tier_to_nat-returns-clause-def_eq {𝓁} : needs.kernel-opt_tier_to_nat-returns-clause-def_eq-goal {𝓁}
+unfolding specs.opt_tier_to_nat
+kernel-opt_tier_to_nat-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-opt_tier_eq-returns-clause-def_eq {𝓁} : needs.kernel-opt_tier_eq-returns-clause-def_eq-goal {𝓁}
+unfolding specs.opt_tier_eq
+kernel-opt_tier_eq-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-tier_mask_count-returns-clause-def_eq {𝓁} : needs.kernel-tier_mask_count-returns-clause-def_eq-goal {𝓁}
+unfolding specs.tier_mask_count
+kernel-tier_mask_count-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-family_emit_policy-returns-clause-def_eq {𝓁} : needs.kernel-family_emit_policy-returns-clause-def_eq-goal {𝓁}
+unfolding specs.family_emit_policy
+kernel-family_emit_policy-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-pick_first_tier-returns-clause-def_eq {𝓁} : needs.kernel-pick_first_tier-returns-clause-def_eq-goal {𝓁}
+unfolding specs.pick_first_tier
+kernel-pick_first_tier-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-clamp_tier-returns-clause-def_eq {𝓁} : needs.kernel-clamp_tier-returns-clause-def_eq-goal {𝓁}
+unfolding specs.clamp_tier
+kernel-clamp_tier-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-check_want-returns-clause-def_eq {𝓁} : needs.kernel-check_want-returns-clause-def_eq-goal {𝓁}
+unfolding specs.check_want
+kernel-check_want-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-check_model_then_thought-returns-clause-def_eq {𝓁} : needs.kernel-check_model_then_thought-returns-clause-def_eq-goal {𝓁}
+unfolding specs.check_model_then_thought
+kernel-check_model_then_thought-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-plan_reconfig_pref-returns-clause-def_eq {𝓁} : needs.kernel-plan_reconfig_pref-returns-clause-def_eq-goal {𝓁}
+unfolding specs.plan_reconfig_pref
+kernel-plan_reconfig_pref-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-plan_reconfig-returns-clause-def_eq {𝓁} : needs.kernel-plan_reconfig-returns-clause-def_eq-goal {𝓁}
+unfolding specs.plan_reconfig
+kernel-plan_reconfig-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-verify_model_readback-returns-clause-def_eq {𝓁} : needs.kernel-verify_model_readback-returns-clause-def_eq-goal {𝓁}
+unfolding specs.verify_model_readback
+kernel-verify_model_readback-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-verify_thought_readback-returns-clause-def_eq {𝓁} : needs.kernel-verify_thought_readback-returns-clause-def_eq-goal {𝓁}
+unfolding specs.verify_thought_readback
+kernel-verify_thought_readback-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-expected_parked_thought-returns-clause-def_eq {𝓁} : needs.kernel-expected_parked_thought-returns-clause-def_eq-goal {𝓁}
+unfolding specs.expected_parked_thought
+kernel-expected_parked_thought-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-check_update_body-returns-clause-def_eq {𝓁} : needs.kernel-check_update_body-returns-clause-def_eq-goal {𝓁}
+unfolding specs.check_update_body
+kernel-check_update_body-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-check_lane_update-returns-clause-def_eq {𝓁} : needs.kernel-check_lane_update-returns-clause-def_eq-goal {𝓁}
+unfolding specs.check_lane_update
+kernel-check_lane_update-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-check_turn_config_update-returns-clause-def_eq {𝓁} : needs.kernel-check_turn_config_update-returns-clause-def_eq-goal {𝓁}
+unfolding specs.check_turn_config_update
+kernel-check_turn_config_update-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-invalidate_controls-returns-clause-def_eq {𝓁} : needs.kernel-invalidate_controls-returns-clause-def_eq-goal {𝓁}
+unfolding specs.invalidate_controls
+kernel-invalidate_controls-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-provider_cost_is_unknown-returns-clause-def_eq {𝓁} : needs.kernel-provider_cost_is_unknown-returns-clause-def_eq-goal {𝓁}
+unfolding specs.provider_cost_is_unknown
+kernel-provider_cost_is_unknown-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-rb_thought_cleared-returns-clause-def_eq {𝓁} : needs.kernel-rb_thought_cleared-returns-clause-def_eq-goal {𝓁}
+unfolding specs.rb_thought_cleared
+kernel-rb_thought_cleared-returns-clause-def_eq known = grind (default_tactic)
+
+law-family_zero_emits_nothing : ((specs.family_emit_policy (0)) ≡ specs.EmitNothing)
+unfolding specs.family_emit_policy
+law-family_zero_emits_nothing = grind (default_tactic)
+
+pub laws-family_zero_emits_nothing-returns {𝓁} : needs.laws-family_zero_emits_nothing-returns-goal {𝓁}
+laws-family_zero_emits_nothing-returns known = law-family_zero_emits_nothing
+
+law-family_one_emits_bare_only : ((specs.family_emit_policy (1)) ≡ specs.EmitBareOnly)
+unfolding specs.family_emit_policy
+law-family_one_emits_bare_only = grind (default_tactic)
+
+pub laws-family_one_emits_bare_only-returns {𝓁} : needs.laws-family_one_emits_bare_only-returns-goal {𝓁}
+laws-family_one_emits_bare_only-returns known = law-family_one_emits_bare_only
+
+law-family_two_plus_emits_tiers_no_bare : (rest : ℕ) → ((specs.family_emit_policy (((2) + (rest)))) ≡ specs.EmitTiersNoBare)
+unfolding specs.family_emit_policy
+law-family_two_plus_emits_tiers_no_bare b2r_argvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-family_two_plus_emits_tiers_no_bare-returns {𝓁} : needs.laws-family_two_plus_emits_tiers_no_bare-returns-goal {𝓁}
+laws-family_two_plus_emits_tiers_no_bare-returns known = law-family_two_plus_emits_tiers_no_bare
+
+law-clamp_tier_keeps_supported : (mask : specs.TierMask) → (t : specs.Tier) → ((specs.tier_mask_has (mask) (t)) ≡ true) → ((specs.clamp_tier (mask) (t)) ≡ (specs.SomeTier (t)))
+unfolding specs.clamp_tier specs.pick_first_tier
+law-clamp_tier_keeps_supported b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 given = grind (default_tactic)
+
+pub laws-clamp_tier_keeps_supported-returns {𝓁} : needs.laws-clamp_tier_keeps_supported-returns-goal {𝓁}
+laws-clamp_tier_keeps_supported-returns known = law-clamp_tier_keeps_supported
+
+law-plan_reconfig_rejects_unsupported_thought : (st : specs.CtrlState) → (target_model : ℕ) → (mask : specs.TierMask) → ((specs.plan_reconfig (st) (target_model) (specs.EffHigh) (mask) (false)) ≡ (specs.RejectUnsupportedThought (specs.TierHigh)))
+unfolding specs.plan_reconfig specs.plan_reconfig_pref specs.check_model_then_thought specs.check_want specs.opt_tier_eq specs.opt_tier_to_nat
+law-plan_reconfig_rejects_unsupported_thought b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-plan_reconfig_rejects_unsupported_thought-returns {𝓁} : needs.laws-plan_reconfig_rejects_unsupported_thought-returns-goal {𝓁}
+laws-plan_reconfig_rejects_unsupported_thought-returns known = law-plan_reconfig_rejects_unsupported_thought
+
+law-plan_reconfig_rejects_unmasked_tier : (st : specs.CtrlState) → (target_model : ℕ) → (supports : Bool) → ((specs.plan_reconfig (st) (target_model) (specs.EffXHigh) ((specs.MkTierMask (true) (true) (true) (false))) (supports)) ≡ (specs.RejectUnsupportedThought (specs.TierXHigh)))
+unfolding specs.plan_reconfig specs.plan_reconfig_pref specs.check_model_then_thought specs.check_want specs.opt_tier_eq specs.opt_tier_to_nat
+law-plan_reconfig_rejects_unmasked_tier b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-plan_reconfig_rejects_unmasked_tier-returns {𝓁} : needs.laws-plan_reconfig_rejects_unmasked_tier-returns-goal {𝓁}
+laws-plan_reconfig_rejects_unmasked_tier-returns known = law-plan_reconfig_rejects_unmasked_tier
+
+law-model_readback_mismatch_rejected : (st : specs.CtrlState) → (expected : ℕ) → (gap : ℕ) → (new_seq : ℕ) → ((specs.verify_model_readback (st) (expected) (true) (((expected) + (((1) + (gap))))) (new_seq)) ≡ specs.RbRejectModel)
+unfolding specs.verify_model_readback
+law-model_readback_mismatch_rejected b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-model_readback_mismatch_rejected-returns {𝓁} : needs.laws-model_readback_mismatch_rejected-returns-goal {𝓁}
+laws-model_readback_mismatch_rejected-returns known = law-model_readback_mismatch_rejected
+
+law-model_readback_clears_stale_thought : (st : specs.CtrlState) → (expected : ℕ) → (new_seq : ℕ) → ((specs.rb_thought_cleared ((specs.verify_model_readback (st) (expected) (true) (expected) (new_seq)))) ≡ true)
+unfolding specs.rb_thought_cleared specs.verify_model_readback specs.opt_tier_eq specs.opt_tier_to_nat
+law-model_readback_clears_stale_thought b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-model_readback_clears_stale_thought-returns {𝓁} : needs.laws-model_readback_clears_stale_thought-returns-goal {𝓁}
+laws-model_readback_clears_stale_thought-returns known = law-model_readback_clears_stale_thought
+
+law-thought_readback_checks_model : (st : specs.CtrlState) → (expected_model : ℕ) → (gap : ℕ) → (expected_tier : specs.Tier) → (has_t : Bool) → (rb_tier : specs.Tier) → (new_seq : ℕ) → ((specs.verify_thought_readback (st) (expected_model) (expected_tier) (true) (((expected_model) + (((1) + (gap))))) (has_t) (rb_tier) (new_seq)) ≡ specs.RbRejectModel)
+unfolding specs.verify_thought_readback specs.tier_eq
+law-thought_readback_checks_model b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 b2r_argvvvvvvvvvvv5 b2r_argvvvvvvvvvvv6 = grind (default_tactic)
+
+pub laws-thought_readback_checks_model-returns {𝓁} : needs.laws-thought_readback_checks_model-returns-goal {𝓁}
+laws-thought_readback_checks_model-returns known = law-thought_readback_checks_model
+
+law-thought_readback_checks_thought : (st : specs.CtrlState) → (expected_model : ℕ) → (expected_tier : specs.Tier) → (rb_tier : specs.Tier) → (new_seq : ℕ) → ((specs.verify_thought_readback (st) (expected_model) (expected_tier) (true) (expected_model) (false) (rb_tier) (new_seq)) ≡ specs.RbRejectThought)
+unfolding specs.verify_thought_readback specs.tier_eq
+law-thought_readback_checks_thought b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-thought_readback_checks_thought-returns {𝓁} : needs.laws-thought_readback_checks_thought-returns-goal {𝓁}
+laws-thought_readback_checks_thought-returns known = law-thought_readback_checks_thought
+
+law-parked_thought_equals_verified_active : (hm : Bool) → (m : ℕ) → (t : specs.OptTier) → (s : ℕ) → ((specs.expected_parked_thought ((specs.MkCtrlState (hm) (m) (true) (t) (s)))) ≡ t)
+unfolding specs.expected_parked_thought
+law-parked_thought_equals_verified_active b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-parked_thought_equals_verified_active-returns {𝓁} : needs.laws-parked_thought_equals_verified_active-returns-goal {𝓁}
+laws-parked_thought_equals_verified_active-returns known = law-parked_thought_equals_verified_active
+
+law-parked_thought_none_when_unverified : (hm : Bool) → (m : ℕ) → (t : specs.OptTier) → (s : ℕ) → ((specs.expected_parked_thought ((specs.MkCtrlState (hm) (m) (false) (t) (s)))) ≡ specs.NoTier)
+unfolding specs.expected_parked_thought
+law-parked_thought_none_when_unverified b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-parked_thought_none_when_unverified-returns {𝓁} : needs.laws-parked_thought_none_when_unverified-returns-goal {𝓁}
+laws-parked_thought_none_when_unverified-returns known = law-parked_thought_none_when_unverified
+
+law-stale_seq_never_overwrites_controls : (lane : specs.ControlLane) → (hm : Bool) → (m : ℕ) → (ht : Bool) → (t : specs.OptTier) → (update_seq : ℕ) → (gap : ℕ) → (wf : Bool) → (hmo : Bool) → (rm : ℕ) → (hto : Bool) → (rt : specs.OptTier) → ((specs.check_turn_config_update (lane) ((specs.MkCtrlState (hm) (m) (ht) (t) (((update_seq) + (((1) + (gap))))))) (update_seq) (wf) (hmo) (rm) (hto) (rt)) ≡ specs.StaleInvalidate)
+unfolding specs.check_turn_config_update specs.check_lane_update specs.check_update_body specs.opt_tier_eq specs.opt_tier_to_nat
+law-stale_seq_never_overwrites_controls b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 b2r_argvvvvvvvvvvv5 b2r_argvvvvvvvvvvv6 b2r_argvvvvvvvvvvv7 b2r_argvvvvvvvvvvv8 b2r_argvvvvvvvvvvv9 b2r_argvvvvvvvvvvv10 b2r_argvvvvvvvvvvv11 = grind (default_tactic)
+
+pub laws-stale_seq_never_overwrites_controls-returns {𝓁} : needs.laws-stale_seq_never_overwrites_controls-returns-goal {𝓁}
+laws-stale_seq_never_overwrites_controls-returns known = law-stale_seq_never_overwrites_controls
+
+law-malformed_config_update_drifts : (lane : specs.ControlLane) → (hm : Bool) → (m : ℕ) → (ht : Bool) → (t : specs.OptTier) → (seq : ℕ) → (gap : ℕ) → (hmo : Bool) → (rm : ℕ) → (hto : Bool) → (rt : specs.OptTier) → ((specs.check_turn_config_update (lane) ((specs.MkCtrlState (hm) (m) (ht) (t) (seq))) (((seq) + (gap))) (false) (hmo) (rm) (hto) (rt)) ≡ specs.DriftDetected)
+unfolding specs.check_turn_config_update specs.check_lane_update specs.check_update_body specs.opt_tier_eq specs.opt_tier_to_nat
+law-malformed_config_update_drifts b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 b2r_argvvvvvvvvvvv5 b2r_argvvvvvvvvvvv6 b2r_argvvvvvvvvvvv7 b2r_argvvvvvvvvvvv8 b2r_argvvvvvvvvvvv9 b2r_argvvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-malformed_config_update_drifts-returns {𝓁} : needs.laws-malformed_config_update_drifts-returns-goal {𝓁}
+laws-malformed_config_update_drifts-returns known = law-malformed_config_update_drifts
+
+law-empty_model_config_update_drifts : (lane : specs.ControlLane) → (hm : Bool) → (m : ℕ) → (ht : Bool) → (t : specs.OptTier) → (seq : ℕ) → (gap : ℕ) → (rm : ℕ) → (hto : Bool) → (rt : specs.OptTier) → ((specs.check_turn_config_update (lane) ((specs.MkCtrlState (hm) (m) (ht) (t) (seq))) (((seq) + (gap))) (true) (false) (rm) (hto) (rt)) ≡ specs.DriftDetected)
+unfolding specs.check_turn_config_update specs.check_lane_update specs.check_update_body specs.opt_tier_eq specs.opt_tier_to_nat
+law-empty_model_config_update_drifts b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 b2r_argvvvvvvvvvvv5 b2r_argvvvvvvvvvvv6 b2r_argvvvvvvvvvvv7 b2r_argvvvvvvvvvvv8 b2r_argvvvvvvvvvvv9 = grind (default_tactic)
+
+pub laws-empty_model_config_update_drifts-returns {𝓁} : needs.laws-empty_model_config_update_drifts-returns-goal {𝓁}
+laws-empty_model_config_update_drifts-returns known = law-empty_model_config_update_drifts
+
+law-model_drift_detected_both_lanes : (lane : specs.ControlLane) → (m : ℕ) → (gap : ℕ) → (ht : Bool) → (t : specs.OptTier) → (seq : ℕ) → (sgap : ℕ) → (hto : Bool) → (rt : specs.OptTier) → ((specs.check_turn_config_update (lane) ((specs.MkCtrlState (true) (m) (ht) (t) (seq))) (((seq) + (sgap))) (true) (true) (((m) + (((1) + (gap))))) (hto) (rt)) ≡ specs.DriftDetected)
+unfolding specs.check_turn_config_update specs.check_lane_update specs.check_update_body specs.opt_tier_eq specs.opt_tier_to_nat
+law-model_drift_detected_both_lanes b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 b2r_argvvvvvvvvvvv5 b2r_argvvvvvvvvvvv6 b2r_argvvvvvvvvvvv7 b2r_argvvvvvvvvvvv8 = grind (default_tactic)
+
+pub laws-model_drift_detected_both_lanes-returns {𝓁} : needs.laws-model_drift_detected_both_lanes-returns-goal {𝓁}
+laws-model_drift_detected_both_lanes-returns known = law-model_drift_detected_both_lanes
+
+law-omitted_thought_drifts_both_lanes : (lane : specs.ControlLane) → (m : ℕ) → (t : specs.OptTier) → (seq : ℕ) → (sgap : ℕ) → (rt : specs.OptTier) → ((specs.check_turn_config_update (lane) ((specs.MkCtrlState (true) (m) (true) (t) (seq))) (((seq) + (sgap))) (true) (true) (m) (false) (rt)) ≡ specs.DriftDetected)
+unfolding specs.check_turn_config_update specs.check_lane_update specs.check_update_body specs.opt_tier_eq specs.opt_tier_to_nat
+law-omitted_thought_drifts_both_lanes b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 b2r_argvvvvvvvvvvv4 b2r_argvvvvvvvvvvv5 = grind (default_tactic)
+
+pub laws-omitted_thought_drifts_both_lanes-returns {𝓁} : needs.laws-omitted_thought_drifts_both_lanes-returns-goal {𝓁}
+laws-omitted_thought_drifts_both_lanes-returns known = law-omitted_thought_drifts_both_lanes
+
+law-thought_drift_detected_both_lanes : (lane : specs.ControlLane) → (m : ℕ) → (seq : ℕ) → (sgap : ℕ) → ((specs.check_turn_config_update (lane) ((specs.MkCtrlState (true) (m) (true) ((specs.SomeTier (specs.TierHigh))) (seq))) (((seq) + (sgap))) (true) (true) (m) (true) ((specs.SomeTier (specs.TierLow)))) ≡ specs.DriftDetected)
+unfolding specs.check_turn_config_update specs.check_lane_update specs.check_update_body specs.opt_tier_eq specs.opt_tier_to_nat
+law-thought_drift_detected_both_lanes b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 b2r_argvvvvvvvvvvv2 b2r_argvvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-thought_drift_detected_both_lanes-returns {𝓁} : needs.laws-thought_drift_detected_both_lanes-returns-goal {𝓁}
+laws-thought_drift_detected_both_lanes-returns known = law-thought_drift_detected_both_lanes
+
+law-invalidate_clears_verified_controls : (st : specs.CtrlState) → (next_seq : ℕ) → ((specs.invalidate_controls (st) (next_seq)) ≡ (specs.MkCtrlState (false) (0) (false) (specs.NoTier) (next_seq)))
+unfolding specs.invalidate_controls
+law-invalidate_clears_verified_controls b2r_argvvvvvvvvvvv0 b2r_argvvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-invalidate_clears_verified_controls-returns {𝓁} : needs.laws-invalidate_clears_verified_controls-returns-goal {𝓁}
+laws-invalidate_clears_verified_controls-returns known = law-invalidate_clears_verified_controls
+
+law-cost_unknown : (lane : specs.ControlLane) → ((specs.provider_cost_is_unknown (lane)) ≡ true)
+unfolding specs.provider_cost_is_unknown
+law-cost_unknown b2r_argvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-cost_unknown-returns {𝓁} : needs.laws-cost_unknown-returns-goal {𝓁}
+laws-cost_unknown-returns known = law-cost_unknown

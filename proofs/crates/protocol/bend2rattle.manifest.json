@@ -1,0 +1,291 @@
+{
+  "format": "bend2rattle-manifest-v1",
+  "crate_name": "senpi_protocol",
+  "compiler": {
+    "version": "2.0.41",
+    "revision": "4196f030447ad669a56a6fefa061203d8d0c1d5b",
+    "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
+  },
+  "inputs": {
+    "kernel.bend": "b3f924c5b2df774007e3c08c8fa660a34a575f6e22f719180950ef82538ee0da",
+    "LAWS.bend": "48f2c72a7bc611e171f1dfa05bd9cc617a69cb743b261fa41df37f0ae0c412c5",
+    "PROOF.bend": "0f2c48e18db01e2e2c1ecba99200261a66c2a6eca1f5243fc786f64bb0388d70"
+  },
+  "bend_proof_verified": true,
+  "assumptions": {
+    "nat_representation": "u64",
+    "nat_safe_upper_bound": "9007199254740991",
+    "string_representation": "utf8_bytes_list_nat",
+    "list_representation": "borrowed_slice",
+    "owned_mode": false,
+    "total_functions_stack_caveat": "A Rattle verdict permits stack overflow at any call. Heap exhaustion can also abort execution. Emission alone proves no target contracts."
+  },
+  "adts": [
+    {
+      "name": "ErrClass",
+      "kind": "enum",
+      "constructors": [
+        "ErrAborted",
+        "ErrAuth",
+        "ErrRateLimit",
+        "ErrOther"
+      ]
+    },
+    {
+      "name": "NoticeAction",
+      "kind": "enum",
+      "constructors": [
+        "NoticeIgnore",
+        "NoticeHold",
+        "NoticeFlush",
+        "NoticeTrigger429"
+      ]
+    },
+    {
+      "name": "McpMethod",
+      "kind": "enum",
+      "constructors": [
+        "McpInit",
+        "McpPingOrDiscover",
+        "McpToolsList",
+        "McpToolsCall",
+        "McpUnknown"
+      ]
+    },
+    {
+      "name": "HttpRoute",
+      "kind": "enum",
+      "constructors": [
+        "Route404",
+        "Route401",
+        "Route405",
+        "Route204",
+        "Route413",
+        "RouteSilentDrop",
+        "Route400Parse",
+        "Route400Invalid",
+        "Route202Notify",
+        "RouteRpcResult",
+        "RouteRpcToolsCall",
+        "RouteRpcMethodNotFound"
+      ]
+    },
+    {
+      "name": "BodyReadStatus",
+      "kind": "enum",
+      "constructors": [
+        "BodyNotRead",
+        "BodyOk",
+        "BodyTooLarge",
+        "BodyAborted"
+      ]
+    },
+    {
+      "name": "HttpMethod",
+      "kind": "enum",
+      "constructors": [
+        "HttpGet",
+        "HttpPost",
+        "HttpDelete",
+        "HttpOther"
+      ]
+    },
+    {
+      "name": "RpcFrameKind",
+      "kind": "enum",
+      "constructors": [
+        "FrameIgnore",
+        "FrameMatchResponse",
+        "FrameServerRequest",
+        "FrameNotification"
+      ]
+    },
+    {
+      "name": "ClientTransportState",
+      "kind": "enum",
+      "constructors": [
+        "ConnOpen",
+        "ConnClosed"
+      ]
+    },
+    {
+      "name": "SubAppendVerdict",
+      "kind": "enum",
+      "constructors": [
+        "SubAccept",
+        "SubOverflowCancel"
+      ]
+    }
+  ],
+  "runtime_defs": [
+    {
+      "bend_name": "classify_error",
+      "rust_name": "classify_error",
+      "antt_name": "classify_error",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "keep_conversation_on_error",
+      "rust_name": "keep_conversation_on_error",
+      "antt_name": "keep_conversation_on_error",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "notice_step_eval",
+      "rust_name": "notice_step_eval",
+      "antt_name": "notice_step_eval",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "step_notice",
+      "rust_name": "step_notice",
+      "antt_name": "step_notice",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "route_bridge_rpc",
+      "rust_name": "route_bridge_rpc",
+      "antt_name": "route_bridge_rpc",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "route_bridge_body_ok",
+      "rust_name": "route_bridge_body_ok",
+      "antt_name": "route_bridge_body_ok",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "route_bridge_post",
+      "rust_name": "route_bridge_post",
+      "antt_name": "route_bridge_post",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "route_bridge_http",
+      "rust_name": "route_bridge_http",
+      "antt_name": "route_bridge_http",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "classify_jsonrpc_frame",
+      "rust_name": "classify_jsonrpc_frame",
+      "antt_name": "classify_jsonrpc_frame",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "on_stdin_error",
+      "rust_name": "on_stdin_error",
+      "antt_name": "on_stdin_error",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "sub_verdict_of",
+      "rust_name": "sub_verdict_of",
+      "antt_name": "sub_verdict_of",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "check_sub_output_append",
+      "rust_name": "check_sub_output_append",
+      "antt_name": "check_sub_output_append",
+      "attached_laws": []
+    }
+  ],
+  "erased_type_defs": [],
+  "specialized_defs": [],
+  "runtime_primitives_used": [],
+  "laws": [
+    {
+      "name": "aborted_dominates_all_errors",
+      "placement": "laws_module",
+      "rattle_fn": "laws::aborted_dominates_all_errors"
+    },
+    {
+      "name": "auth_dominates_rate_limit_and_other",
+      "placement": "laws_module",
+      "rattle_fn": "laws::auth_dominates_rate_limit_and_other"
+    },
+    {
+      "name": "rate_limit_when_no_abort_or_auth",
+      "placement": "laws_module",
+      "rattle_fn": "laws::rate_limit_when_no_abort_or_auth"
+    },
+    {
+      "name": "other_when_no_flags",
+      "placement": "laws_module",
+      "rattle_fn": "laws::other_when_no_flags"
+    },
+    {
+      "name": "auth_never_keeps_conversation",
+      "placement": "laws_module",
+      "rattle_fn": "laws::auth_never_keeps_conversation"
+    },
+    {
+      "name": "other_never_keeps_conversation",
+      "placement": "laws_module",
+      "rattle_fn": "laws::other_never_keeps_conversation"
+    },
+    {
+      "name": "quota_hit_always_triggers_429",
+      "placement": "laws_module",
+      "rattle_fn": "laws::quota_hit_always_triggers_429"
+    },
+    {
+      "name": "overlong_notice_never_held",
+      "placement": "laws_module",
+      "rattle_fn": "laws::overlong_notice_never_held"
+    },
+    {
+      "name": "wrong_path_always_404",
+      "placement": "laws_module",
+      "rattle_fn": "laws::wrong_path_always_404"
+    },
+    {
+      "name": "unauthed_pre_always_401",
+      "placement": "laws_module",
+      "rattle_fn": "laws::unauthed_pre_always_401"
+    },
+    {
+      "name": "unauthed_post_always_401",
+      "placement": "laws_module",
+      "rattle_fn": "laws::unauthed_post_always_401"
+    },
+    {
+      "name": "body_too_large_returns_413",
+      "placement": "laws_module",
+      "rattle_fn": "laws::body_too_large_returns_413"
+    },
+    {
+      "name": "non_int_id_never_matches_response",
+      "placement": "laws_module",
+      "rattle_fn": "laws::non_int_id_never_matches_response"
+    },
+    {
+      "name": "unmatched_id_never_matches_response",
+      "placement": "laws_module",
+      "rattle_fn": "laws::unmatched_id_never_matches_response"
+    },
+    {
+      "name": "stdin_error_always_closes",
+      "placement": "laws_module",
+      "rattle_fn": "laws::stdin_error_always_closes"
+    },
+    {
+      "name": "sub_append_never_exceeds_max",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_append_never_exceeds_max"
+    }
+  ],
+  "generated_files": {
+    "BUILD.bazel": "ef84942734a95fd5276ac8cf82c7b7fbce3e73df04b2363bba4a6332adec28ab",
+    "proofs/Lib.antt": "23d948e0fd81f28dbe9d3942f17699ab253f4e1ee4aa5770b6876a4f121cf0fb",
+    "roundtrip/Back.bend": "c7fbe677a3a4b9dd7e37ef6a64a0bb953f3df45b4d1d2ff58b5b14835cbdbcbf",
+    "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
+    "roundtrip/LawsCore.bend": "62bb16170b5065ea0bee69931b97124a02ad82649e7dacd67bc21cf988d765a7",
+    "roundtrip/Original.bend": "b3f924c5b2df774007e3c08c8fa660a34a575f6e22f719180950ef82538ee0da",
+    "specs/Lib.antt": "31bda53459ac9746adfad8386af5099e5051da5bd00b12024ebb49d0ad6d9d54",
+    "src/kernel.rt": "34591e53a77081c36d380696779b8052886fe75f972a1937390cce3a5fe22a2e",
+    "src/laws.rt": "8e4db1e1ffd9496013dc24aa946c19fa77b9d7e9f1d34876561944d96aef1991",
+    "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
+  }
+}

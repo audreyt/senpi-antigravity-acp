@@ -1,0 +1,219 @@
+{
+  "format": "bend2rattle-manifest-v1",
+  "crate_name": "senpi_env",
+  "compiler": {
+    "version": "2.0.41",
+    "revision": "4196f030447ad669a56a6fefa061203d8d0c1d5b",
+    "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
+  },
+  "inputs": {
+    "kernel.bend": "48807ead390dfe4bd0ae45decd755afa5bfbe6d1bb1ea737ddbf78b75c1b84e8",
+    "LAWS.bend": "1c0b20e852fcb7044e11286cbce98142bbedeba55e5bf0f6d76d2f92e9c4966c",
+    "PROOF.bend": "4515dc8489bdb46dad1812e7d7423a04de4bc34f67593ee812a99a44ab39e57a"
+  },
+  "bend_proof_verified": true,
+  "assumptions": {
+    "nat_representation": "u64",
+    "nat_safe_upper_bound": "9007199254740991",
+    "string_representation": "utf8_bytes_list_nat",
+    "list_representation": "borrowed_slice",
+    "owned_mode": false,
+    "total_functions_stack_caveat": "A Rattle verdict permits stack overflow at any call. Heap exhaustion can also abort execution. Emission alone proves no target contracts."
+  },
+  "adts": [
+    {
+      "name": "EnvLane",
+      "kind": "enum",
+      "constructors": [
+        "LaneSub",
+        "LaneGeminiKey",
+        "LaneAgentPlatform",
+        "LaneOauth"
+      ]
+    },
+    {
+      "name": "EnvVarClass",
+      "kind": "enum",
+      "constructors": [
+        "VarAllowlisted",
+        "VarCaCert",
+        "VarGeminiKey",
+        "VarGcpPlatform",
+        "VarForbidden"
+      ]
+    },
+    {
+      "name": "ValState",
+      "kind": "enum",
+      "constructors": [
+        "ValAbsent",
+        "ValEmpty",
+        "ValNonEmpty"
+      ]
+    },
+    {
+      "name": "EnvKeep",
+      "kind": "enum",
+      "constructors": [
+        "DropVar",
+        "KeepVar"
+      ]
+    },
+    {
+      "name": "HostOs",
+      "kind": "enum",
+      "constructors": [
+        "OsLinux",
+        "OsDarwin",
+        "OsWin32"
+      ]
+    },
+    {
+      "name": "RuntimeDirAction",
+      "kind": "enum",
+      "constructors": [
+        "KeepRuntimeDir",
+        "UseRunUserUid",
+        "LeaveRuntimeDirUnset"
+      ]
+    },
+    {
+      "name": "DbusAction",
+      "kind": "enum",
+      "constructors": [
+        "KeepDbus",
+        "UseRunUserBus",
+        "LeaveDbusUnset"
+      ]
+    }
+  ],
+  "runtime_defs": [
+    {
+      "bend_name": "filter_env_var",
+      "rust_name": "filter_env_var",
+      "antt_name": "filter_env_var",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "resolve_linux_runtime_dir",
+      "rust_name": "resolve_linux_runtime_dir",
+      "antt_name": "resolve_linux_runtime_dir",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "resolve_linux_dbus",
+      "rust_name": "resolve_linux_dbus",
+      "antt_name": "resolve_linux_dbus",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "missing_one",
+      "rust_name": "missing_one",
+      "antt_name": "missing_one",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "loopback_append_count",
+      "rust_name": "loopback_append_count",
+      "antt_name": "loopback_append_count",
+      "attached_laws": []
+    }
+  ],
+  "erased_type_defs": [],
+  "specialized_defs": [],
+  "runtime_primitives_used": [],
+  "laws": [
+    {
+      "name": "forbidden_always_dropped",
+      "placement": "laws_module",
+      "rattle_fn": "laws::forbidden_always_dropped"
+    },
+    {
+      "name": "sub_drops_gemini_key",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_drops_gemini_key"
+    },
+    {
+      "name": "sub_drops_gcp",
+      "placement": "laws_module",
+      "rattle_fn": "laws::sub_drops_gcp"
+    },
+    {
+      "name": "gemini_drops_gcp",
+      "placement": "laws_module",
+      "rattle_fn": "laws::gemini_drops_gcp"
+    },
+    {
+      "name": "gcp_drops_gemini",
+      "placement": "laws_module",
+      "rattle_fn": "laws::gcp_drops_gemini"
+    },
+    {
+      "name": "empty_ca_dropped",
+      "placement": "laws_module",
+      "rattle_fn": "laws::empty_ca_dropped"
+    },
+    {
+      "name": "nonempty_ca_kept",
+      "placement": "laws_module",
+      "rattle_fn": "laws::nonempty_ca_kept"
+    },
+    {
+      "name": "empty_gemini_auth_dropped",
+      "placement": "laws_module",
+      "rattle_fn": "laws::empty_gemini_auth_dropped"
+    },
+    {
+      "name": "empty_gcp_auth_dropped",
+      "placement": "laws_module",
+      "rattle_fn": "laws::empty_gcp_auth_dropped"
+    },
+    {
+      "name": "absent_always_dropped",
+      "placement": "laws_module",
+      "rattle_fn": "laws::absent_always_dropped"
+    },
+    {
+      "name": "empty_xdg_uses_run_user",
+      "placement": "laws_module",
+      "rattle_fn": "laws::empty_xdg_uses_run_user"
+    },
+    {
+      "name": "non_linux_darwin_no_dbus_fallback",
+      "placement": "laws_module",
+      "rattle_fn": "laws::non_linux_darwin_no_dbus_fallback"
+    },
+    {
+      "name": "non_linux_win32_no_dbus_fallback",
+      "placement": "laws_module",
+      "rattle_fn": "laws::non_linux_win32_no_dbus_fallback"
+    },
+    {
+      "name": "loopback_append_bounded",
+      "placement": "laws_module",
+      "rattle_fn": "laws::loopback_append_bounded"
+    },
+    {
+      "name": "oauth_drops_gemini_key",
+      "placement": "laws_module",
+      "rattle_fn": "laws::oauth_drops_gemini_key"
+    },
+    {
+      "name": "oauth_drops_gcp",
+      "placement": "laws_module",
+      "rattle_fn": "laws::oauth_drops_gcp"
+    }
+  ],
+  "generated_files": {
+    "BUILD.bazel": "30a969e8424f113d06ecec96ed29550ea3b5ba46684060c9d1033f7187d4e760",
+    "proofs/Lib.antt": "30d9a7fc9f0cbeb7c022a7fd76267a997706d7750ae7bef7209a2362661641f9",
+    "roundtrip/Back.bend": "c2250d73aca19aff0253955f3e0f7228cbbae6e2d36d5132e90c4e578d723491",
+    "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
+    "roundtrip/LawsCore.bend": "ab17b655561bc063aa26e67374e5fce1bda48736370bae0845bc26068e3d74d5",
+    "roundtrip/Original.bend": "48807ead390dfe4bd0ae45decd755afa5bfbe6d1bb1ea737ddbf78b75c1b84e8",
+    "specs/Lib.antt": "6cc0be42d9d9cd7872bcbc1134482033172c71cba51e35fd055703b7f9150fa2",
+    "src/kernel.rt": "eba1a09452e1f5b76c8f21748f86e0c9c1c33bf46ea0db2e241552eb30592ff3",
+    "src/laws.rt": "e96147ffe460575b4a6ed827f89e339aa8bd9fd8bdb26d80f0252a301ba38d57",
+    "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
+  }
+}

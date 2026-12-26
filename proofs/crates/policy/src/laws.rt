@@ -1,0 +1,199 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+
+ghost {
+    from Rattle.senpi_policy.specs use
+        AuthInvalid, AuthSetting, AuthValid, DenyDisabled, DenyInvalidAuth,
+        EnvAbsent, EnvBoolParse, EnvFalse, EnvGarbage, ExeFailClosed, ExeMissing,
+        ExeNotExecutable, ExeSlot, FlagOff, FlagOn, FlagUnset, GateAllow, GateDeny,
+        JsonConfig, JsoncConfig, NoConfig, OauthBusiness, OauthPersonal, ProviderOp,
+        RunProbe, TriFlag, decide_cache_action, decide_executable,
+        decide_provider_gate, decide_subscription_enabled, is_gate_allow,
+        resolve_global_source
+};
+
+#[total]
+pub fn jsonc_dominates_json()
+    ensures {
+        (has_json : Bool) →
+        resolve_global_source true has_json ≡ JsoncConfig
+    }
+{}
+
+#[total]
+pub fn json_when_no_jsonc()
+    ensures {
+        resolve_global_source false true ≡ JsonConfig
+    }
+{}
+
+#[total]
+pub fn no_config_when_neither()
+    ensures {
+        resolve_global_source false false ≡ NoConfig
+    }
+{}
+
+#[total]
+pub fn invalid_auth_always_denies()
+    ensures {
+        (op : ProviderOp) → (gflag : TriFlag) → (eflag : EnvBoolParse) →
+        (sentinel : Bool) →
+        decide_provider_gate op AuthInvalid gflag eflag sentinel
+        ≡ GateDeny DenyInvalidAuth
+    }
+{}
+
+#[total]
+pub fn env_garbage_fails_closed_provider()
+    ensures {
+        (op : ProviderOp) → (auth : AuthSetting) → (gflag : TriFlag) →
+        (sentinel : Bool) →
+        is_gate_allow (decide_provider_gate op auth gflag EnvGarbage sentinel)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn env_garbage_fails_closed_sub()
+    ensures {
+        (pflag : TriFlag) → (penv : EnvBoolParse) → (pauth : AuthSetting) →
+        (sentinel : Bool) → (sflag : TriFlag) →
+        decide_subscription_enabled pflag penv pauth sentinel sflag EnvGarbage
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn explicit_disable_dominates_sentinel()
+    ensures {
+        (op : ProviderOp) → (auth : AuthSetting) → (sentinel : Bool) →
+        is_gate_allow (decide_provider_gate op auth FlagOff EnvAbsent sentinel)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn env_false_dominates_global_on()
+    ensures {
+        (op : ProviderOp) → (auth : AuthSetting) → (sentinel : Bool) →
+        is_gate_allow (decide_provider_gate op auth FlagOn EnvFalse sentinel)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn default_off_without_sentinel()
+    ensures {
+        (op : ProviderOp) → (auth : AuthSetting) →
+        is_gate_allow (decide_provider_gate op auth FlagUnset EnvAbsent false)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn subscription_non_interference()
+    ensures {
+        (pflag1 pflag2 : TriFlag) → (penv1 penv2 : EnvBoolParse) →
+        (pauth1 pauth2 : AuthSetting) → (s1 s2 : Bool) → (sflag : TriFlag) →
+        (senv : EnvBoolParse) →
+        decide_subscription_enabled pflag1 penv1 pauth1 s1 sflag senv
+        ≡ decide_subscription_enabled pflag2 penv2 pauth2 s2 sflag senv
+    }
+{}
+
+#[total]
+pub fn sub_default_off()
+    ensures {
+        (pflag : TriFlag) → (penv : EnvBoolParse) → (pauth : AuthSetting) →
+        (sentinel : Bool) →
+        decide_subscription_enabled pflag penv pauth sentinel FlagUnset EnvAbsent
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn cache_forced_runs_probe()
+    ensures {
+        (ok meta : Bool) → (now checked ttl : ℕ) →
+        decide_cache_action true ok meta now checked ttl ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn cache_meta_mismatch_runs_probe()
+    ensures {
+        (forced ok : Bool) → (now checked ttl : ℕ) →
+        decide_cache_action forced ok false now checked ttl ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn cache_clock_skew_runs_probe()
+    ensures {
+        (forced ok meta : Bool) → (now gap ttl : ℕ) →
+        decide_cache_action forced ok meta now (now + (1 + gap)) ttl ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn cache_expired_runs_probe()
+    ensures {
+        (forced ok meta : Bool) → (checked ttl extra : ℕ) →
+        decide_cache_action forced ok meta (checked + (ttl + extra)) checked ttl
+        ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn explicit_exe_env_fails_closed()
+    ensures {
+        (s : ExeSlot) →
+        decide_executable ExeNotExecutable s ≡ ExeFailClosed
+    }
+{}
+
+#[total]
+pub fn explicit_exe_setting_fails_closed()
+    ensures {
+        decide_executable ExeMissing ExeNotExecutable ≡ ExeFailClosed
+    }
+{}
+
+#[total]
+pub fn oauth_personal_allowed_when_enabled()
+    ensures {
+        (op : ProviderOp) → (sentinel : Bool) →
+        decide_provider_gate op (AuthValid OauthPersonal) FlagOn EnvAbsent sentinel
+        ≡ GateAllow OauthPersonal
+    }
+{}
+
+#[total]
+pub fn oauth_business_allowed_when_enabled()
+    ensures {
+        (op : ProviderOp) → (sentinel : Bool) →
+        decide_provider_gate op (AuthValid OauthBusiness) FlagOn EnvAbsent sentinel
+        ≡ GateAllow OauthBusiness
+    }
+{}
+
+#[total]
+pub fn oauth_personal_denied_when_disabled()
+    ensures {
+        (op : ProviderOp) → (sentinel : Bool) →
+        decide_provider_gate op (AuthValid OauthPersonal) FlagOff EnvAbsent sentinel
+        ≡ GateDeny DenyDisabled
+    }
+{}
+
+#[total]
+pub fn oauth_business_denied_when_disabled()
+    ensures {
+        (op : ProviderOp) → (sentinel : Bool) →
+        decide_provider_gate op (AuthValid OauthBusiness) FlagOff EnvAbsent sentinel
+        ≡ GateDeny DenyDisabled
+    }
+{}

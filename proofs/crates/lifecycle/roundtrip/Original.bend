@@ -1,0 +1,223 @@
+import Base
+
+# Session continuity, tool-call detachment, branch binding, workspace cleanup, and bridge leases (H3, H4, H5, H10, I1, T1, T2, T7).
+
+type SessPhase is Data:
+  PhaseIdle{}
+  PhaseStarting{}
+  PhaseActive{}
+  PhaseParked{}
+  PhaseDetaching{}
+  PhaseDetachedReady{}
+  PhaseClosed{}
+
+type ContDecision is Data:
+  ContResume{}
+  ContDeltaIdle{}
+  ContFreshSpawn{}
+  ContBusyError{}
+
+type PendingMix is Data:
+  MixNone{}
+  MixAllParked{}
+  MixAllDetached{}
+  MixPartial{}
+
+type ToolResAction is Data:
+  ResNoOp{}
+  ResReplyParked{}
+  ResDetachFirst{}
+  ResReplyDetached{}
+
+type CallState is Data:
+  CallQueued{}
+  CallActive{}
+  CallParked{}
+  CallDetaching{aborted: Bool}
+  CallDetached{}
+  CallAborted{}
+
+type CallEvent is Data:
+  EvClaim{}
+  EvPark{}
+  EvBeginDetach{}
+  EvAbort{}
+  EvFinishDetach{}
+  EvComplete{}
+  EvReset{}
+
+type BranchEntryKind is Data:
+  BrNone{}
+  BrBindingValid{}
+  BrBindingCorrupt{}
+  BrCompaction{}
+
+type BranchList is Data:
+  BranchNil{}
+  BranchCons{head: BranchEntryKind, tail: BranchList}
+
+type BindLookup is Data:
+  BindNone{}
+  BindFound{}
+
+type BridgeState is Data:
+  MkBridgeState{is_running: Bool, active_leases: Nat, has_pending_io: Bool}
+
+type BridgeStopDecision is Data:
+  KeepBridge{}
+  StopBridge{}
+
+type CleanupDecision is Data:
+  RemoveNow{}
+  PreserveLiveOwner{}
+  PreserveGenMismatch{}
+  PreserveInUse{}
+
+# Only idle or detached-ready sessions can dispatch a prompt (T1); active/parked never dispatch.
+def can_dispatch_prompt(phase: SessPhase) -> Bool:
+  match phase:
+    case PhaseIdle{}:
+      True{}
+    case PhaseDetachedReady{}:
+      True{}
+    case _:
+      False{}
+
+def decide_continuity(phase: SessPhase, has_binding: Bool, history_matches: Bool, is_new_branch: Bool) -> ContDecision:
+  match phase:
+    case PhaseIdle{}:
+      reuse = Bool.and(has_binding, Bool.and(history_matches, Bool.not(is_new_branch)))
+      Bool.pick(ContDecision, reuse, ContDeltaIdle{}, ContFreshSpawn{})
+    case PhaseDetachedReady{}:
+      ContResume{}
+    case PhaseClosed{}:
+      ContFreshSpawn{}
+    case _:
+      ContBusyError{}
+
+# Mixed parked+detached always detaches first (T2). System prompt changes do not force detach.
+def decide_tool_resolution(mix: PendingMix, tools_changed: Bool, controls_changed: Bool, system_prompt_changed: Bool) -> ToolResAction:
+  match mix:
+    case MixNone{}:
+      ResNoOp{}
+    case MixAllDetached{}:
+      ResReplyDetached{}
+    case MixPartial{}:
+      ResDetachFirst{}
+    case MixAllParked{}:
+      Bool.pick(ToolResAction, Bool.or(tools_changed, controls_changed), ResDetachFirst{}, ResReplyParked{})
+
+def step_call_ev(ev: CallEvent, st: CallState) -> CallState:
+  match ev:
+    case EvReset{}:
+      CallQueued{}
+    case EvClaim{}:
+      match st:
+        case CallQueued{}:
+          CallActive{}
+        case other:
+          other
+    case EvPark{}:
+      match st:
+        case CallActive{}:
+          CallParked{}
+        case other:
+          other
+    case EvBeginDetach{}:
+      match st:
+        case CallQueued{}:
+          CallDetaching{False{}}
+        case CallActive{}:
+          CallDetaching{False{}}
+        case CallParked{}:
+          CallDetaching{False{}}
+        case other:
+          other
+    case EvAbort{}:
+      match st:
+        case CallDetaching{aborted}:
+          CallDetaching{True{}}
+        case CallDetached{}:
+          CallDetached{}
+        case other:
+          CallAborted{}
+    case EvFinishDetach{}:
+      match st:
+        case CallDetaching{aborted}:
+          Bool.pick(CallState, aborted, CallAborted{}, CallDetached{})
+        case other:
+          other
+    case EvComplete{}:
+      match st:
+        case CallActive{}:
+          CallDetached{}
+        case CallParked{}:
+          CallDetached{}
+        case other:
+          other
+
+# Abort during detach marks aborted=True while keeping the call private until FinishDetach (H4).
+def step_call_state(st: CallState, ev: CallEvent) -> CallState:
+  step_call_ev(ev, st)
+
+def call_is_detached_visible(st: CallState) -> Bool:
+  match st:
+    case CallDetached{}:
+      True{}
+    case CallAborted{}:
+      True{}
+    case _:
+      False{}
+
+# Branch entries are newest-first. Compaction (H3) and corrupt bindings (I1) halt lookup immediately.
+def scan_newest_binding(entries: BranchList) -> BindLookup:
+  match entries:
+    case BranchNil{}:
+      BindNone{}
+    case BranchCons{head, tail}:
+      match head:
+        case BrBindingValid{}:
+          BindFound{}
+        case BrBindingCorrupt{}:
+          BindNone{}
+        case BrCompaction{}:
+          BindNone{}
+        case BrNone{}:
+          scan_newest_binding(tail)
+
+def is_evictable(phase: SessPhase, has_pending_tools: Bool) -> Bool:
+  match phase:
+    case PhaseIdle{}:
+      Bool.not(has_pending_tools)
+    case _:
+      False{}
+
+# Generation mismatch (H5) and live owner (H10) always preserve workspaces.
+def decide_workspace_remove(expected_gen: Nat, current_gen: Nat, has_live_owner: Bool, in_use: Bool) -> CleanupDecision:
+  Bool.pick(CleanupDecision, Nat.is_eq(expected_gen, current_gen),
+    Bool.pick(CleanupDecision, has_live_owner,
+      PreserveLiveOwner{},
+      Bool.pick(CleanupDecision, in_use, PreserveInUse{}, RemoveNow{})),
+    PreserveGenMismatch{})
+
+def decide_workspace_prune(expected_gen: Nat, current_gen: Nat, has_live_owner: Bool, is_expired: Bool) -> CleanupDecision:
+  Bool.pick(CleanupDecision, Nat.is_eq(expected_gen, current_gen),
+    Bool.pick(CleanupDecision, has_live_owner,
+      PreserveLiveOwner{},
+      Bool.pick(CleanupDecision, is_expired, RemoveNow{}, PreserveInUse{})),
+    PreserveGenMismatch{})
+
+def bridge_stop_check(is_running: Bool, active_leases: Nat, has_pending_io: Bool) -> BridgeStopDecision:
+  match is_running active_leases:
+    case False{} _:
+      KeepBridge{}
+    case True{} 0n:
+      Bool.pick(BridgeStopDecision, has_pending_io, KeepBridge{}, StopBridge{})
+    case True{} 1n+rest:
+      KeepBridge{}
+
+# Active leases block bridge stop (T7).
+def decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision:
+  match st:
+    case MkBridgeState{is_running, active_leases, has_pending_io}:
+      bridge_stop_check(is_running, active_leases, has_pending_io)

@@ -1,0 +1,28 @@
+{
+  "name": "senpi_antt_mathlib",
+  "mounts": {
+    "mathlib": "/Volumes/w/b2r-030/polis-mac/rattle/antt/mathlib",
+    "coded": "/Volumes/w/b2r-030/polis-mac/rattle/antt/mathlib/coded",
+    "std": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib",
+    "native": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib/native",
+    "reals": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib/reals",
+    "reals_classical": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib/reals-classical",
+    "solver": "/Volumes/w/b2r-030/polis-mac/rattle/antt/lib/solver",
+    "RattleIntegers": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattleintegers",
+    "RattleIeee": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattleieee",
+    "RattleGenerated": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattlegenerated",
+    "Rattle.core.specs": "/Volumes/w/b2r-030/polis-mac/work/rattle-deps/rattlecore",
+    "senpi_budget": "../crates/budget",
+    "senpi_permissions": "../crates/permissions",
+    "senpi_policy": "../crates/policy",
+    "senpi_protocol": "../crates/protocol"
+  },
+  "native-extensions": [
+    "nat"
+  ],
+  "axioms": [
+    "Prim.Axiom.ac",
+    "Prim.Axiom.lem",
+    "coded.Choice.eps"
+  ]
+}

@@ -1,0 +1,138 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_env.crate.needs as needs
+use Rattle.senpi_env.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-filter_env_var-returns-clause-def_eq {𝓁} : needs.kernel-filter_env_var-returns-clause-def_eq-goal {𝓁}
+unfolding specs.filter_env_var
+kernel-filter_env_var-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-resolve_linux_runtime_dir-returns-clause-def_eq {𝓁} : needs.kernel-resolve_linux_runtime_dir-returns-clause-def_eq-goal {𝓁}
+unfolding specs.resolve_linux_runtime_dir
+kernel-resolve_linux_runtime_dir-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-resolve_linux_dbus-returns-clause-def_eq {𝓁} : needs.kernel-resolve_linux_dbus-returns-clause-def_eq-goal {𝓁}
+unfolding specs.resolve_linux_dbus
+kernel-resolve_linux_dbus-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-loopback_append_count-returns-clause-def_eq {𝓁} : needs.kernel-loopback_append_count-returns-clause-def_eq-goal {𝓁}
+unfolding specs.loopback_append_count
+kernel-loopback_append_count-returns-clause-def_eq known = grind (default_tactic)
+
+law-forbidden_always_dropped : (lane : specs.EnvLane) → (val : specs.ValState) → ((specs.filter_env_var (lane) (specs.VarForbidden) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-forbidden_always_dropped b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-forbidden_always_dropped-returns {𝓁} : needs.laws-forbidden_always_dropped-returns-goal {𝓁}
+laws-forbidden_always_dropped-returns known = law-forbidden_always_dropped
+
+law-sub_drops_gemini_key : (val : specs.ValState) → ((specs.filter_env_var (specs.LaneSub) (specs.VarGeminiKey) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-sub_drops_gemini_key b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-sub_drops_gemini_key-returns {𝓁} : needs.laws-sub_drops_gemini_key-returns-goal {𝓁}
+laws-sub_drops_gemini_key-returns known = law-sub_drops_gemini_key
+
+law-sub_drops_gcp : (val : specs.ValState) → ((specs.filter_env_var (specs.LaneSub) (specs.VarGcpPlatform) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-sub_drops_gcp b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-sub_drops_gcp-returns {𝓁} : needs.laws-sub_drops_gcp-returns-goal {𝓁}
+laws-sub_drops_gcp-returns known = law-sub_drops_gcp
+
+law-gemini_drops_gcp : (val : specs.ValState) → ((specs.filter_env_var (specs.LaneGeminiKey) (specs.VarGcpPlatform) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-gemini_drops_gcp b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-gemini_drops_gcp-returns {𝓁} : needs.laws-gemini_drops_gcp-returns-goal {𝓁}
+laws-gemini_drops_gcp-returns known = law-gemini_drops_gcp
+
+law-gcp_drops_gemini : (val : specs.ValState) → ((specs.filter_env_var (specs.LaneAgentPlatform) (specs.VarGeminiKey) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-gcp_drops_gemini b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-gcp_drops_gemini-returns {𝓁} : needs.laws-gcp_drops_gemini-returns-goal {𝓁}
+laws-gcp_drops_gemini-returns known = law-gcp_drops_gemini
+
+law-empty_ca_dropped : (lane : specs.EnvLane) → ((specs.filter_env_var (lane) (specs.VarCaCert) (specs.ValEmpty)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-empty_ca_dropped b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-empty_ca_dropped-returns {𝓁} : needs.laws-empty_ca_dropped-returns-goal {𝓁}
+laws-empty_ca_dropped-returns known = law-empty_ca_dropped
+
+law-nonempty_ca_kept : (lane : specs.EnvLane) → ((specs.filter_env_var (lane) (specs.VarCaCert) (specs.ValNonEmpty)) ≡ specs.KeepVar)
+unfolding specs.filter_env_var
+law-nonempty_ca_kept b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-nonempty_ca_kept-returns {𝓁} : needs.laws-nonempty_ca_kept-returns-goal {𝓁}
+laws-nonempty_ca_kept-returns known = law-nonempty_ca_kept
+
+law-empty_gemini_auth_dropped : (lane : specs.EnvLane) → ((specs.filter_env_var (lane) (specs.VarGeminiKey) (specs.ValEmpty)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-empty_gemini_auth_dropped b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-empty_gemini_auth_dropped-returns {𝓁} : needs.laws-empty_gemini_auth_dropped-returns-goal {𝓁}
+laws-empty_gemini_auth_dropped-returns known = law-empty_gemini_auth_dropped
+
+law-empty_gcp_auth_dropped : (lane : specs.EnvLane) → ((specs.filter_env_var (lane) (specs.VarGcpPlatform) (specs.ValEmpty)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-empty_gcp_auth_dropped b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-empty_gcp_auth_dropped-returns {𝓁} : needs.laws-empty_gcp_auth_dropped-returns-goal {𝓁}
+laws-empty_gcp_auth_dropped-returns known = law-empty_gcp_auth_dropped
+
+law-absent_always_dropped : (lane : specs.EnvLane) → (cls : specs.EnvVarClass) → ((specs.filter_env_var (lane) (cls) (specs.ValAbsent)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-absent_always_dropped b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = grind (default_tactic)
+
+pub laws-absent_always_dropped-returns {𝓁} : needs.laws-absent_always_dropped-returns-goal {𝓁}
+laws-absent_always_dropped-returns known = law-absent_always_dropped
+
+law-empty_xdg_uses_run_user : ((specs.resolve_linux_runtime_dir (specs.OsLinux) (specs.ValEmpty) (true) (true)) ≡ specs.UseRunUserUid)
+unfolding specs.resolve_linux_runtime_dir
+law-empty_xdg_uses_run_user = grind (default_tactic)
+
+pub laws-empty_xdg_uses_run_user-returns {𝓁} : needs.laws-empty_xdg_uses_run_user-returns-goal {𝓁}
+laws-empty_xdg_uses_run_user-returns known = law-empty_xdg_uses_run_user
+
+law-non_linux_darwin_no_dbus_fallback : (cur : specs.ValState) → (has_uid : Bool) → (bus_exists : Bool) → ((specs.resolve_linux_dbus (specs.OsDarwin) (cur) (has_uid) (bus_exists)) ≡ specs.LeaveDbusUnset)
+unfolding specs.resolve_linux_dbus
+law-non_linux_darwin_no_dbus_fallback b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-non_linux_darwin_no_dbus_fallback-returns {𝓁} : needs.laws-non_linux_darwin_no_dbus_fallback-returns-goal {𝓁}
+laws-non_linux_darwin_no_dbus_fallback-returns known = law-non_linux_darwin_no_dbus_fallback
+
+law-non_linux_win32_no_dbus_fallback : (cur : specs.ValState) → (has_uid : Bool) → (bus_exists : Bool) → ((specs.resolve_linux_dbus (specs.OsWin32) (cur) (has_uid) (bus_exists)) ≡ specs.LeaveDbusUnset)
+unfolding specs.resolve_linux_dbus
+law-non_linux_win32_no_dbus_fallback b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-non_linux_win32_no_dbus_fallback-returns {𝓁} : needs.laws-non_linux_win32_no_dbus_fallback-returns-goal {𝓁}
+laws-non_linux_win32_no_dbus_fallback-returns known = law-non_linux_win32_no_dbus_fallback
+
+law-loopback_append_bounded : (h1 : Bool) → (h2 : Bool) → (h3 : Bool) → ((leb ((specs.loopback_append_count (h1) (h2) (h3))) (3)) ≡ true)
+unfolding specs.loopback_append_count
+law-loopback_append_bounded b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-loopback_append_bounded-returns {𝓁} : needs.laws-loopback_append_bounded-returns-goal {𝓁}
+laws-loopback_append_bounded-returns known = law-loopback_append_bounded
+
+law-oauth_drops_gemini_key : (val : specs.ValState) → ((specs.filter_env_var (specs.LaneOauth) (specs.VarGeminiKey) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-oauth_drops_gemini_key b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-oauth_drops_gemini_key-returns {𝓁} : needs.laws-oauth_drops_gemini_key-returns-goal {𝓁}
+laws-oauth_drops_gemini_key-returns known = law-oauth_drops_gemini_key
+
+law-oauth_drops_gcp : (val : specs.ValState) → ((specs.filter_env_var (specs.LaneOauth) (specs.VarGcpPlatform) (val)) ≡ specs.DropVar)
+unfolding specs.filter_env_var
+law-oauth_drops_gcp b2r_argvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-oauth_drops_gcp-returns {𝓁} : needs.laws-oauth_drops_gcp-returns-goal {𝓁}
+laws-oauth_drops_gcp-returns known = law-oauth_drops_gcp

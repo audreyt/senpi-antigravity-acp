@@ -1,0 +1,131 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use zero, suc
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data SessPhase : Type 0 where
+  PhaseIdle : SessPhase
+  PhaseStarting : SessPhase
+  PhaseActive : SessPhase
+  PhaseParked : SessPhase
+  PhaseDetaching : SessPhase
+  PhaseDetachedReady : SessPhase
+  PhaseClosed : SessPhase
+
+pub data ContDecision : Type 0 where
+  ContResume : ContDecision
+  ContDeltaIdle : ContDecision
+  ContFreshSpawn : ContDecision
+  ContBusyError : ContDecision
+
+pub data PendingMix : Type 0 where
+  MixNone : PendingMix
+  MixAllParked : PendingMix
+  MixAllDetached : PendingMix
+  MixPartial : PendingMix
+
+pub data ToolResAction : Type 0 where
+  ResNoOp : ToolResAction
+  ResReplyParked : ToolResAction
+  ResDetachFirst : ToolResAction
+  ResReplyDetached : ToolResAction
+
+pub data CallEvent : Type 0 where
+  EvClaim : CallEvent
+  EvPark : CallEvent
+  EvBeginDetach : CallEvent
+  EvAbort : CallEvent
+  EvFinishDetach : CallEvent
+  EvComplete : CallEvent
+  EvReset : CallEvent
+
+pub data CallState : Type 0 where
+  CallQueued : CallState
+  CallActive : CallState
+  CallParked : CallState
+  CallDetaching : Bool → CallState
+  CallDetached : CallState
+  CallAborted : CallState
+
+pub data BranchEntryKind : Type 0 where
+  BrNone : BranchEntryKind
+  BrBindingValid : BranchEntryKind
+  BrBindingCorrupt : BranchEntryKind
+  BrCompaction : BranchEntryKind
+
+pub data BranchList : Type 0 where
+  BranchNil : BranchList
+  BranchCons : BranchEntryKind → BranchList → BranchList
+
+pub data BindLookup : Type 0 where
+  BindNone : BindLookup
+  BindFound : BindLookup
+
+pub data CleanupDecision : Type 0 where
+  RemoveNow : CleanupDecision
+  PreserveLiveOwner : CleanupDecision
+  PreserveGenMismatch : CleanupDecision
+  PreserveInUse : CleanupDecision
+
+pub data BridgeStopDecision : Type 0 where
+  KeepBridge : BridgeStopDecision
+  StopBridge : BridgeStopDecision
+
+pub data BridgeState : Type 0 where
+  MkBridgeState : Bool → ℕ → Bool → BridgeState
+
+abbrev pub b2r_size_BranchList : BranchList → ℕ
+b2r_size_BranchList BranchNil = 1
+b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)
+
+unfoldable pub can_dispatch_prompt : SessPhase → Bool
+can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])
+
+unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision
+decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local1 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local1) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])
+
+unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction
+decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])
+
+unfoldable pub step_call_ev : CallEvent → CallState → CallState
+step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local6 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local8 ↦ (cond (b2r_local8) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])
+
+unfoldable pub step_call_state : CallState → CallEvent → CallState
+step_call_state st ev = (step_call_ev (ev) (st))
+
+unfoldable pub call_is_detached_visible : CallState → Bool
+call_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])
+
+unfoldable pub scan_newest_binding : BranchList → BindLookup
+scan_newest_binding BranchNil = BindNone
+scan_newest_binding (BranchCons BrNone b2r_local13) = (scan_newest_binding (b2r_local13))
+scan_newest_binding (BranchCons BrBindingValid b2r_local13) = BindFound
+scan_newest_binding (BranchCons BrBindingCorrupt b2r_local13) = BindNone
+scan_newest_binding (BranchCons BrCompaction b2r_local13) = BindNone
+
+unfoldable pub is_evictable : SessPhase → Bool → Bool
+is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])
+
+unfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision
+decide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))
+
+unfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision
+decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))
+
+unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision
+bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local15 ↦ KeepBridge ]) ])
+
+unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision
+decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local16 b2r_local17 b2r_local18 ↦ (bridge_stop_check (b2r_local16) (b2r_local17) (b2r_local18)) ])
+
+unfoldable pub is_delta_decision : ContDecision → Bool
+is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])
+
+unfoldable pub is_idle_phase : SessPhase → Bool
+is_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])

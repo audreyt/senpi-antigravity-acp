@@ -1,0 +1,348 @@
+use core::marker::Model;
+
+#[derive(Clone, Copy)]
+pub enum ConfigSource {
+    NoConfig,
+    JsoncConfig,
+    JsonConfig,
+}
+
+impl Model for ConfigSource {
+    ghost Value = { specs.ConfigSource };
+    ghost NoConfig = { specs.NoConfig };
+    ghost JsoncConfig = { specs.JsoncConfig };
+    ghost JsonConfig = { specs.JsonConfig };
+}
+
+#[derive(Clone, Copy)]
+pub enum TriFlag {
+    FlagUnset,
+    FlagOn,
+    FlagOff,
+}
+
+impl Model for TriFlag {
+    ghost Value = { specs.TriFlag };
+    ghost FlagUnset = { specs.FlagUnset };
+    ghost FlagOn = { specs.FlagOn };
+    ghost FlagOff = { specs.FlagOff };
+}
+
+#[derive(Clone, Copy)]
+pub enum EnvBoolParse {
+    EnvAbsent,
+    EnvTrue,
+    EnvFalse,
+    EnvGarbage,
+}
+
+impl Model for EnvBoolParse {
+    ghost Value = { specs.EnvBoolParse };
+    ghost EnvAbsent = { specs.EnvAbsent };
+    ghost EnvTrue = { specs.EnvTrue };
+    ghost EnvFalse = { specs.EnvFalse };
+    ghost EnvGarbage = { specs.EnvGarbage };
+}
+
+#[derive(Clone, Copy)]
+pub enum AuthKind {
+    GeminiKey,
+    AgentPlatform,
+    OauthPersonal,
+    OauthBusiness,
+}
+
+impl Model for AuthKind {
+    ghost Value = { specs.AuthKind };
+    ghost GeminiKey = { specs.GeminiKey };
+    ghost AgentPlatform = { specs.AgentPlatform };
+    ghost OauthPersonal = { specs.OauthPersonal };
+    ghost OauthBusiness = { specs.OauthBusiness };
+}
+
+#[derive(Clone, Copy)]
+pub enum AuthSetting {
+    AuthUnset,
+    AuthValid(AuthKind),
+    AuthInvalid,
+}
+
+impl Model for AuthSetting {
+    ghost Value = { specs.AuthSetting };
+    ghost AuthUnset = { specs.AuthUnset };
+    ghost AuthValid = { λ kind. specs.AuthValid kind };
+    ghost AuthInvalid = { specs.AuthInvalid };
+}
+
+#[derive(Clone, Copy)]
+pub enum DenyCode {
+    DenyNone,
+    DenyInvalidAuth,
+    DenyDisabled,
+    DenyNotOptedIn,
+    DenyEnvGarbage,
+}
+
+impl Model for DenyCode {
+    ghost Value = { specs.DenyCode };
+    ghost DenyNone = { specs.DenyNone };
+    ghost DenyInvalidAuth = { specs.DenyInvalidAuth };
+    ghost DenyDisabled = { specs.DenyDisabled };
+    ghost DenyNotOptedIn = { specs.DenyNotOptedIn };
+    ghost DenyEnvGarbage = { specs.DenyEnvGarbage };
+}
+
+#[derive(Clone, Copy)]
+pub enum GateVerdict {
+    GateAllow(AuthKind),
+    GateDeny(DenyCode),
+}
+
+impl Model for GateVerdict {
+    ghost Value = { specs.GateVerdict };
+    ghost GateAllow = { λ auth. specs.GateAllow auth };
+    ghost GateDeny = { λ code. specs.GateDeny code };
+}
+
+#[derive(Clone, Copy)]
+pub enum ProviderOp {
+    OpAvailability,
+    OpAuthCheck,
+    OpResolveAmbient,
+    OpLogin,
+    OpRefreshToken,
+    OpRefreshModels,
+    OpFallback,
+    OpStream,
+}
+
+impl Model for ProviderOp {
+    ghost Value = { specs.ProviderOp };
+    ghost OpAvailability = { specs.OpAvailability };
+    ghost OpAuthCheck = { specs.OpAuthCheck };
+    ghost OpResolveAmbient = { specs.OpResolveAmbient };
+    ghost OpLogin = { specs.OpLogin };
+    ghost OpRefreshToken = { specs.OpRefreshToken };
+    ghost OpRefreshModels = { specs.OpRefreshModels };
+    ghost OpFallback = { specs.OpFallback };
+    ghost OpStream = { specs.OpStream };
+}
+
+#[derive(Clone, Copy)]
+pub enum CacheAction {
+    UseCached,
+    RunProbe,
+}
+
+impl Model for CacheAction {
+    ghost Value = { specs.CacheAction };
+    ghost UseCached = { specs.UseCached };
+    ghost RunProbe = { specs.RunProbe };
+}
+
+#[derive(Clone, Copy)]
+pub enum ExeSlot {
+    ExeMissing,
+    ExePresent,
+    ExeNotExecutable,
+}
+
+impl Model for ExeSlot {
+    ghost Value = { specs.ExeSlot };
+    ghost ExeMissing = { specs.ExeMissing };
+    ghost ExePresent = { specs.ExePresent };
+    ghost ExeNotExecutable = { specs.ExeNotExecutable };
+}
+
+#[derive(Clone, Copy)]
+pub enum ExeDecision {
+    ExeUseEnv,
+    ExeUseSetting,
+    ExeSearchPath,
+    ExeFailClosed,
+}
+
+impl Model for ExeDecision {
+    ghost Value = { specs.ExeDecision };
+    ghost ExeUseEnv = { specs.ExeUseEnv };
+    ghost ExeUseSetting = { specs.ExeUseSetting };
+    ghost ExeSearchPath = { specs.ExeSearchPath };
+    ghost ExeFailClosed = { specs.ExeFailClosed };
+}
+
+#[derive(Clone, Copy)]
+pub enum ResumeSetting {
+    ResumeAuto,
+    ResumeOff,
+}
+
+impl Model for ResumeSetting {
+    ghost Value = { specs.ResumeSetting };
+    ghost ResumeAuto = { specs.ResumeAuto };
+    ghost ResumeOff = { specs.ResumeOff };
+}
+
+#[total]
+pub fn resolve_global_source(has_jsonc: bool, has_json: bool) -> ConfigSource
+    ensures def_eq { result ≡ specs.resolve_global_source (has_jsonc) (has_json) }
+{
+    match has_jsonc {
+        true => ConfigSource::JsoncConfig,
+        false => match has_json {
+                true => ConfigSource::JsonConfig,
+                false => ConfigSource::NoConfig,
+            },
+    }
+}
+
+#[total]
+pub fn merge_env_enabled(global_flag: TriFlag, env_flag: EnvBoolParse) -> TriFlag
+    ensures def_eq { result ≡ specs.merge_env_enabled (global_flag) (env_flag) }
+{
+    match env_flag {
+        EnvBoolParse::EnvTrue => TriFlag::FlagOn,
+        EnvBoolParse::EnvFalse => TriFlag::FlagOff,
+        EnvBoolParse::EnvGarbage => TriFlag::FlagOff,
+        EnvBoolParse::EnvAbsent => global_flag,
+    }
+}
+
+#[total]
+pub fn merge_auth_setting(global_auth: AuthSetting, env_auth: AuthSetting) -> AuthSetting
+    ensures def_eq { result ≡ specs.merge_auth_setting (global_auth) (env_auth) }
+{
+    match env_auth {
+        AuthSetting::AuthUnset => global_auth,
+        AuthSetting::AuthValid(b2r_local0) => AuthSetting::AuthValid(b2r_local0),
+        AuthSetting::AuthInvalid => AuthSetting::AuthInvalid,
+    }
+}
+
+#[total]
+pub fn effective_auth_kind(setting: AuthSetting) -> AuthKind
+    ensures def_eq { result ≡ specs.effective_auth_kind (setting) }
+{
+    match setting {
+        AuthSetting::AuthValid(b2r_local1) => b2r_local1,
+        AuthSetting::AuthUnset => AuthKind::GeminiKey,
+        AuthSetting::AuthInvalid => AuthKind::GeminiKey,
+    }
+}
+
+#[total]
+pub fn gate_with_kind(kind: AuthKind, env_flag: EnvBoolParse, global_flag: TriFlag, has_sentinel: bool) -> GateVerdict
+    ensures def_eq { result ≡ specs.gate_with_kind (kind) (env_flag) (global_flag) (has_sentinel) }
+{
+    match env_flag {
+        EnvBoolParse::EnvGarbage => GateVerdict::GateDeny(DenyCode::DenyEnvGarbage),
+        EnvBoolParse::EnvFalse => GateVerdict::GateDeny(DenyCode::DenyDisabled),
+        EnvBoolParse::EnvTrue => GateVerdict::GateAllow(kind),
+        EnvBoolParse::EnvAbsent => match global_flag {
+                TriFlag::FlagOff => GateVerdict::GateDeny(DenyCode::DenyDisabled),
+                TriFlag::FlagOn => GateVerdict::GateAllow(kind),
+                TriFlag::FlagUnset => match has_sentinel {
+                        true => GateVerdict::GateAllow(kind),
+                        false => GateVerdict::GateDeny(DenyCode::DenyNotOptedIn),
+                    },
+            },
+    }
+}
+
+#[total]
+pub fn decide_provider_gate(op: ProviderOp, auth: AuthSetting, global_flag: TriFlag, env_flag: EnvBoolParse, has_sentinel: bool) -> GateVerdict
+    ensures def_eq { result ≡ specs.decide_provider_gate (op) (auth) (global_flag) (env_flag) (has_sentinel) }
+{
+    match auth {
+        AuthSetting::AuthInvalid => GateVerdict::GateDeny(DenyCode::DenyInvalidAuth),
+        AuthSetting::AuthUnset => gate_with_kind(AuthKind::GeminiKey, env_flag, global_flag, has_sentinel),
+        AuthSetting::AuthValid(b2r_local2) => gate_with_kind(b2r_local2, env_flag, global_flag, has_sentinel),
+    }
+}
+
+#[total]
+pub fn decide_subscription_enabled(provider_flag: TriFlag, provider_env: EnvBoolParse, provider_auth: AuthSetting, has_sentinel: bool, sub_flag: TriFlag, sub_env: EnvBoolParse) -> bool
+    ensures def_eq { result ≡ specs.decide_subscription_enabled (provider_flag) (provider_env) (provider_auth) (has_sentinel) (sub_flag) (sub_env) }
+{
+    match sub_flag {
+        TriFlag::FlagOn => match sub_env {
+                EnvBoolParse::EnvTrue => true,
+                EnvBoolParse::EnvFalse => false,
+                EnvBoolParse::EnvGarbage => false,
+                EnvBoolParse::EnvAbsent => true,
+            },
+        TriFlag::FlagOff => match sub_env {
+                EnvBoolParse::EnvTrue => true,
+                EnvBoolParse::EnvFalse => false,
+                EnvBoolParse::EnvGarbage => false,
+                EnvBoolParse::EnvAbsent => false,
+            },
+        TriFlag::FlagUnset => match sub_env {
+                EnvBoolParse::EnvTrue => true,
+                EnvBoolParse::EnvFalse => false,
+                EnvBoolParse::EnvGarbage => false,
+                EnvBoolParse::EnvAbsent => false,
+            },
+    }
+}
+
+#[total]
+pub fn decide_cache_action(forced: bool, cached_ok: bool, meta_matches: bool, now: u64, checked_at: u64, ttl: u64) -> CacheAction
+    ensures def_eq { result ≡ specs.decide_cache_action (forced) (cached_ok) (meta_matches) (now) (checked_at) (ttl) }
+{
+    match forced {
+        false => match cached_ok {
+                true => match meta_matches {
+                        true => if now < checked_at {
+                                CacheAction::RunProbe
+                            } else {
+                                if now.saturating_sub(checked_at) < ttl {
+                                    CacheAction::UseCached
+                                } else {
+                                    CacheAction::RunProbe
+                                }
+                            },
+                        b2r_local3 => CacheAction::RunProbe,
+                    },
+                b2r_local4 => CacheAction::RunProbe,
+            },
+        b2r_local5 => CacheAction::RunProbe,
+    }
+}
+
+#[total]
+pub fn decide_executable(env_slot: ExeSlot, setting_slot: ExeSlot) -> ExeDecision
+    ensures def_eq { result ≡ specs.decide_executable (env_slot) (setting_slot) }
+{
+    match env_slot {
+        ExeSlot::ExePresent => ExeDecision::ExeUseEnv,
+        ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,
+        ExeSlot::ExeMissing => match setting_slot {
+                ExeSlot::ExePresent => ExeDecision::ExeUseSetting,
+                ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,
+                ExeSlot::ExeMissing => ExeDecision::ExeSearchPath,
+            },
+    }
+}
+
+#[total]
+pub fn should_resume_conversation(mode: ResumeSetting, has_conversation: bool) -> bool
+    ensures def_eq { result ≡ specs.should_resume_conversation (mode) (has_conversation) }
+{
+    match mode {
+        ResumeSetting::ResumeAuto => match has_conversation {
+                true => true,
+                b2r_local6 => false,
+            },
+        b2r_local7 => false,
+    }
+}
+
+#[total]
+pub fn is_gate_allow(v: GateVerdict) -> bool
+    ensures def_eq { result ≡ specs.is_gate_allow (v) }
+{
+    match v {
+        GateVerdict::GateAllow(b2r_local75) => true,
+        GateVerdict::GateDeny(b2r_local76) => false,
+    }
+}

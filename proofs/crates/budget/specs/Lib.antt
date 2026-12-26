@@ -1,0 +1,146 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use ◌-◌
+from RattleGenerated.Prelude use ◌/◌, ◌%◌
+from Prim.Native.Nat use zero, suc
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data NatList : Type 0 where
+  NatNil : NatList
+  NatCons : ℕ → NatList → NatList
+
+pub data PassId : Type 0 where
+  Pass1 : PassId
+  Pass2 : PassId
+  Pass3 : PassId
+
+pub data SchemaKwClass : Type 0 where
+  KwStructural : SchemaKwClass
+  KwSchemaMap : SchemaKwClass
+  KwLiteral : SchemaKwClass
+  KwConstraint : SchemaKwClass
+  KwAnnotation : SchemaKwClass
+  KwOther : SchemaKwClass
+
+pub data SuffixPlan : Type 0 where
+  MkSuffixPlan : ℕ → ℕ → ℕ → SuffixPlan
+
+pub data ImgKeepPlan : Type 0 where
+  MkImgKeepPlan : ℕ → ℕ → ℕ → ImgKeepPlan
+
+pub data ClipPlan : Type 0 where
+  ClipUnchanged : ClipPlan
+  ClipSlices : ℕ → ℕ → ℕ → ClipPlan
+
+pub data ToolExposure : Type 0 where
+  ExpDirect : ToolExposure
+  ExpSearch : ToolExposure
+  ExpHidden : ToolExposure
+
+pub data PairNatNat : Type 0 where
+  TupleNatNat : ℕ → ℕ → PairNatNat
+
+abbrev pub b2r_size_NatList : NatList → ℕ
+b2r_size_NatList NatNil = 1
+b2r_size_NatList (NatCons _ child1) = 1 + (b2r_size_NatList child1)
+
+abbrev pub nat_list_len : NatList → ℕ
+nat_list_len NatNil = 0
+nat_list_len (NatCons b2r_local0 b2r_local1) = (((nat_list_len (b2r_local1))) + (1))
+
+abbrev pub nat_list_len_fits : NatList → Bool
+nat_list_len_fits NatNil = true
+nat_list_len_fits (NatCons b2r_local0 b2r_local1) = (((nat_list_len_fits (b2r_local1))) && ((ltb ((((nat_list_len (b2r_local1))) + (1))) (18446744073709551616))))
+
+unfoldable pub pass_rank : PassId → ℕ
+pass_rank p = (elim (p) [ Pass1 ↦ 1 | Pass2 ↦ 2 | Pass3 ↦ 3 ])
+
+unfoldable pub select_compaction_pass : ℕ → ℕ → ℕ → PassId
+select_compaction_pass pass1_size pass2_size max_size = (cond ((leb (pass1_size) (max_size))) (Pass1) ((cond ((leb (pass2_size) (max_size))) (Pass2) (Pass3))))
+
+unfoldable pub can_collapse_const_union : ℕ → Bool → Bool → Bool → Bool → Bool
+can_collapse_const_union branch_count all_const has_duplicates has_existing_enum has_dual_union = (let b2r_local2 = (leb (2) (branch_count)) in (let b2r_local3 = ((all_const) && ((((not (has_duplicates))) && ((((not (has_existing_enum))) && ((not (has_dual_union)))))))) in ((b2r_local2) && (b2r_local3))))
+
+unfoldable pub can_narrow_root_branch : Bool → Bool → Bool → Bool
+can_narrow_root_branch additional_props_is_true has_recursive_uneval_props has_id_keyword = ((additional_props_is_true) && ((((not (has_recursive_uneval_props))) && ((not (has_id_keyword))))))
+
+unfoldable pub should_preserve_verbatim : SchemaKwClass → Bool
+should_preserve_verbatim kw = (elim (kw) [ KwLiteral ↦ true | KwStructural ↦ false | KwSchemaMap ↦ false | KwConstraint ↦ false | KwAnnotation ↦ false | KwOther ↦ false ])
+
+unfoldable pub compute_history_budget : ℕ → ℕ → ℕ → ℕ
+compute_history_budget total_cap reserved_overhead floor_cap = (let b2r_local5 : ℕ = ((total_cap) - (reserved_overhead)) in (let b2r_local6 = (cond ((ltb (b2r_local5) (floor_cap))) (floor_cap) (b2r_local5)) in (min (total_cap) (b2r_local6))))
+
+unfoldable pub suffix_fit_cons : SuffixPlan → ℕ → SuffixPlan
+suffix_fit_cons rest head = (elim (rest) [ MkSuffixPlan b2r_local7 b2r_local8 b2r_local9 ↦ (MkSuffixPlan (((b2r_local7) + (1))) (((head) + (b2r_local8))) (b2r_local9)) ])
+
+abbrev pub suffix_fit_cons_fits : SuffixPlan → ℕ → Bool
+suffix_fit_cons_fits rest head = (elim (rest) [ MkSuffixPlan b2r_local7 b2r_local8 b2r_local9 ↦ (((ltb (((b2r_local7) + (1))) (18446744073709551616))) && ((ltb (((head) + (b2r_local8))) (18446744073709551616)))) ])
+
+abbrev pub plan_suffix_fit : NatList → ℕ → SuffixPlan
+plan_suffix_fit NatNil budget = (MkSuffixPlan (0) (0) (0))
+plan_suffix_fit (NatCons b2r_local10 b2r_local11) budget = (cond ((leb (b2r_local10) (budget))) ((suffix_fit_cons ((plan_suffix_fit (b2r_local11) (((budget) - (b2r_local10))))) (b2r_local10))) ((MkSuffixPlan (0) (0) ((((nat_list_len (b2r_local11))) + (1))))))
+
+abbrev pub plan_suffix_fit_fits : NatList → ℕ → Bool
+plan_suffix_fit_fits NatNil budget = true
+plan_suffix_fit_fits (NatCons b2r_local10 b2r_local11) budget = (cond ((leb (b2r_local10) (budget))) ((((plan_suffix_fit_fits (b2r_local11) (((budget) - (b2r_local10))))) && ((suffix_fit_cons_fits ((plan_suffix_fit (b2r_local11) (((budget) - (b2r_local10))))) (b2r_local10))))) ((((nat_list_len_fits (b2r_local11))) && ((ltb ((((nat_list_len (b2r_local11))) + (1))) (18446744073709551616))))))
+
+unfoldable pub image_keep_cons : ImgKeepPlan → ℕ → ImgKeepPlan
+image_keep_cons rest head = (elim (rest) [ MkImgKeepPlan b2r_local12 b2r_local13 b2r_local14 ↦ (MkImgKeepPlan (((b2r_local12) + (1))) (((head) + (b2r_local13))) (b2r_local14)) ])
+
+abbrev pub image_keep_cons_fits : ImgKeepPlan → ℕ → Bool
+image_keep_cons_fits rest head = (elim (rest) [ MkImgKeepPlan b2r_local12 b2r_local13 b2r_local14 ↦ (((ltb (((b2r_local12) + (1))) (18446744073709551616))) && ((ltb (((head) + (b2r_local13))) (18446744073709551616)))) ])
+
+abbrev pub plan_image_keep : NatList → ℕ → ℕ → ImgKeepPlan
+plan_image_keep NatNil max_count max_bytes = (MkImgKeepPlan (0) (0) (0))
+plan_image_keep (NatCons b2r_local15 b2r_local16) zero max_bytes = (MkImgKeepPlan (0) (0) ((((nat_list_len (b2r_local16))) + (1))))
+plan_image_keep (NatCons b2r_local15 b2r_local16) (suc b2r_local17) max_bytes = (cond ((leb (b2r_local15) (max_bytes))) ((image_keep_cons ((plan_image_keep (b2r_local16) (b2r_local17) (((max_bytes) - (b2r_local15))))) (b2r_local15))) ((MkImgKeepPlan (0) (0) ((((nat_list_len (b2r_local16))) + (1))))))
+
+abbrev pub plan_image_keep_fits : NatList → ℕ → ℕ → Bool
+plan_image_keep_fits NatNil max_count max_bytes = true
+plan_image_keep_fits (NatCons b2r_local15 b2r_local16) zero max_bytes = (((nat_list_len_fits (b2r_local16))) && ((ltb ((((nat_list_len (b2r_local16))) + (1))) (18446744073709551616))))
+plan_image_keep_fits (NatCons b2r_local15 b2r_local16) (suc b2r_local17) max_bytes = (cond ((leb (b2r_local15) (max_bytes))) ((((plan_image_keep_fits (b2r_local16) (b2r_local17) (((max_bytes) - (b2r_local15))))) && ((image_keep_cons_fits ((plan_image_keep (b2r_local16) (b2r_local17) (((max_bytes) - (b2r_local15))))) (b2r_local15))))) ((((nat_list_len_fits (b2r_local16))) && ((ltb ((((nat_list_len (b2r_local16))) + (1))) (18446744073709551616))))))
+
+unfoldable pub plan_tool_ref_count : ℕ → ℕ → ℕ → ℕ
+plan_tool_ref_count item_count max_total footer_reserve = (min (item_count) (((max_total) - (footer_reserve))))
+
+unfoldable pub Nat_div_go : PairNatNat → ℕ
+Nat_div_go p = (elim (p) [ TupleNatNat b2r_local130 b2r_local131 ↦ b2r_local130 ])
+
+unfoldable pub Nat_div : ℕ → ℕ → ℕ
+Nat_div a b = (Nat_div_go ((cond ((eqb (b) (0))) ((TupleNatNat (0) (a))) ((TupleNatNat (((a) / (b))) (((a) % (b))))))))
+
+unfoldable pub plan_clip : ℕ → ℕ → ℕ → ClipPlan
+plan_clip text_len max_len marker_len = (let b2r_local18 : ℕ = ((max_len) - (marker_len)) in (let b2r_local19 = (Nat_div (b2r_local18) (2)) in (let b2r_local20 : ℕ = ((b2r_local18) - (b2r_local19)) in (cond ((leb (text_len) (max_len))) (ClipUnchanged) ((cond ((leb (max_len) (marker_len))) ((ClipSlices (0) (0) (max_len))) ((ClipSlices (b2r_local20) (b2r_local19) (marker_len)))))))))
+
+unfoldable pub clip_plan_len : ClipPlan → ℕ → ℕ
+clip_plan_len plan text_len = (elim (plan) [ ClipUnchanged ↦ text_len | ClipSlices b2r_local21 b2r_local22 b2r_local23 ↦ ((((b2r_local21) + (b2r_local22))) + (b2r_local23)) ])
+
+abbrev pub clip_plan_len_fits : ClipPlan → ℕ → Bool
+clip_plan_len_fits plan text_len = (elim (plan) [ ClipUnchanged ↦ true | ClipSlices b2r_local21 b2r_local22 b2r_local23 ↦ (((ltb (((b2r_local21) + (b2r_local22))) (18446744073709551616))) && ((ltb (((((b2r_local21) + (b2r_local22))) + (b2r_local23))) (18446744073709551616)))) ])
+
+unfoldable pub is_bridge_discoverable : ToolExposure → Bool
+is_bridge_discoverable exp = (elim (exp) [ ExpDirect ↦ true | ExpSearch ↦ true | ExpHidden ↦ false ])
+
+unfoldable pub cap_siblings : ℕ → ℕ → ℕ
+cap_siblings count cap = (min (count) (cap))
+
+unfoldable pub suffix_kept_cost : SuffixPlan → ℕ
+suffix_kept_cost p = (elim (p) [ MkSuffixPlan b2r_local118 b2r_local119 b2r_local120 ↦ b2r_local119 ])
+
+unfoldable pub suffix_total_count : SuffixPlan → ℕ
+suffix_total_count p = (elim (p) [ MkSuffixPlan b2r_local121 b2r_local122 b2r_local123 ↦ ((b2r_local121) + (b2r_local123)) ])
+
+abbrev pub suffix_total_count_fits : SuffixPlan → Bool
+suffix_total_count_fits p = (elim (p) [ MkSuffixPlan b2r_local121 b2r_local122 b2r_local123 ↦ (ltb (((b2r_local121) + (b2r_local123))) (18446744073709551616)) ])
+
+unfoldable pub img_kept_count : ImgKeepPlan → ℕ
+img_kept_count p = (elim (p) [ MkImgKeepPlan b2r_local124 b2r_local125 b2r_local126 ↦ b2r_local124 ])
+
+unfoldable pub img_kept_bytes : ImgKeepPlan → ℕ
+img_kept_bytes p = (elim (p) [ MkImgKeepPlan b2r_local127 b2r_local128 b2r_local129 ↦ b2r_local128 ])

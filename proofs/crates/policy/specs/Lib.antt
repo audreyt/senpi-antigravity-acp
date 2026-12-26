@@ -1,0 +1,110 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use ◌-◌
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data ConfigSource : Type 0 where
+  NoConfig : ConfigSource
+  JsoncConfig : ConfigSource
+  JsonConfig : ConfigSource
+
+pub data TriFlag : Type 0 where
+  FlagUnset : TriFlag
+  FlagOn : TriFlag
+  FlagOff : TriFlag
+
+pub data EnvBoolParse : Type 0 where
+  EnvAbsent : EnvBoolParse
+  EnvTrue : EnvBoolParse
+  EnvFalse : EnvBoolParse
+  EnvGarbage : EnvBoolParse
+
+pub data AuthKind : Type 0 where
+  GeminiKey : AuthKind
+  AgentPlatform : AuthKind
+  OauthPersonal : AuthKind
+  OauthBusiness : AuthKind
+
+pub data AuthSetting : Type 0 where
+  AuthUnset : AuthSetting
+  AuthValid : AuthKind → AuthSetting
+  AuthInvalid : AuthSetting
+
+pub data DenyCode : Type 0 where
+  DenyNone : DenyCode
+  DenyInvalidAuth : DenyCode
+  DenyDisabled : DenyCode
+  DenyNotOptedIn : DenyCode
+  DenyEnvGarbage : DenyCode
+
+pub data GateVerdict : Type 0 where
+  GateAllow : AuthKind → GateVerdict
+  GateDeny : DenyCode → GateVerdict
+
+pub data ProviderOp : Type 0 where
+  OpAvailability : ProviderOp
+  OpAuthCheck : ProviderOp
+  OpResolveAmbient : ProviderOp
+  OpLogin : ProviderOp
+  OpRefreshToken : ProviderOp
+  OpRefreshModels : ProviderOp
+  OpFallback : ProviderOp
+  OpStream : ProviderOp
+
+pub data CacheAction : Type 0 where
+  UseCached : CacheAction
+  RunProbe : CacheAction
+
+pub data ExeSlot : Type 0 where
+  ExeMissing : ExeSlot
+  ExePresent : ExeSlot
+  ExeNotExecutable : ExeSlot
+
+pub data ExeDecision : Type 0 where
+  ExeUseEnv : ExeDecision
+  ExeUseSetting : ExeDecision
+  ExeSearchPath : ExeDecision
+  ExeFailClosed : ExeDecision
+
+pub data ResumeSetting : Type 0 where
+  ResumeAuto : ResumeSetting
+  ResumeOff : ResumeSetting
+
+unfoldable pub resolve_global_source : Bool → Bool → ConfigSource
+resolve_global_source has_jsonc has_json = (elim (has_jsonc) [ true ↦ JsoncConfig | false ↦ (elim (has_json) [ true ↦ JsonConfig | false ↦ NoConfig ]) ])
+
+unfoldable pub merge_env_enabled : TriFlag → EnvBoolParse → TriFlag
+merge_env_enabled global_flag env_flag = (elim (env_flag) [ EnvTrue ↦ FlagOn | EnvFalse ↦ FlagOff | EnvGarbage ↦ FlagOff | EnvAbsent ↦ global_flag ])
+
+unfoldable pub merge_auth_setting : AuthSetting → AuthSetting → AuthSetting
+merge_auth_setting global_auth env_auth = (elim (env_auth) [ AuthUnset ↦ global_auth | AuthValid b2r_local0 ↦ (AuthValid (b2r_local0)) | AuthInvalid ↦ AuthInvalid ])
+
+unfoldable pub effective_auth_kind : AuthSetting → AuthKind
+effective_auth_kind setting = (elim (setting) [ AuthValid b2r_local1 ↦ b2r_local1 | AuthUnset ↦ GeminiKey | AuthInvalid ↦ GeminiKey ])
+
+unfoldable pub gate_with_kind : AuthKind → EnvBoolParse → TriFlag → Bool → GateVerdict
+gate_with_kind kind env_flag global_flag has_sentinel = (elim (env_flag) [ EnvGarbage ↦ (GateDeny (DenyEnvGarbage)) | EnvFalse ↦ (GateDeny (DenyDisabled)) | EnvTrue ↦ (GateAllow (kind)) | EnvAbsent ↦ (elim (global_flag) [ FlagOff ↦ (GateDeny (DenyDisabled)) | FlagOn ↦ (GateAllow (kind)) | FlagUnset ↦ (elim (has_sentinel) [ true ↦ (GateAllow (kind)) | false ↦ (GateDeny (DenyNotOptedIn)) ]) ]) ])
+
+unfoldable pub decide_provider_gate : ProviderOp → AuthSetting → TriFlag → EnvBoolParse → Bool → GateVerdict
+decide_provider_gate op auth global_flag env_flag has_sentinel = (elim (auth) [ AuthInvalid ↦ (GateDeny (DenyInvalidAuth)) | AuthUnset ↦ (gate_with_kind (GeminiKey) (env_flag) (global_flag) (has_sentinel)) | AuthValid b2r_local2 ↦ (gate_with_kind (b2r_local2) (env_flag) (global_flag) (has_sentinel)) ])
+
+unfoldable pub decide_subscription_enabled : TriFlag → EnvBoolParse → AuthSetting → Bool → TriFlag → EnvBoolParse → Bool
+decide_subscription_enabled provider_flag provider_env provider_auth has_sentinel sub_flag sub_env = (elim (sub_flag) [ FlagOn ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ true ]) | FlagOff ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) | FlagUnset ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) ])
+
+unfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction
+decide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])
+
+unfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision
+decide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])
+
+unfoldable pub should_resume_conversation : ResumeSetting → Bool → Bool
+should_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])
+
+unfoldable pub is_gate_allow : GateVerdict → Bool
+is_gate_allow v = (elim (v) [ GateAllow b2r_local75 ↦ true | GateDeny b2r_local76 ↦ false ])

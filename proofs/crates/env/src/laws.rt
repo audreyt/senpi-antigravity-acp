@@ -1,0 +1,141 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+// `leb a b` is true when a ≤ b.
+
+ghost {
+    from Rattle.senpi_env.specs use
+        DropVar, EnvLane, EnvVarClass, KeepVar, LaneAgentPlatform, LaneGeminiKey,
+        LaneOauth, LaneSub, LeaveDbusUnset, OsDarwin, OsLinux, OsWin32,
+        UseRunUserUid, ValAbsent, ValEmpty, ValNonEmpty, ValState, VarCaCert,
+        VarForbidden, VarGcpPlatform, VarGeminiKey, filter_env_var,
+        loopback_append_count, resolve_linux_dbus, resolve_linux_runtime_dir
+};
+
+#[total]
+pub fn forbidden_always_dropped()
+    ensures {
+        (lane : EnvLane) → (val : ValState) →
+        filter_env_var lane VarForbidden val ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn sub_drops_gemini_key()
+    ensures {
+        (val : ValState) →
+        filter_env_var LaneSub VarGeminiKey val ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn sub_drops_gcp()
+    ensures {
+        (val : ValState) →
+        filter_env_var LaneSub VarGcpPlatform val ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn gemini_drops_gcp()
+    ensures {
+        (val : ValState) →
+        filter_env_var LaneGeminiKey VarGcpPlatform val ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn gcp_drops_gemini()
+    ensures {
+        (val : ValState) →
+        filter_env_var LaneAgentPlatform VarGeminiKey val ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn empty_ca_dropped()
+    ensures {
+        (lane : EnvLane) →
+        filter_env_var lane VarCaCert ValEmpty ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn nonempty_ca_kept()
+    ensures {
+        (lane : EnvLane) →
+        filter_env_var lane VarCaCert ValNonEmpty ≡ KeepVar
+    }
+{}
+
+#[total]
+pub fn empty_gemini_auth_dropped()
+    ensures {
+        (lane : EnvLane) →
+        filter_env_var lane VarGeminiKey ValEmpty ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn empty_gcp_auth_dropped()
+    ensures {
+        (lane : EnvLane) →
+        filter_env_var lane VarGcpPlatform ValEmpty ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn absent_always_dropped()
+    ensures {
+        (lane : EnvLane) → (cls : EnvVarClass) →
+        filter_env_var lane cls ValAbsent ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn empty_xdg_uses_run_user()
+    ensures {
+        resolve_linux_runtime_dir OsLinux ValEmpty true true ≡ UseRunUserUid
+    }
+{}
+
+#[total]
+pub fn non_linux_darwin_no_dbus_fallback()
+    ensures {
+        (cur : ValState) → (has_uid bus_exists : Bool) →
+        resolve_linux_dbus OsDarwin cur has_uid bus_exists ≡ LeaveDbusUnset
+    }
+{}
+
+#[total]
+pub fn non_linux_win32_no_dbus_fallback()
+    ensures {
+        (cur : ValState) → (has_uid bus_exists : Bool) →
+        resolve_linux_dbus OsWin32 cur has_uid bus_exists ≡ LeaveDbusUnset
+    }
+{}
+
+#[total]
+pub fn loopback_append_bounded()
+    ensures {
+        (h1 h2 h3 : Bool) →
+        leb (loopback_append_count h1 h2 h3) 3 ≡ true
+    }
+{}
+
+#[total]
+pub fn oauth_drops_gemini_key()
+    ensures {
+        (val : ValState) →
+        filter_env_var LaneOauth VarGeminiKey val ≡ DropVar
+    }
+{}
+
+#[total]
+pub fn oauth_drops_gcp()
+    ensures {
+        (val : ValState) →
+        filter_env_var LaneOauth VarGcpPlatform val ≡ DropVar
+    }
+{}

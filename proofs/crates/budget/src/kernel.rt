@@ -1,0 +1,374 @@
+use core::marker::Model;
+
+#[derive(Clone, Drop)]
+#[total]
+pub enum NatList {
+    NatNil,
+    NatCons(u64, Box<NatList>),
+}
+
+impl Model for NatList {
+    ghost Value = { specs.NatList };
+    ghost NatNil = { specs.NatNil };
+    ghost NatCons = { λ head tail. specs.NatCons head tail };
+}
+
+#[derive(Clone, Copy)]
+pub enum PassId {
+    Pass1,
+    Pass2,
+    Pass3,
+}
+
+impl Model for PassId {
+    ghost Value = { specs.PassId };
+    ghost Pass1 = { specs.Pass1 };
+    ghost Pass2 = { specs.Pass2 };
+    ghost Pass3 = { specs.Pass3 };
+}
+
+#[derive(Clone, Copy)]
+pub enum SchemaKwClass {
+    KwStructural,
+    KwSchemaMap,
+    KwLiteral,
+    KwConstraint,
+    KwAnnotation,
+    KwOther,
+}
+
+impl Model for SchemaKwClass {
+    ghost Value = { specs.SchemaKwClass };
+    ghost KwStructural = { specs.KwStructural };
+    ghost KwSchemaMap = { specs.KwSchemaMap };
+    ghost KwLiteral = { specs.KwLiteral };
+    ghost KwConstraint = { specs.KwConstraint };
+    ghost KwAnnotation = { specs.KwAnnotation };
+    ghost KwOther = { specs.KwOther };
+}
+
+#[derive(Clone, Copy)]
+pub struct SuffixPlan {
+    pub kept_count: u64,
+    pub kept_cost: u64,
+    pub dropped_count: u64,
+}
+
+impl Model for SuffixPlan {
+    ghost Value = { specs.SuffixPlan };
+    ghost SuffixPlan = { λ kept_count kept_cost dropped_count. specs.MkSuffixPlan kept_count kept_cost dropped_count };
+}
+
+#[derive(Clone, Copy)]
+pub struct ImgKeepPlan {
+    pub kept_count: u64,
+    pub kept_bytes: u64,
+    pub dropped_count: u64,
+}
+
+impl Model for ImgKeepPlan {
+    ghost Value = { specs.ImgKeepPlan };
+    ghost ImgKeepPlan = { λ kept_count kept_bytes dropped_count. specs.MkImgKeepPlan kept_count kept_bytes dropped_count };
+}
+
+#[derive(Clone, Copy)]
+pub enum ClipPlan {
+    ClipUnchanged,
+    ClipSlices(u64, u64, u64),
+}
+
+impl Model for ClipPlan {
+    ghost Value = { specs.ClipPlan };
+    ghost ClipUnchanged = { specs.ClipUnchanged };
+    ghost ClipSlices = { λ head_len tail_len marker_len. specs.ClipSlices head_len tail_len marker_len };
+}
+
+#[derive(Clone, Copy)]
+pub enum ToolExposure {
+    ExpDirect,
+    ExpSearch,
+    ExpHidden,
+}
+
+impl Model for ToolExposure {
+    ghost Value = { specs.ToolExposure };
+    ghost ExpDirect = { specs.ExpDirect };
+    ghost ExpSearch = { specs.ExpSearch };
+    ghost ExpHidden = { specs.ExpHidden };
+}
+
+#[derive(Clone, Copy)]
+pub struct PairNatNat {
+    pub fst: u64,
+    pub snd: u64,
+}
+
+impl Model for PairNatNat {
+    ghost Value = { specs.PairNatNat };
+    ghost PairNatNat = { λ fst snd. specs.TupleNatNat fst snd };
+}
+
+#[total]
+pub fn nat_list_len(xs: NatList) -> u64
+    requires fits { specs.nat_list_len_fits (xs) ≡ true }
+    ensures def_eq { result ≡ specs.nat_list_len (xs) }
+{
+    match xs {
+        NatList::NatNil => 0u64,
+        NatList::NatCons(b2r_local0, b2r_local1) => {
+            let b2r_local1 = *b2r_local1;
+            nat_list_len(b2r_local1) + 1u64
+        },
+    }
+}
+
+#[total]
+pub fn pass_rank(p: PassId) -> u64
+    ensures def_eq { result ≡ specs.pass_rank (p) }
+{
+    match p {
+        PassId::Pass1 => 1u64,
+        PassId::Pass2 => 2u64,
+        PassId::Pass3 => 3u64,
+    }
+}
+
+#[total]
+pub fn select_compaction_pass(pass1_size: u64, pass2_size: u64, max_size: u64) -> PassId
+    ensures def_eq { result ≡ specs.select_compaction_pass (pass1_size) (pass2_size) (max_size) }
+{
+    if pass1_size <= max_size {
+        PassId::Pass1
+    } else {
+        if pass2_size <= max_size {
+            PassId::Pass2
+        } else {
+            PassId::Pass3
+        }
+    }
+}
+
+#[total]
+pub fn can_collapse_const_union(branch_count: u64, all_const: bool, has_duplicates: bool, has_existing_enum: bool, has_dual_union: bool) -> bool
+    ensures def_eq { result ≡ specs.can_collapse_const_union (branch_count) (all_const) (has_duplicates) (has_existing_enum) (has_dual_union) }
+{
+    {
+        let b2r_local2 = 2u64 <= branch_count;
+        {
+            let b2r_local3 = all_const && ((!has_duplicates) && ((!has_existing_enum) && (!has_dual_union)));
+            b2r_local2 && b2r_local3
+        }
+    }
+}
+
+#[total]
+pub fn can_narrow_root_branch(additional_props_is_true: bool, has_recursive_uneval_props: bool, has_id_keyword: bool) -> bool
+    ensures def_eq { result ≡ specs.can_narrow_root_branch (additional_props_is_true) (has_recursive_uneval_props) (has_id_keyword) }
+{
+    additional_props_is_true && ((!has_recursive_uneval_props) && (!has_id_keyword))
+}
+
+#[total]
+pub fn should_preserve_verbatim(kw: SchemaKwClass) -> bool
+    ensures def_eq { result ≡ specs.should_preserve_verbatim (kw) }
+{
+    match kw {
+        SchemaKwClass::KwLiteral => true,
+        b2r_local4 => false,
+    }
+}
+
+#[total]
+pub fn compute_history_budget(total_cap: u64, reserved_overhead: u64, floor_cap: u64) -> u64
+    ensures def_eq { result ≡ specs.compute_history_budget (total_cap) (reserved_overhead) (floor_cap) }
+{
+    {
+        let b2r_local5 = total_cap.saturating_sub(reserved_overhead);
+        {
+            let b2r_local6 = if b2r_local5 < floor_cap {
+                floor_cap
+            } else {
+                b2r_local5
+            };
+            { let (x, y) = (total_cap, b2r_local6); if x <= y { x } else { y } }
+        }
+    }
+}
+
+#[total]
+pub fn suffix_fit_cons(rest: SuffixPlan, head: u64) -> SuffixPlan
+    requires fits { specs.suffix_fit_cons_fits (rest) (head) ≡ true }
+    ensures def_eq { result ≡ specs.suffix_fit_cons (rest) (head) }
+{
+    match rest {
+        SuffixPlan { kept_count: b2r_local7, kept_cost: b2r_local8, dropped_count: b2r_local9 } => SuffixPlan { kept_count: b2r_local7 + 1u64, kept_cost: head + b2r_local8, dropped_count: b2r_local9 },
+    }
+}
+
+#[total]
+pub fn plan_suffix_fit(costs: NatList, budget: u64) -> SuffixPlan
+    requires fits { specs.plan_suffix_fit_fits (costs) (budget) ≡ true }
+    ensures def_eq { result ≡ specs.plan_suffix_fit (costs) (budget) }
+{
+    match costs {
+        NatList::NatNil => SuffixPlan { kept_count: 0u64, kept_cost: 0u64, dropped_count: 0u64 },
+        NatList::NatCons(b2r_local10, b2r_local11) => {
+            let b2r_local11 = *b2r_local11;
+            if b2r_local10 <= budget {
+                suffix_fit_cons(plan_suffix_fit(b2r_local11, budget.saturating_sub(b2r_local10)), b2r_local10)
+            } else {
+                SuffixPlan { kept_count: 0u64, kept_cost: 0u64, dropped_count: nat_list_len(b2r_local11) + 1u64 }
+            }
+        },
+    }
+}
+
+#[total]
+pub fn image_keep_cons(rest: ImgKeepPlan, head: u64) -> ImgKeepPlan
+    requires fits { specs.image_keep_cons_fits (rest) (head) ≡ true }
+    ensures def_eq { result ≡ specs.image_keep_cons (rest) (head) }
+{
+    match rest {
+        ImgKeepPlan { kept_count: b2r_local12, kept_bytes: b2r_local13, dropped_count: b2r_local14 } => ImgKeepPlan { kept_count: b2r_local12 + 1u64, kept_bytes: head + b2r_local13, dropped_count: b2r_local14 },
+    }
+}
+
+#[total]
+pub fn plan_image_keep(sizes: NatList, max_count: u64, max_bytes: u64) -> ImgKeepPlan
+    requires fits { specs.plan_image_keep_fits (sizes) (max_count) (max_bytes) ≡ true }
+    ensures def_eq { result ≡ specs.plan_image_keep (sizes) (max_count) (max_bytes) }
+{
+    match sizes {
+        NatList::NatNil => ImgKeepPlan { kept_count: 0u64, kept_bytes: 0u64, dropped_count: 0u64 },
+        NatList::NatCons(b2r_local15, b2r_local16) => {
+            let b2r_local16 = *b2r_local16;
+            if max_count == 0 {
+                ImgKeepPlan { kept_count: 0u64, kept_bytes: 0u64, dropped_count: nat_list_len(b2r_local16) + 1u64 }
+            } else {
+                let b2r_local17 = max_count - 1;
+                if b2r_local15 <= max_bytes {
+                        image_keep_cons(plan_image_keep(b2r_local16, b2r_local17, max_bytes.saturating_sub(b2r_local15)), b2r_local15)
+                    } else {
+                        ImgKeepPlan { kept_count: 0u64, kept_bytes: 0u64, dropped_count: nat_list_len(b2r_local16) + 1u64 }
+                    }
+            }
+        },
+    }
+}
+
+#[total]
+pub fn plan_tool_ref_count(item_count: u64, max_total: u64, footer_reserve: u64) -> u64
+    ensures def_eq { result ≡ specs.plan_tool_ref_count (item_count) (max_total) (footer_reserve) }
+{
+    { let (x, y) = (item_count, max_total.saturating_sub(footer_reserve)); if x <= y { x } else { y } }
+}
+
+#[total]
+pub fn nat_div_go(p: PairNatNat) -> u64
+    ensures def_eq { result ≡ specs.Nat_div_go (p) }
+{
+    match p {
+        PairNatNat { fst: b2r_local130, snd: b2r_local131 } => b2r_local130,
+    }
+}
+
+#[total]
+pub fn nat_div(a: u64, b: u64) -> u64
+    ensures def_eq { result ≡ specs.Nat_div (a) (b) }
+{
+    nat_div_go(if b == 0u64 {
+        PairNatNat { fst: 0u64, snd: a }
+    } else {
+        PairNatNat { fst: a / b, snd: a % b }
+    })
+}
+
+#[total]
+pub fn plan_clip(text_len: u64, max_len: u64, marker_len: u64) -> ClipPlan
+    ensures def_eq { result ≡ specs.plan_clip (text_len) (max_len) (marker_len) }
+{
+    {
+        let b2r_local18 = max_len.saturating_sub(marker_len);
+        {
+            let b2r_local19 = nat_div(b2r_local18, 2u64);
+            {
+                let b2r_local20 = b2r_local18.saturating_sub(b2r_local19);
+                if text_len <= max_len {
+                    ClipPlan::ClipUnchanged
+                } else {
+                    if max_len <= marker_len {
+                        ClipPlan::ClipSlices(0u64, 0u64, max_len)
+                    } else {
+                        ClipPlan::ClipSlices(b2r_local20, b2r_local19, marker_len)
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[total]
+pub fn clip_plan_len(plan: ClipPlan, text_len: u64) -> u64
+    requires fits { specs.clip_plan_len_fits (plan) (text_len) ≡ true }
+    ensures def_eq { result ≡ specs.clip_plan_len (plan) (text_len) }
+{
+    match plan {
+        ClipPlan::ClipUnchanged => text_len,
+        ClipPlan::ClipSlices(b2r_local21, b2r_local22, b2r_local23) => (b2r_local21 + b2r_local22) + b2r_local23,
+    }
+}
+
+#[total]
+pub fn is_bridge_discoverable(exp: ToolExposure) -> bool
+    ensures def_eq { result ≡ specs.is_bridge_discoverable (exp) }
+{
+    match exp {
+        ToolExposure::ExpDirect => true,
+        ToolExposure::ExpSearch => true,
+        ToolExposure::ExpHidden => false,
+    }
+}
+
+#[total]
+pub fn cap_siblings(count: u64, cap: u64) -> u64
+    ensures def_eq { result ≡ specs.cap_siblings (count) (cap) }
+{
+    { let (x, y) = (count, cap); if x <= y { x } else { y } }
+}
+
+#[total]
+pub fn suffix_kept_cost(p: SuffixPlan) -> u64
+    ensures def_eq { result ≡ specs.suffix_kept_cost (p) }
+{
+    match p {
+        SuffixPlan { kept_count: b2r_local118, kept_cost: b2r_local119, dropped_count: b2r_local120 } => b2r_local119,
+    }
+}
+
+#[total]
+pub fn suffix_total_count(p: SuffixPlan) -> u64
+    requires fits { specs.suffix_total_count_fits (p) ≡ true }
+    ensures def_eq { result ≡ specs.suffix_total_count (p) }
+{
+    match p {
+        SuffixPlan { kept_count: b2r_local121, kept_cost: b2r_local122, dropped_count: b2r_local123 } => b2r_local121 + b2r_local123,
+    }
+}
+
+#[total]
+pub fn img_kept_count(p: ImgKeepPlan) -> u64
+    ensures def_eq { result ≡ specs.img_kept_count (p) }
+{
+    match p {
+        ImgKeepPlan { kept_count: b2r_local124, kept_bytes: b2r_local125, dropped_count: b2r_local126 } => b2r_local124,
+    }
+}
+
+#[total]
+pub fn img_kept_bytes(p: ImgKeepPlan) -> u64
+    ensures def_eq { result ≡ specs.img_kept_bytes (p) }
+{
+    match p {
+        ImgKeepPlan { kept_count: b2r_local127, kept_bytes: b2r_local128, dropped_count: b2r_local129 } => b2r_local128,
+    }
+}

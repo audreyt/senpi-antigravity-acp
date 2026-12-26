@@ -1,0 +1,107 @@
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+
+abbrev pub str_eq : List ℕ → List ℕ → Bool
+str_eq a b = text_eq a b
+
+abbrev pub str_is_empty : List ℕ → Bool
+str_is_empty [] = true
+str_is_empty (_ ∷ _) = false
+
+pub data ErrClass : Type 0 where
+  ErrAborted : ErrClass
+  ErrAuth : ErrClass
+  ErrRateLimit : ErrClass
+  ErrOther : ErrClass
+
+pub data NoticeAction : Type 0 where
+  NoticeIgnore : NoticeAction
+  NoticeHold : NoticeAction
+  NoticeFlush : NoticeAction
+  NoticeTrigger429 : NoticeAction
+
+pub data McpMethod : Type 0 where
+  McpInit : McpMethod
+  McpPingOrDiscover : McpMethod
+  McpToolsList : McpMethod
+  McpToolsCall : McpMethod
+  McpUnknown : McpMethod
+
+pub data HttpRoute : Type 0 where
+  Route404 : HttpRoute
+  Route401 : HttpRoute
+  Route405 : HttpRoute
+  Route204 : HttpRoute
+  Route413 : HttpRoute
+  RouteSilentDrop : HttpRoute
+  Route400Parse : HttpRoute
+  Route400Invalid : HttpRoute
+  Route202Notify : HttpRoute
+  RouteRpcResult : HttpRoute
+  RouteRpcToolsCall : HttpRoute
+  RouteRpcMethodNotFound : HttpRoute
+
+pub data BodyReadStatus : Type 0 where
+  BodyNotRead : BodyReadStatus
+  BodyOk : BodyReadStatus
+  BodyTooLarge : BodyReadStatus
+  BodyAborted : BodyReadStatus
+
+pub data HttpMethod : Type 0 where
+  HttpGet : HttpMethod
+  HttpPost : HttpMethod
+  HttpDelete : HttpMethod
+  HttpOther : HttpMethod
+
+pub data RpcFrameKind : Type 0 where
+  FrameIgnore : RpcFrameKind
+  FrameMatchResponse : RpcFrameKind
+  FrameServerRequest : RpcFrameKind
+  FrameNotification : RpcFrameKind
+
+pub data ClientTransportState : Type 0 where
+  ConnOpen : ClientTransportState
+  ConnClosed : ClientTransportState
+
+pub data SubAppendVerdict : Type 0 where
+  SubAccept : SubAppendVerdict
+  SubOverflowCancel : SubAppendVerdict
+
+unfoldable pub classify_error : Bool → Bool → Bool → ErrClass
+classify_error is_aborted is_auth is_rate_limit = (elim (is_aborted) [ true ↦ ErrAborted | false ↦ (elim (is_auth) [ true ↦ ErrAuth | false ↦ (elim (is_rate_limit) [ true ↦ ErrRateLimit | false ↦ ErrOther ]) ]) ])
+
+unfoldable pub keep_conversation_on_error : ErrClass → Bool
+keep_conversation_on_error cls = (elim (cls) [ ErrAborted ↦ true | ErrRateLimit ↦ true | ErrAuth ↦ false | ErrOther ↦ false ])
+
+unfoldable pub notice_step_eval : Bool → Bool → Bool → Bool → NoticeAction
+notice_step_eval has_held is_retry_prefix is_quota_hit fits_len = (elim (has_held) [ true ↦ (elim (is_retry_prefix) [ true ↦ (elim (is_quota_hit) [ true ↦ NoticeTrigger429 | false ↦ (elim (fits_len) [ true ↦ NoticeHold | false ↦ NoticeFlush ]) ]) | false ↦ (elim (is_quota_hit) [ true ↦ NoticeTrigger429 | false ↦ NoticeFlush ]) ]) | false ↦ (elim (is_retry_prefix) [ true ↦ (elim (is_quota_hit) [ true ↦ NoticeTrigger429 | false ↦ (elim (fits_len) [ true ↦ NoticeHold | false ↦ NoticeFlush ]) ]) | false ↦ (elim (is_quota_hit) [ true ↦ NoticeTrigger429 | false ↦ NoticeIgnore ]) ]) ])
+
+unfoldable pub step_notice : Bool → Bool → Bool → ℕ → ℕ → NoticeAction
+step_notice has_held is_retry_prefix is_quota_hit next_len max_len = (notice_step_eval (has_held) (is_retry_prefix) (is_quota_hit) ((leb (next_len) (max_len))))
+
+unfoldable pub route_bridge_rpc : McpMethod → Bool → HttpRoute
+route_bridge_rpc mcp_method tool_name_ok = (elim (mcp_method) [ McpInit ↦ RouteRpcResult | McpPingOrDiscover ↦ RouteRpcResult | McpToolsList ↦ RouteRpcResult | McpToolsCall ↦ (elim (tool_name_ok) [ true ↦ RouteRpcToolsCall | false ↦ Route400Invalid ]) | McpUnknown ↦ RouteRpcMethodNotFound ])
+
+unfoldable pub route_bridge_body_ok : Bool → Bool → Bool → Bool → McpMethod → Bool → HttpRoute
+route_bridge_body_ok auth_ok_post json_ok rpc_valid has_id mcp_method tool_name_ok = (elim (auth_ok_post) [ false ↦ Route401 | true ↦ (elim (json_ok) [ false ↦ Route400Parse | true ↦ (elim (rpc_valid) [ false ↦ Route400Invalid | true ↦ (elim (has_id) [ false ↦ Route202Notify | true ↦ (route_bridge_rpc (mcp_method) (tool_name_ok)) ]) ]) ]) ])
+
+unfoldable pub route_bridge_post : BodyReadStatus → Bool → Bool → Bool → Bool → McpMethod → Bool → HttpRoute
+route_bridge_post body_status auth_ok_post json_ok rpc_valid has_id mcp_method tool_name_ok = (elim (body_status) [ BodyNotRead ↦ Route400Invalid | BodyAborted ↦ RouteSilentDrop | BodyTooLarge ↦ Route413 | BodyOk ↦ (route_bridge_body_ok (auth_ok_post) (json_ok) (rpc_valid) (has_id) (mcp_method) (tool_name_ok)) ])
+
+unfoldable pub route_bridge_http : Bool → Bool → HttpMethod → BodyReadStatus → Bool → Bool → Bool → Bool → McpMethod → Bool → HttpRoute
+route_bridge_http path_ok auth_ok_pre method body_status auth_ok_post json_ok rpc_valid has_id mcp_method tool_name_ok = (elim (path_ok) [ false ↦ Route404 | true ↦ (elim (auth_ok_pre) [ false ↦ Route401 | true ↦ (elim (method) [ HttpGet ↦ Route405 | HttpDelete ↦ Route204 | HttpOther ↦ Route405 | HttpPost ↦ (route_bridge_post (body_status) (auth_ok_post) (json_ok) (rpc_valid) (has_id) (mcp_method) (tool_name_ok)) ]) ]) ])
+
+unfoldable pub classify_jsonrpc_frame : Bool → Bool → Bool → Bool → Bool → RpcFrameKind
+classify_jsonrpc_frame is_object has_method has_id id_is_safe_int id_matches_pending = (elim (is_object) [ false ↦ FrameIgnore | true ↦ (elim (has_method) [ true ↦ (elim (has_id) [ true ↦ FrameServerRequest | false ↦ FrameNotification ]) | false ↦ (elim (has_id) [ true ↦ (elim (id_is_safe_int) [ true ↦ (elim (id_matches_pending) [ true ↦ FrameMatchResponse | false ↦ FrameIgnore ]) | false ↦ FrameIgnore ]) | false ↦ FrameIgnore ]) ]) ])
+
+unfoldable pub on_stdin_error : ClientTransportState → ClientTransportState
+on_stdin_error state = ConnClosed
+
+unfoldable pub sub_verdict_of : Bool → SubAppendVerdict
+sub_verdict_of fits = (elim (fits) [ true ↦ SubAccept | false ↦ SubOverflowCancel ])
+
+unfoldable pub check_sub_output_append : ℕ → ℕ → ℕ → SubAppendVerdict
+check_sub_output_append cur_len add_len max_len = (sub_verdict_of ((leb (((cur_len) + (add_len))) (max_len))))
+
+abbrev pub check_sub_output_append_fits : ℕ → ℕ → ℕ → Bool
+check_sub_output_append_fits cur_len add_len max_len = (ltb (((cur_len) + (add_len))) (18446744073709551616))

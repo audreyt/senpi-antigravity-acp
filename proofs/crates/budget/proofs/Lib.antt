@@ -1,0 +1,300 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+use Rattle.senpi_budget.crate.needs as needs
+use Rattle.senpi_budget.specs as specs
+from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use text_eq
+from Prim.Native.Nat use ◌-◌
+from RattleGenerated.Prelude use ◌/◌, ◌%◌
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use ◌≡◌, ◌≢◌, ◌⊎◌
+
+pub kernel-pass_rank-returns-clause-def_eq {𝓁} : needs.kernel-pass_rank-returns-clause-def_eq-goal {𝓁}
+unfolding specs.pass_rank
+kernel-pass_rank-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-select_compaction_pass-returns-clause-def_eq {𝓁} : needs.kernel-select_compaction_pass-returns-clause-def_eq-goal {𝓁}
+unfolding specs.select_compaction_pass
+kernel-select_compaction_pass-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-can_collapse_const_union-returns-clause-def_eq {𝓁} : needs.kernel-can_collapse_const_union-returns-clause-def_eq-goal {𝓁}
+unfolding specs.can_collapse_const_union
+kernel-can_collapse_const_union-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-can_narrow_root_branch-returns-clause-def_eq {𝓁} : needs.kernel-can_narrow_root_branch-returns-clause-def_eq-goal {𝓁}
+unfolding specs.can_narrow_root_branch
+kernel-can_narrow_root_branch-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-should_preserve_verbatim-returns-clause-def_eq {𝓁} : needs.kernel-should_preserve_verbatim-returns-clause-def_eq-goal {𝓁}
+unfolding specs.should_preserve_verbatim
+kernel-should_preserve_verbatim-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-compute_history_budget-returns-clause-def_eq {𝓁} : needs.kernel-compute_history_budget-returns-clause-def_eq-goal {𝓁}
+unfolding specs.compute_history_budget
+kernel-compute_history_budget-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-suffix_fit_cons-returns-clause-def_eq {𝓁} : needs.kernel-suffix_fit_cons-returns-clause-def_eq-goal {𝓁}
+unfolding specs.suffix_fit_cons
+kernel-suffix_fit_cons-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-image_keep_cons-returns-clause-def_eq {𝓁} : needs.kernel-image_keep_cons-returns-clause-def_eq-goal {𝓁}
+unfolding specs.image_keep_cons
+kernel-image_keep_cons-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-plan_tool_ref_count-returns-clause-def_eq {𝓁} : needs.kernel-plan_tool_ref_count-returns-clause-def_eq-goal {𝓁}
+unfolding specs.plan_tool_ref_count
+kernel-plan_tool_ref_count-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-nat_div_go-returns-clause-def_eq {𝓁} : needs.kernel-nat_div_go-returns-clause-def_eq-goal {𝓁}
+unfolding specs.Nat_div_go
+kernel-nat_div_go-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-nat_div-returns-clause-def_eq {𝓁} : needs.kernel-nat_div-returns-clause-def_eq-goal {𝓁}
+unfolding specs.Nat_div
+kernel-nat_div-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-plan_clip-returns-clause-def_eq {𝓁} : needs.kernel-plan_clip-returns-clause-def_eq-goal {𝓁}
+unfolding specs.plan_clip
+kernel-plan_clip-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-clip_plan_len-returns-clause-def_eq {𝓁} : needs.kernel-clip_plan_len-returns-clause-def_eq-goal {𝓁}
+unfolding specs.clip_plan_len
+kernel-clip_plan_len-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-is_bridge_discoverable-returns-clause-def_eq {𝓁} : needs.kernel-is_bridge_discoverable-returns-clause-def_eq-goal {𝓁}
+unfolding specs.is_bridge_discoverable
+kernel-is_bridge_discoverable-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-cap_siblings-returns-clause-def_eq {𝓁} : needs.kernel-cap_siblings-returns-clause-def_eq-goal {𝓁}
+unfolding specs.cap_siblings
+kernel-cap_siblings-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-suffix_kept_cost-returns-clause-def_eq {𝓁} : needs.kernel-suffix_kept_cost-returns-clause-def_eq-goal {𝓁}
+unfolding specs.suffix_kept_cost
+kernel-suffix_kept_cost-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-suffix_total_count-returns-clause-def_eq {𝓁} : needs.kernel-suffix_total_count-returns-clause-def_eq-goal {𝓁}
+unfolding specs.suffix_total_count
+kernel-suffix_total_count-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-img_kept_count-returns-clause-def_eq {𝓁} : needs.kernel-img_kept_count-returns-clause-def_eq-goal {𝓁}
+unfolding specs.img_kept_count
+kernel-img_kept_count-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-img_kept_bytes-returns-clause-def_eq {𝓁} : needs.kernel-img_kept_bytes-returns-clause-def_eq-goal {𝓁}
+unfolding specs.img_kept_bytes
+kernel-img_kept_bytes-returns-clause-def_eq known = grind (default_tactic)
+
+law-pass_select_fits_pass1 : (p1 : ℕ) → (p2 : ℕ) → (slack : ℕ) → ((specs.select_compaction_pass (p1) (p2) (((p1) + (slack)))) ≡ specs.Pass1)
+unfolding specs.select_compaction_pass
+law-pass_select_fits_pass1 b2r_arg0 b2r_arg1 b2r_arg2 = grind (default_tactic)
+
+pub laws-pass_select_fits_pass1-returns {𝓁} : needs.laws-pass_select_fits_pass1-returns-goal {𝓁}
+laws-pass_select_fits_pass1-returns known = law-pass_select_fits_pass1
+
+law-pass_select_falls_to_pass2 : (cap : ℕ) → (gap : ℕ) → ((specs.select_compaction_pass (((cap) + (((1) + (gap))))) (cap) (cap)) ≡ specs.Pass2)
+unfolding specs.select_compaction_pass
+law-pass_select_falls_to_pass2 b2r_arg0 b2r_arg1 = grind (default_tactic)
+
+pub laws-pass_select_falls_to_pass2-returns {𝓁} : needs.laws-pass_select_falls_to_pass2-returns-goal {𝓁}
+laws-pass_select_falls_to_pass2-returns known = law-pass_select_falls_to_pass2
+
+law-pass_select_falls_to_pass3 : (cap : ℕ) → (gap1 : ℕ) → (gap2 : ℕ) → ((specs.select_compaction_pass (((cap) + (((1) + (gap1))))) (((cap) + (((1) + (gap2))))) (cap)) ≡ specs.Pass3)
+unfolding specs.select_compaction_pass
+law-pass_select_falls_to_pass3 b2r_arg0 b2r_arg1 b2r_arg2 = grind (default_tactic)
+
+pub laws-pass_select_falls_to_pass3-returns {𝓁} : needs.laws-pass_select_falls_to_pass3-returns-goal {𝓁}
+laws-pass_select_falls_to_pass3-returns known = law-pass_select_falls_to_pass3
+
+law-pass_select_monotone_when_p1_fits : (p1 : ℕ) → (p2 : ℕ) → (cap : ℕ) → (extra : ℕ) → ((leb (p1) (cap)) ≡ true) → ((leb ((specs.pass_rank ((specs.select_compaction_pass (p1) (p2) (((cap) + (extra))))))) ((specs.pass_rank ((specs.select_compaction_pass (p1) (p2) (cap)))))) ≡ true)
+unfolding specs.pass_rank specs.select_compaction_pass
+law-pass_select_monotone_when_p1_fits b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 given = grind (default_tactic)
+
+pub laws-pass_select_monotone_when_p1_fits-returns {𝓁} : needs.laws-pass_select_monotone_when_p1_fits-returns-goal {𝓁}
+laws-pass_select_monotone_when_p1_fits-returns known = law-pass_select_monotone_when_p1_fits
+
+law-pass_select_monotone_when_p2_fits : (p1 : ℕ) → (p2 : ℕ) → (cap : ℕ) → (extra : ℕ) → ((leb (p1) (cap)) ≡ false) → ((leb (p2) (cap)) ≡ true) → ((leb ((specs.pass_rank ((specs.select_compaction_pass (p1) (p2) (((cap) + (extra))))))) ((specs.pass_rank ((specs.select_compaction_pass (p1) (p2) (cap)))))) ≡ true)
+unfolding specs.pass_rank specs.select_compaction_pass
+law-pass_select_monotone_when_p2_fits b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 given given_2 = grind (default_tactic)
+
+pub laws-pass_select_monotone_when_p2_fits-returns {𝓁} : needs.laws-pass_select_monotone_when_p2_fits-returns-goal {𝓁}
+laws-pass_select_monotone_when_p2_fits-returns known = law-pass_select_monotone_when_p2_fits
+
+law-pass_select_monotone_when_pass3 : (p1 : ℕ) → (p2 : ℕ) → (cap : ℕ) → (extra : ℕ) → ((leb (p1) (cap)) ≡ false) → ((leb (p2) (cap)) ≡ false) → ((leb ((specs.pass_rank ((specs.select_compaction_pass (p1) (p2) (((cap) + (extra))))))) ((specs.pass_rank ((specs.select_compaction_pass (p1) (p2) (cap)))))) ≡ true)
+unfolding specs.pass_rank specs.select_compaction_pass
+law-pass_select_monotone_when_pass3 b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 given given_2 = grind (default_tactic)
+
+pub laws-pass_select_monotone_when_pass3-returns {𝓁} : needs.laws-pass_select_monotone_when_pass3-returns-goal {𝓁}
+laws-pass_select_monotone_when_pass3-returns known = law-pass_select_monotone_when_pass3
+
+law-const_union_rejects_singleton : (all_c : Bool) → (dup : Bool) → (en : Bool) → (dual : Bool) → ((specs.can_collapse_const_union (1) (all_c) (dup) (en) (dual)) ≡ false)
+unfolding specs.can_collapse_const_union
+law-const_union_rejects_singleton b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 = grind (default_tactic)
+
+pub laws-const_union_rejects_singleton-returns {𝓁} : needs.laws-const_union_rejects_singleton-returns-goal {𝓁}
+laws-const_union_rejects_singleton-returns known = law-const_union_rejects_singleton
+
+law-const_union_rejects_duplicates : (n : ℕ) → (all_c : Bool) → (en : Bool) → (dual : Bool) → ((specs.can_collapse_const_union (n) (all_c) (true) (en) (dual)) ≡ false)
+unfolding specs.can_collapse_const_union
+law-const_union_rejects_duplicates b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 = grind (default_tactic)
+
+pub laws-const_union_rejects_duplicates-returns {𝓁} : needs.laws-const_union_rejects_duplicates-returns-goal {𝓁}
+laws-const_union_rejects_duplicates-returns known = law-const_union_rejects_duplicates
+
+law-const_union_rejects_existing_enum : (n : ℕ) → (all_c : Bool) → (dup : Bool) → (dual : Bool) → ((specs.can_collapse_const_union (n) (all_c) (dup) (true) (dual)) ≡ false)
+unfolding specs.can_collapse_const_union
+law-const_union_rejects_existing_enum b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 = grind (default_tactic)
+
+pub laws-const_union_rejects_existing_enum-returns {𝓁} : needs.laws-const_union_rejects_existing_enum-returns-goal {𝓁}
+laws-const_union_rejects_existing_enum-returns known = law-const_union_rejects_existing_enum
+
+law-const_union_rejects_dual_union : (n : ℕ) → (all_c : Bool) → (dup : Bool) → (en : Bool) → ((specs.can_collapse_const_union (n) (all_c) (dup) (en) (true)) ≡ false)
+unfolding specs.can_collapse_const_union
+law-const_union_rejects_dual_union b2r_arg0 b2r_arg1 b2r_arg2 b2r_arg3 = grind (default_tactic)
+
+pub laws-const_union_rejects_dual_union-returns {𝓁} : needs.laws-const_union_rejects_dual_union-returns-goal {𝓁}
+laws-const_union_rejects_dual_union-returns known = law-const_union_rejects_dual_union
+
+law-narrow_blocked_without_additional_true : (rec_u : Bool) → (has_id : Bool) → ((specs.can_narrow_root_branch (false) (rec_u) (has_id)) ≡ false)
+unfolding specs.can_narrow_root_branch
+law-narrow_blocked_without_additional_true b2r_arg0 b2r_arg1 = grind (default_tactic)
+
+pub laws-narrow_blocked_without_additional_true-returns {𝓁} : needs.laws-narrow_blocked_without_additional_true-returns-goal {𝓁}
+laws-narrow_blocked_without_additional_true-returns known = law-narrow_blocked_without_additional_true
+
+law-narrow_blocked_by_recursive_uneval : (add_t : Bool) → (has_id : Bool) → ((specs.can_narrow_root_branch (add_t) (true) (has_id)) ≡ false)
+unfolding specs.can_narrow_root_branch
+law-narrow_blocked_by_recursive_uneval b2r_arg0 b2r_arg1 = grind (default_tactic)
+
+pub laws-narrow_blocked_by_recursive_uneval-returns {𝓁} : needs.laws-narrow_blocked_by_recursive_uneval-returns-goal {𝓁}
+laws-narrow_blocked_by_recursive_uneval-returns known = law-narrow_blocked_by_recursive_uneval
+
+law-narrow_blocked_by_id : (add_t : Bool) → (rec_u : Bool) → ((specs.can_narrow_root_branch (add_t) (rec_u) (true)) ≡ false)
+unfolding specs.can_narrow_root_branch
+law-narrow_blocked_by_id b2r_arg0 b2r_arg1 = grind (default_tactic)
+
+pub laws-narrow_blocked_by_id-returns {𝓁} : needs.laws-narrow_blocked_by_id-returns-goal {𝓁}
+laws-narrow_blocked_by_id-returns known = law-narrow_blocked_by_id
+
+law-literal_keywords_always_verbatim : ((specs.should_preserve_verbatim (specs.KwLiteral)) ≡ true)
+unfolding specs.should_preserve_verbatim
+law-literal_keywords_always_verbatim = grind (default_tactic)
+
+pub laws-literal_keywords_always_verbatim-returns {𝓁} : needs.laws-literal_keywords_always_verbatim-returns-goal {𝓁}
+laws-literal_keywords_always_verbatim-returns known = law-literal_keywords_always_verbatim
+
+law-history_budget_never_exceeds_total : (total_cap : ℕ) → (overhead : ℕ) → (floor_cap : ℕ) → ((leb ((specs.compute_history_budget (total_cap) (overhead) (floor_cap))) (total_cap)) ≡ true)
+unfolding specs.compute_history_budget
+law-history_budget_never_exceeds_total b2r_arg0 b2r_arg1 b2r_arg2 = grind (default_tactic)
+
+pub laws-history_budget_never_exceeds_total-returns {𝓁} : needs.laws-history_budget_never_exceeds_total-returns-goal {𝓁}
+laws-history_budget_never_exceeds_total-returns known = law-history_budget_never_exceeds_total
+
+law-suffix_fit_base_respects_budget : (budget : ℕ) → ((leb ((specs.suffix_kept_cost ((specs.plan_suffix_fit (specs.NatNil) (budget))))) (budget)) ≡ true)
+unfolding specs.suffix_kept_cost specs.suffix_fit_cons
+law-suffix_fit_base_respects_budget b2r_arg0 = grind (default_tactic)
+
+pub laws-suffix_fit_base_respects_budget-returns {𝓁} : needs.laws-suffix_fit_base_respects_budget-returns-goal {𝓁}
+laws-suffix_fit_base_respects_budget-returns known = law-suffix_fit_base_respects_budget
+
+law-suffix_fit_step_respects_budget : (tail : specs.NatList) → (head : ℕ) → (budget : ℕ) → ((leb ((specs.suffix_kept_cost ((specs.plan_suffix_fit (tail) (((budget) - (head))))))) (((budget) - (head)))) ≡ true) → ((leb ((specs.suffix_kept_cost ((specs.plan_suffix_fit ((specs.NatCons (head) (tail))) (budget))))) (budget)) ≡ true)
+unfolding specs.suffix_kept_cost specs.suffix_fit_cons
+law-suffix_fit_step_respects_budget specs.NatNil b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_respects_budget))
+law-suffix_fit_step_respects_budget (specs.NatCons b2r_arg2 b2r_arg3) b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic, law-suffix_fit_step_respects_budget b2r_arg3, law-suffix_fit_step_respects_budget b2r_arg3 b2r_arg0 b2r_arg1), grind (default_tactic, law-suffix_fit_step_respects_budget b2r_arg3, law-suffix_fit_step_respects_budget b2r_arg3 b2r_arg0 b2r_arg1, law-suffix_fit_base_respects_budget))
+
+pub laws-suffix_fit_step_respects_budget-returns {𝓁} : needs.laws-suffix_fit_step_respects_budget-returns-goal {𝓁}
+laws-suffix_fit_step_respects_budget-returns known = λ head tail budget. law-suffix_fit_step_respects_budget tail head budget
+
+law-suffix_fit_base_conserves_count : (budget : ℕ) → ((specs.suffix_total_count ((specs.plan_suffix_fit (specs.NatNil) (budget)))) ≡ (specs.nat_list_len (specs.NatNil)))
+unfolding specs.suffix_total_count specs.suffix_fit_cons
+law-suffix_fit_base_conserves_count b2r_arg0 = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+
+pub laws-suffix_fit_base_conserves_count-returns {𝓁} : needs.laws-suffix_fit_base_conserves_count-returns-goal {𝓁}
+laws-suffix_fit_base_conserves_count-returns known = law-suffix_fit_base_conserves_count
+
+law-suffix_fit_step_conserves_count : (tail : specs.NatList) → (head : ℕ) → (budget : ℕ) → ((specs.suffix_total_count ((specs.plan_suffix_fit (tail) (((budget) - (head)))))) ≡ (specs.nat_list_len (tail))) → ((specs.suffix_total_count ((specs.plan_suffix_fit ((specs.NatCons (head) (tail))) (budget)))) ≡ (specs.nat_list_len ((specs.NatCons (head) (tail)))))
+unfolding specs.suffix_total_count specs.suffix_fit_cons
+law-suffix_fit_step_conserves_count specs.NatNil b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget, law-suffix_fit_base_conserves_count))
+law-suffix_fit_step_conserves_count (specs.NatCons b2r_arg2 b2r_arg3) b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic, law-suffix_fit_step_conserves_count b2r_arg3, law-suffix_fit_step_conserves_count b2r_arg3 b2r_arg0 b2r_arg1), grind (default_tactic, law-suffix_fit_step_conserves_count b2r_arg3, law-suffix_fit_step_conserves_count b2r_arg3 b2r_arg0 b2r_arg1, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget, law-suffix_fit_base_conserves_count))
+
+pub laws-suffix_fit_step_conserves_count-returns {𝓁} : needs.laws-suffix_fit_step_conserves_count-returns-goal {𝓁}
+laws-suffix_fit_step_conserves_count-returns known = λ head tail budget. law-suffix_fit_step_conserves_count tail head budget
+
+law-image_keep_base_respects_count : (max_count : ℕ) → (max_bytes : ℕ) → ((leb ((specs.img_kept_count ((specs.plan_image_keep (specs.NatNil) (max_count) (max_bytes))))) (max_count)) ≡ true)
+unfolding specs.img_kept_count specs.image_keep_cons
+law-image_keep_base_respects_count b2r_arg0 b2r_arg1 = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+
+pub laws-image_keep_base_respects_count-returns {𝓁} : needs.laws-image_keep_base_respects_count-returns-goal {𝓁}
+laws-image_keep_base_respects_count-returns known = law-image_keep_base_respects_count
+
+law-image_keep_step_respects_count : (tail : specs.NatList) → (rem : ℕ) → (head : ℕ) → (max_bytes : ℕ) → ((leb ((specs.img_kept_count ((specs.plan_image_keep (tail) (rem) (((max_bytes) - (head))))))) (rem)) ≡ true) → ((leb ((specs.img_kept_count ((specs.plan_image_keep ((specs.NatCons (head) (tail))) (((rem) + (1))) (max_bytes))))) (((rem) + (1)))) ≡ true)
+unfolding specs.img_kept_count specs.image_keep_cons
+law-image_keep_step_respects_count specs.NatNil zero b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+law-image_keep_step_respects_count specs.NatNil (suc b2r_arg4) b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+law-image_keep_step_respects_count (specs.NatCons b2r_arg2 b2r_arg3) zero b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+law-image_keep_step_respects_count (specs.NatCons b2r_arg2 b2r_arg3) (suc b2r_arg4) b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic, law-image_keep_step_respects_count b2r_arg3 b2r_arg4, law-image_keep_step_respects_count b2r_arg3 b2r_arg4 b2r_arg0 b2r_arg1), grind (default_tactic, law-image_keep_step_respects_count b2r_arg3 b2r_arg4, law-image_keep_step_respects_count b2r_arg3 b2r_arg4 b2r_arg0 b2r_arg1, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+
+pub laws-image_keep_step_respects_count-returns {𝓁} : needs.laws-image_keep_step_respects_count-returns-goal {𝓁}
+laws-image_keep_step_respects_count-returns known = λ head tail rem max_bytes. law-image_keep_step_respects_count tail rem head max_bytes
+
+law-image_keep_base_respects_bytes : (max_count : ℕ) → (max_bytes : ℕ) → ((leb ((specs.img_kept_bytes ((specs.plan_image_keep (specs.NatNil) (max_count) (max_bytes))))) (max_bytes)) ≡ true)
+unfolding specs.img_kept_bytes specs.image_keep_cons
+law-image_keep_base_respects_bytes b2r_arg0 b2r_arg1 = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-image_keep_step_respects_count, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+
+pub laws-image_keep_base_respects_bytes-returns {𝓁} : needs.laws-image_keep_base_respects_bytes-returns-goal {𝓁}
+laws-image_keep_base_respects_bytes-returns known = law-image_keep_base_respects_bytes
+
+law-image_keep_step_respects_bytes : (tail : specs.NatList) → (rem : ℕ) → (head : ℕ) → (max_bytes : ℕ) → ((leb ((specs.img_kept_bytes ((specs.plan_image_keep (tail) (rem) (((max_bytes) - (head))))))) (((max_bytes) - (head)))) ≡ true) → ((leb ((specs.img_kept_bytes ((specs.plan_image_keep ((specs.NatCons (head) (tail))) (((rem) + (1))) (max_bytes))))) (max_bytes)) ≡ true)
+unfolding specs.img_kept_bytes specs.image_keep_cons
+law-image_keep_step_respects_bytes specs.NatNil zero b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-image_keep_step_respects_count, law-image_keep_base_respects_bytes, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+law-image_keep_step_respects_bytes specs.NatNil (suc b2r_arg4) b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-image_keep_step_respects_count, law-image_keep_base_respects_bytes, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+law-image_keep_step_respects_bytes (specs.NatCons b2r_arg2 b2r_arg3) zero b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic), grind (default_tactic, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-image_keep_step_respects_count, law-image_keep_base_respects_bytes, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+law-image_keep_step_respects_bytes (specs.NatCons b2r_arg2 b2r_arg3) (suc b2r_arg4) b2r_arg0 b2r_arg1 given = first_of (grind (default_tactic, law-image_keep_step_respects_bytes b2r_arg3 b2r_arg4, law-image_keep_step_respects_bytes b2r_arg3 b2r_arg4 b2r_arg0 b2r_arg1), grind (default_tactic, law-image_keep_step_respects_bytes b2r_arg3 b2r_arg4, law-image_keep_step_respects_bytes b2r_arg3 b2r_arg4 b2r_arg0 b2r_arg1, law-suffix_fit_base_conserves_count, law-suffix_fit_step_conserves_count, law-image_keep_base_respects_count, law-image_keep_step_respects_count, law-image_keep_base_respects_bytes, law-suffix_fit_base_respects_budget, law-suffix_fit_step_respects_budget))
+
+pub laws-image_keep_step_respects_bytes-returns {𝓁} : needs.laws-image_keep_step_respects_bytes-returns-goal {𝓁}
+laws-image_keep_step_respects_bytes-returns known = λ head tail rem max_bytes. law-image_keep_step_respects_bytes tail rem head max_bytes
+
+law-tool_ref_reserves_footer : (n : ℕ) → (max_total : ℕ) → (footer : ℕ) → ((leb (footer) (max_total)) ≡ true) → ((leb ((((specs.plan_tool_ref_count (n) (max_total) (footer))) + (footer))) (max_total)) ≡ true)
+unfolding specs.plan_tool_ref_count
+law-tool_ref_reserves_footer b2r_arg0 b2r_arg1 b2r_arg2 given = grind (default_tactic)
+
+pub laws-tool_ref_reserves_footer-returns {𝓁} : needs.laws-tool_ref_reserves_footer-returns-goal {𝓁}
+laws-tool_ref_reserves_footer-returns known = law-tool_ref_reserves_footer
+
+law-clip_unchanged_never_exceeds_max : (text_len : ℕ) → (max_len : ℕ) → (marker_len : ℕ) → ((leb (text_len) (max_len)) ≡ true) → ((leb ((specs.clip_plan_len ((specs.plan_clip (text_len) (max_len) (marker_len))) (text_len))) (max_len)) ≡ true)
+unfolding specs.clip_plan_len specs.plan_clip specs.Nat_div specs.Nat_div_go
+law-clip_unchanged_never_exceeds_max b2r_arg0 b2r_arg1 b2r_arg2 given = grind (default_tactic)
+
+pub laws-clip_unchanged_never_exceeds_max-returns {𝓁} : needs.laws-clip_unchanged_never_exceeds_max-returns-goal {𝓁}
+laws-clip_unchanged_never_exceeds_max-returns known = law-clip_unchanged_never_exceeds_max
+
+law-clip_short_cap_never_exceeds_max : (text_len : ℕ) → (max_len : ℕ) → (marker_len : ℕ) → ((leb (text_len) (max_len)) ≡ false) → ((leb (max_len) (marker_len)) ≡ true) → ((leb ((specs.clip_plan_len ((specs.plan_clip (text_len) (max_len) (marker_len))) (text_len))) (max_len)) ≡ true)
+unfolding specs.clip_plan_len specs.plan_clip specs.Nat_div specs.Nat_div_go
+law-clip_short_cap_never_exceeds_max b2r_arg0 b2r_arg1 b2r_arg2 given given_2 = grind (default_tactic)
+
+pub laws-clip_short_cap_never_exceeds_max-returns {𝓁} : needs.laws-clip_short_cap_never_exceeds_max-returns-goal {𝓁}
+laws-clip_short_cap_never_exceeds_max-returns known = law-clip_short_cap_never_exceeds_max
+
+law-clip_sliced_never_exceeds_max : (text_len : ℕ) → (max_len : ℕ) → (marker_len : ℕ) → ((leb (text_len) (max_len)) ≡ false) → ((leb (max_len) (marker_len)) ≡ false) → ((leb ((specs.clip_plan_len ((specs.plan_clip (text_len) (max_len) (marker_len))) (text_len))) (max_len)) ≡ true)
+unfolding specs.clip_plan_len specs.plan_clip specs.Nat_div specs.Nat_div_go
+law-clip_sliced_never_exceeds_max b2r_arg0 b2r_arg1 b2r_arg2 given given_2 = grind (default_tactic)
+
+pub laws-clip_sliced_never_exceeds_max-returns {𝓁} : needs.laws-clip_sliced_never_exceeds_max-returns-goal {𝓁}
+laws-clip_sliced_never_exceeds_max-returns known = law-clip_sliced_never_exceeds_max
+
+law-hidden_not_discoverable : ((specs.is_bridge_discoverable (specs.ExpHidden)) ≡ false)
+unfolding specs.is_bridge_discoverable
+law-hidden_not_discoverable = grind (default_tactic)
+
+pub laws-hidden_not_discoverable-returns {𝓁} : needs.laws-hidden_not_discoverable-returns-goal {𝓁}
+laws-hidden_not_discoverable-returns known = law-hidden_not_discoverable
+
+law-siblings_never_exceed_cap : (count : ℕ) → (cap : ℕ) → ((leb ((specs.cap_siblings (count) (cap))) (cap)) ≡ true)
+unfolding specs.cap_siblings
+law-siblings_never_exceed_cap b2r_arg0 b2r_arg1 = grind (default_tactic)
+
+pub laws-siblings_never_exceed_cap-returns {𝓁} : needs.laws-siblings_never_exceed_cap-returns-goal {𝓁}
+laws-siblings_never_exceed_cap-returns known = law-siblings_never_exceed_cap

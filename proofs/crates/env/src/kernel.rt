@@ -1,0 +1,234 @@
+use core::marker::Model;
+
+#[derive(Clone, Copy)]
+pub enum EnvLane {
+    LaneSub,
+    LaneGeminiKey,
+    LaneAgentPlatform,
+    LaneOauth,
+}
+
+impl Model for EnvLane {
+    ghost Value = { specs.EnvLane };
+    ghost LaneSub = { specs.LaneSub };
+    ghost LaneGeminiKey = { specs.LaneGeminiKey };
+    ghost LaneAgentPlatform = { specs.LaneAgentPlatform };
+    ghost LaneOauth = { specs.LaneOauth };
+}
+
+#[derive(Clone, Copy)]
+pub enum EnvVarClass {
+    VarAllowlisted,
+    VarCaCert,
+    VarGeminiKey,
+    VarGcpPlatform,
+    VarForbidden,
+}
+
+impl Model for EnvVarClass {
+    ghost Value = { specs.EnvVarClass };
+    ghost VarAllowlisted = { specs.VarAllowlisted };
+    ghost VarCaCert = { specs.VarCaCert };
+    ghost VarGeminiKey = { specs.VarGeminiKey };
+    ghost VarGcpPlatform = { specs.VarGcpPlatform };
+    ghost VarForbidden = { specs.VarForbidden };
+}
+
+#[derive(Clone, Copy)]
+pub enum ValState {
+    ValAbsent,
+    ValEmpty,
+    ValNonEmpty,
+}
+
+impl Model for ValState {
+    ghost Value = { specs.ValState };
+    ghost ValAbsent = { specs.ValAbsent };
+    ghost ValEmpty = { specs.ValEmpty };
+    ghost ValNonEmpty = { specs.ValNonEmpty };
+}
+
+#[derive(Clone, Copy)]
+pub enum EnvKeep {
+    DropVar,
+    KeepVar,
+}
+
+impl Model for EnvKeep {
+    ghost Value = { specs.EnvKeep };
+    ghost DropVar = { specs.DropVar };
+    ghost KeepVar = { specs.KeepVar };
+}
+
+#[derive(Clone, Copy)]
+pub enum HostOs {
+    OsLinux,
+    OsDarwin,
+    OsWin32,
+}
+
+impl Model for HostOs {
+    ghost Value = { specs.HostOs };
+    ghost OsLinux = { specs.OsLinux };
+    ghost OsDarwin = { specs.OsDarwin };
+    ghost OsWin32 = { specs.OsWin32 };
+}
+
+#[derive(Clone, Copy)]
+pub enum RuntimeDirAction {
+    KeepRuntimeDir,
+    UseRunUserUid,
+    LeaveRuntimeDirUnset,
+}
+
+impl Model for RuntimeDirAction {
+    ghost Value = { specs.RuntimeDirAction };
+    ghost KeepRuntimeDir = { specs.KeepRuntimeDir };
+    ghost UseRunUserUid = { specs.UseRunUserUid };
+    ghost LeaveRuntimeDirUnset = { specs.LeaveRuntimeDirUnset };
+}
+
+#[derive(Clone, Copy)]
+pub enum DbusAction {
+    KeepDbus,
+    UseRunUserBus,
+    LeaveDbusUnset,
+}
+
+impl Model for DbusAction {
+    ghost Value = { specs.DbusAction };
+    ghost KeepDbus = { specs.KeepDbus };
+    ghost UseRunUserBus = { specs.UseRunUserBus };
+    ghost LeaveDbusUnset = { specs.LeaveDbusUnset };
+}
+
+#[total]
+pub fn filter_env_var(lane: EnvLane, cls: EnvVarClass, val: ValState) -> EnvKeep
+    ensures def_eq { result ≡ specs.filter_env_var (lane) (cls) (val) }
+{
+    match lane {
+        EnvLane::LaneGeminiKey => match cls {
+                EnvVarClass::VarForbidden => EnvKeep::DropVar,
+                EnvVarClass::VarAllowlisted => match val {
+                        ValState::ValAbsent => EnvKeep::DropVar,
+                        ValState::ValEmpty => EnvKeep::KeepVar,
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                    },
+                EnvVarClass::VarCaCert => match val {
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                        ValState::ValAbsent => EnvKeep::DropVar,
+                        ValState::ValEmpty => EnvKeep::DropVar,
+                    },
+                EnvVarClass::VarGeminiKey => match val {
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                        b2r_local0 => EnvKeep::DropVar,
+                    },
+                EnvVarClass::VarGcpPlatform => EnvKeep::DropVar,
+            },
+        EnvLane::LaneAgentPlatform => match cls {
+                EnvVarClass::VarForbidden => EnvKeep::DropVar,
+                EnvVarClass::VarAllowlisted => match val {
+                        ValState::ValAbsent => EnvKeep::DropVar,
+                        ValState::ValEmpty => EnvKeep::KeepVar,
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                    },
+                EnvVarClass::VarCaCert => match val {
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                        ValState::ValAbsent => EnvKeep::DropVar,
+                        ValState::ValEmpty => EnvKeep::DropVar,
+                    },
+                EnvVarClass::VarGeminiKey => EnvKeep::DropVar,
+                EnvVarClass::VarGcpPlatform => match val {
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                        b2r_local1 => EnvKeep::DropVar,
+                    },
+            },
+        b2r_local2 => match cls {
+                EnvVarClass::VarForbidden => EnvKeep::DropVar,
+                EnvVarClass::VarAllowlisted => match val {
+                        ValState::ValAbsent => EnvKeep::DropVar,
+                        ValState::ValEmpty => EnvKeep::KeepVar,
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                    },
+                EnvVarClass::VarCaCert => match val {
+                        ValState::ValNonEmpty => EnvKeep::KeepVar,
+                        ValState::ValAbsent => EnvKeep::DropVar,
+                        ValState::ValEmpty => EnvKeep::DropVar,
+                    },
+                EnvVarClass::VarGeminiKey => EnvKeep::DropVar,
+                EnvVarClass::VarGcpPlatform => EnvKeep::DropVar,
+            },
+    }
+}
+
+#[total]
+pub fn resolve_linux_runtime_dir(os: HostOs, current: ValState, has_uid: bool, run_user_exists: bool) -> RuntimeDirAction
+    ensures def_eq { result ≡ specs.resolve_linux_runtime_dir (os) (current) (has_uid) (run_user_exists) }
+{
+    match os {
+        HostOs::OsLinux => match current {
+                ValState::ValNonEmpty => RuntimeDirAction::KeepRuntimeDir,
+                ValState::ValAbsent => match has_uid {
+                        true => match run_user_exists {
+                                true => RuntimeDirAction::UseRunUserUid,
+                                b2r_local3 => RuntimeDirAction::LeaveRuntimeDirUnset,
+                            },
+                        b2r_local4 => RuntimeDirAction::LeaveRuntimeDirUnset,
+                    },
+                ValState::ValEmpty => match has_uid {
+                        true => match run_user_exists {
+                                true => RuntimeDirAction::UseRunUserUid,
+                                b2r_local5 => RuntimeDirAction::LeaveRuntimeDirUnset,
+                            },
+                        b2r_local6 => RuntimeDirAction::LeaveRuntimeDirUnset,
+                    },
+            },
+        HostOs::OsDarwin => RuntimeDirAction::LeaveRuntimeDirUnset,
+        HostOs::OsWin32 => RuntimeDirAction::LeaveRuntimeDirUnset,
+    }
+}
+
+#[total]
+pub fn resolve_linux_dbus(os: HostOs, current: ValState, has_uid: bool, bus_exists: bool) -> DbusAction
+    ensures def_eq { result ≡ specs.resolve_linux_dbus (os) (current) (has_uid) (bus_exists) }
+{
+    match os {
+        HostOs::OsLinux => match current {
+                ValState::ValNonEmpty => DbusAction::KeepDbus,
+                ValState::ValAbsent => match has_uid {
+                        true => match bus_exists {
+                                true => DbusAction::UseRunUserBus,
+                                b2r_local7 => DbusAction::LeaveDbusUnset,
+                            },
+                        b2r_local8 => DbusAction::LeaveDbusUnset,
+                    },
+                ValState::ValEmpty => match has_uid {
+                        true => match bus_exists {
+                                true => DbusAction::UseRunUserBus,
+                                b2r_local9 => DbusAction::LeaveDbusUnset,
+                            },
+                        b2r_local10 => DbusAction::LeaveDbusUnset,
+                    },
+            },
+        HostOs::OsDarwin => DbusAction::LeaveDbusUnset,
+        HostOs::OsWin32 => DbusAction::LeaveDbusUnset,
+    }
+}
+
+#[total]
+pub fn missing_one(present: bool) -> u64
+    ensures def_eq { result ≡ specs.missing_one (present) }
+{
+    match present {
+        true => 0u64,
+        false => 1u64,
+    }
+}
+
+#[total]
+pub fn loopback_append_count(has_localhost: bool, has_ipv4: bool, has_ipv6: bool) -> u64
+    requires fits { specs.loopback_append_count_fits (has_localhost) (has_ipv4) (has_ipv6) ≡ true }
+    ensures def_eq { result ≡ specs.loopback_append_count (has_localhost) (has_ipv4) (has_ipv6) }
+{
+    missing_one(has_localhost) + (missing_one(has_ipv4) + missing_one(has_ipv6))
+}

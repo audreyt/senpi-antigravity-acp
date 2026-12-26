@@ -1,0 +1,190 @@
+// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.
+//
+// `(x : T) →` means for every x of type T. Any other `p →` means if p.
+// `a ≡ b` means a equals b.
+// `a ≢ b` means a and b differ.
+
+ghost {
+    from Rattle.senpi_protocol.specs use
+        BodyOk, BodyReadStatus, BodyTooLarge, ClientTransportState, ConnClosed,
+        ErrAborted, ErrAuth, ErrOther, ErrRateLimit, FrameIgnore, HttpMethod,
+        HttpPost, McpMethod, NoticeHold, NoticeTrigger429, Route401, Route404,
+        Route413, SubOverflowCancel, check_sub_output_append, classify_error,
+        classify_jsonrpc_frame, keep_conversation_on_error, on_stdin_error,
+        route_bridge_http, step_notice
+};
+
+#[total]
+pub fn aborted_dominates_all_errors()
+    ensures {
+        (is_auth is_rl : Bool) →
+        classify_error true is_auth is_rl ≡ ErrAborted
+    }
+{}
+
+#[total]
+pub fn auth_dominates_rate_limit_and_other()
+    ensures {
+        (is_rl : Bool) →
+        classify_error false true is_rl ≡ ErrAuth
+    }
+{}
+
+#[total]
+pub fn rate_limit_when_no_abort_or_auth()
+    ensures {
+        classify_error false false true ≡ ErrRateLimit
+    }
+{}
+
+#[total]
+pub fn other_when_no_flags()
+    ensures {
+        classify_error false false false ≡ ErrOther
+    }
+{}
+
+#[total]
+pub fn auth_never_keeps_conversation()
+    ensures {
+        keep_conversation_on_error ErrAuth ≡ false
+    }
+{}
+
+#[total]
+pub fn other_never_keeps_conversation()
+    ensures {
+        keep_conversation_on_error ErrOther ≡ false
+    }
+{}
+
+#[total]
+pub fn quota_hit_always_triggers_429()
+    ensures {
+        (has_held is_prefix : Bool) → (next_len max_len : ℕ) →
+        step_notice has_held is_prefix true next_len max_len ≡ NoticeTrigger429
+    }
+{}
+
+#[total]
+pub fn overlong_notice_never_held()
+    ensures {
+        (has_held is_prefix : Bool) → (max_len excess : ℕ) →
+        step_notice has_held is_prefix false (max_len + (1 + excess)) max_len
+        ≢ NoticeHold
+    }
+{}
+
+#[total]
+pub fn wrong_path_always_404()
+    ensures {
+        (auth_pre : Bool) → (m : HttpMethod) → (bs : BodyReadStatus) →
+        (auth_post json_ok rpc_valid has_id : Bool) → (mm : McpMethod) →
+        (tn_ok : Bool) →
+        route_bridge_http
+            false
+            auth_pre
+            m
+            bs
+            auth_post
+            json_ok
+            rpc_valid
+            has_id
+            mm
+            tn_ok
+        ≡ Route404
+    }
+{}
+
+#[total]
+pub fn unauthed_pre_always_401()
+    ensures {
+        (m : HttpMethod) → (bs : BodyReadStatus) →
+        (auth_post json_ok rpc_valid has_id : Bool) → (mm : McpMethod) →
+        (tn_ok : Bool) →
+        route_bridge_http
+            true
+            false
+            m
+            bs
+            auth_post
+            json_ok
+            rpc_valid
+            has_id
+            mm
+            tn_ok
+        ≡ Route401
+    }
+{}
+
+#[total]
+pub fn unauthed_post_always_401()
+    ensures {
+        (json_ok rpc_valid has_id : Bool) → (mm : McpMethod) → (tn_ok : Bool) →
+        route_bridge_http
+            true
+            true
+            HttpPost
+            BodyOk
+            false
+            json_ok
+            rpc_valid
+            has_id
+            mm
+            tn_ok
+        ≡ Route401
+    }
+{}
+
+#[total]
+pub fn body_too_large_returns_413()
+    ensures {
+        (auth_post json_ok rpc_valid has_id : Bool) → (mm : McpMethod) →
+        (tn_ok : Bool) →
+        route_bridge_http
+            true
+            true
+            HttpPost
+            BodyTooLarge
+            auth_post
+            json_ok
+            rpc_valid
+            has_id
+            mm
+            tn_ok
+        ≡ Route413
+    }
+{}
+
+#[total]
+pub fn non_int_id_never_matches_response()
+    ensures {
+        (is_obj has_id matches : Bool) →
+        classify_jsonrpc_frame is_obj false has_id false matches ≡ FrameIgnore
+    }
+{}
+
+#[total]
+pub fn unmatched_id_never_matches_response()
+    ensures {
+        (is_obj has_id safe_int : Bool) →
+        classify_jsonrpc_frame is_obj false has_id safe_int false ≡ FrameIgnore
+    }
+{}
+
+#[total]
+pub fn stdin_error_always_closes()
+    ensures {
+        (st : ClientTransportState) →
+        on_stdin_error st ≡ ConnClosed
+    }
+{}
+
+#[total]
+pub fn sub_append_never_exceeds_max()
+    ensures {
+        (cur_len add_len max_len excess : ℕ) →
+        (cur_len + add_len) ≡ (max_len + (1 + excess)) →
+        check_sub_output_append cur_len add_len max_len ≡ SubOverflowCancel
+    }
+{}

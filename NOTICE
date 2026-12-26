@@ -1,0 +1,19 @@
+NOTICE
+
+senpi-antigravity-acp (MIT License, Copyright (c) 2026 Audrey Tang) incorporates
+and depends on the following third-party components:
+
+1. Bend 2 Compiler Runtime (Apache License 2.0)
+   Each generated kernel module in src/core/*.generated.mjs is emitted by
+   Bend 2.0.41 (revision 4196f030447ad669a56a6fefa061203d8d0c1d5b) and embeds
+   Bend's Apache-2.0 runtime license text inline.
+
+2. bend2rattle 0.3.0 (CC0 1.0 Universal, devDependency)
+   Used at development/verification time for structural translation, Bend
+   read-back checking, AnTT proof checking, AnTT Mathlib verification, and
+   Lean 4.37.1 library emission. Not required at runtime.
+
+3. Upstream Rattle / AnTT (anthropics/rattle)
+   Used offline for AnTT proof checking and x86-64-v3 ELF machine-code
+   verification (receipts recorded in proofs/rattle-x86_64-receipts.json).
+   Not distributed in this package and not required at runtime.
