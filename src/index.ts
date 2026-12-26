@@ -121,7 +121,7 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
   const toolSearchOverlaysBySession = new Map<string, Map<string, ToolSearchBridgeOverlay>>();
   const ownedSessionKeys = new Set<string>();
   const agentDir = getAgentDir();
-  registerSubscriptionTools(pi, agentDir);
+  let subscriptionWarning = registerSubscriptionTools(pi, agentDir);
   const cachePath = join(agentDir, "antigravity-acp", "models.json");
   const availabilityCachePath = join(agentDir, "antigravity-acp", "availability.json");
   const loadSettings = (cwd = currentCwd): AntigravityAcpSettings =>
@@ -249,6 +249,10 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
 
   pi.on("session_start", async (event: { readonly reason?: string }, ctx) => {
     if (ctx.cwd) currentCwd = ctx.cwd;
+    if (subscriptionWarning !== undefined && ctx.ui !== undefined) {
+      ctx.ui.notify(subscriptionWarning, "warning");
+      subscriptionWarning = undefined;
+    }
     const sessionId = ctx.sessionManager.getSessionId();
     ownedSessionKeys.add(sessionId);
     if (event.reason === "new" || event.reason === "fork") {

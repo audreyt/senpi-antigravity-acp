@@ -216,6 +216,23 @@ describe("subscription delegation tools & runtime validator (zero zod)", () => {
     });
   });
 
+  test.each([
+    [{}, { SENPI_ANTIGRAVITY_ACP_SUBSCRIPTION_ENABLED: "yes" }, /SENPI_ANTIGRAVITY_ACP_SUBSCRIPTION_ENABLED="yes"/],
+    [{ subscription: { enabled: "true" } }, {}, /subscription\.enabled must be true or false \(got "true"\)/],
+  ])("returns a warning instead of silently hiding tools for invalid opt-in %#", (aacp, env, message) => {
+    const root = directory();
+    writeFileSync(join(root, "settings.json"), JSON.stringify({ antigravityAcpProvider: aacp }));
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    const names: string[] = [];
+    const warning = registerSubscriptionTools({ registerTool: (tool) => names.push(tool.name) }, root);
+    expect(names).toEqual([]);
+    expect(warning).toMatch(message);
+  });
+
+  test("returns no warning when opt-in is simply unset", () => {
+    expect(registerSubscriptionTools({ registerTool() {} }, directory())).toBeUndefined();
+  });
+
   test("validateSubscriptionTask enforces strict zero-zod schema", () => {
     expect(validateSubscriptionTask({ task: "hi", model: "m" })).toEqual({
       task: "hi",
