@@ -172,6 +172,21 @@ describe("executable resolution (S3 fail-closed)", () => {
     ).toThrow(AgyNotInstalledError);
   });
 
+  test("names a bad env executable once when settings already merged the same path", () => {
+    // loadAntigravityAcpSettingsFromDisk copies SENPI_ANTIGRAVITY_ACP_EXECUTABLE into executablePath.
+    expect(() =>
+      resolveAgyExecutable(
+        { executablePath: "/bad/env-agy" },
+        {
+          env: { SENPI_ANTIGRAVITY_ACP_EXECUTABLE: "/bad/env-agy", PATH: "/usr/bin" },
+          homedir: makeTempDir(),
+          pathExists: () => false,
+          isExecutable: () => false,
+        },
+      ),
+    ).toThrow(/Tried: \/bad\/env-agy$/);
+  });
+
   test("prefers valid env exe over setting exe and searches PATH only when both unset", () => {
     const dir = makeTempDir();
     const deps = {
