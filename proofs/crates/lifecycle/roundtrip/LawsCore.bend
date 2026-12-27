@@ -1271,6 +1271,10 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{""},
     SData{DataDecl{"SessPhase", [CtorDecl{"PhaseIdle", [], "SessPhase"}, CtorDecl{"PhaseStarting", [], "SessPhase"}, CtorDecl{"PhaseActive", [], "SessPhase"}, CtorDecl{"PhaseParked", [], "SessPhase"}, CtorDecl{"PhaseDetaching", [], "SessPhase"}, CtorDecl{"PhaseDetachedReady", [], "SessPhase"}, CtorDecl{"PhaseClosed", [], "SessPhase"}]}},
     SOther{""},
+    SData{DataDecl{"TurnTransitionResult", [CtorDecl{"MkTurnTransition", ["Bool", "SessPhase", "Bool"], "TurnTransitionResult"}]}},
+    SOther{""},
+    SData{DataDecl{"TurnTransitionEvent", [CtorDecl{"TurnBeginDispatch", [], "TurnTransitionEvent"}, CtorDecl{"TurnResumeParked", [], "TurnTransitionEvent"}, CtorDecl{"TurnEndOrCancel", [], "TurnTransitionEvent"}]}},
+    SOther{""},
     SData{DataDecl{"ContDecision", [CtorDecl{"ContResume", [], "ContDecision"}, CtorDecl{"ContDeltaIdle", [], "ContDecision"}, CtorDecl{"ContFreshSpawn", [], "ContDecision"}, CtorDecl{"ContBusyError", [], "ContDecision"}]}},
     SOther{""},
     SData{DataDecl{"PendingMix", [CtorDecl{"MixNone", [], "PendingMix"}, CtorDecl{"MixAllParked", [], "PendingMix"}, CtorDecl{"MixAllDetached", [], "PendingMix"}, CtorDecl{"MixPartial", [], "PendingMix"}]}},
@@ -1300,14 +1304,26 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{"unfoldable pub can_dispatch_prompt : SessPhase → Bool"},
     SOther{"can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])"},
     SOther{""},
+    SOther{"unfoldable pub turn_transition_allowed : TurnTransitionResult → Bool"},
+    SOther{"turn_transition_allowed res = (elim (res) [ MkTurnTransition b2r_local1 b2r_local2 b2r_local3 ↦ b2r_local1 ])"},
+    SOther{""},
+    SOther{"unfoldable pub turn_transition_active : TurnTransitionResult → Bool"},
+    SOther{"turn_transition_active res = (elim (res) [ MkTurnTransition b2r_local4 b2r_local5 b2r_local6 ↦ b2r_local6 ])"},
+    SOther{""},
+    SOther{"unfoldable pub step_turn_ev : TurnTransitionEvent → SessPhase → TurnTransitionResult"},
+    SOther{"step_turn_ev ev phase = (elim (ev) [ TurnBeginDispatch ↦ (elim (phase) [ PhaseIdle ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseDetachedReady ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseParked) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnResumeParked ↦ (elim (phase) [ PhaseParked ↦ (MkTurnTransition (true) (PhaseParked) (true)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnEndOrCancel ↦ (elim (phase) [ PhaseActive ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) ])"},
+    SOther{""},
+    SOther{"unfoldable pub step_turn_phase : SessPhase → TurnTransitionEvent → TurnTransitionResult"},
+    SOther{"step_turn_phase phase ev = (step_turn_ev (ev) (phase))"},
+    SOther{""},
     SOther{"unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision"},
-    SOther{"decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local1 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local1) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])"},
+    SOther{"decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local10 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local10) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])"},
     SOther{""},
     SOther{"unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction"},
     SOther{"decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])"},
     SOther{""},
     SOther{"unfoldable pub step_call_ev : CallEvent → CallState → CallState"},
-    SOther{"step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local6 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local8 ↦ (cond (b2r_local8) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])"},
+    SOther{"step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local15 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local17 ↦ (cond (b2r_local17) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])"},
     SOther{""},
     SOther{"unfoldable pub step_call_state : CallState → CallEvent → CallState"},
     SOther{"step_call_state st ev = (step_call_ev (ev) (st))"},
@@ -1317,10 +1333,17 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{""},
     SOther{"unfoldable pub scan_newest_binding : BranchList → BindLookup"},
     SOther{"scan_newest_binding BranchNil = BindNone"},
-    SOther{"scan_newest_binding (BranchCons BrNone b2r_local13) = (scan_newest_binding (b2r_local13))"},
-    SOther{"scan_newest_binding (BranchCons BrBindingValid b2r_local13) = BindFound"},
-    SOther{"scan_newest_binding (BranchCons BrBindingCorrupt b2r_local13) = BindNone"},
-    SOther{"scan_newest_binding (BranchCons BrCompaction b2r_local13) = BindNone"},
+    SOther{"scan_newest_binding (BranchCons BrNone b2r_local22) = (scan_newest_binding (b2r_local22))"}
+  ]
+
+def spec_parts_text_0() -> {show_spec_parts(spec_parts_0()) == ["from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌", "from Rattle.core.specs.Traits.Cmp use text_eq", "from Prim.Native.Nat use zero, suc", "", "abbrev pub str_eq : List ℕ → List ℕ → Bool", "str_eq a b = text_eq a b", "", "abbrev pub str_is_empty : List ℕ → Bool", "str_is_empty [] = true", "str_is_empty (_ ∷ _) = false", "", "pub data SessPhase : Type 0 where", "  PhaseIdle : SessPhase", "  PhaseStarting : SessPhase", "  PhaseActive : SessPhase", "  PhaseParked : SessPhase", "  PhaseDetaching : SessPhase", "  PhaseDetachedReady : SessPhase", "  PhaseClosed : SessPhase", "", "pub data TurnTransitionResult : Type 0 where", "  MkTurnTransition : Bool → SessPhase → Bool → TurnTransitionResult", "", "pub data TurnTransitionEvent : Type 0 where", "  TurnBeginDispatch : TurnTransitionEvent", "  TurnResumeParked : TurnTransitionEvent", "  TurnEndOrCancel : TurnTransitionEvent", "", "pub data ContDecision : Type 0 where", "  ContResume : ContDecision", "  ContDeltaIdle : ContDecision", "  ContFreshSpawn : ContDecision", "  ContBusyError : ContDecision", "", "pub data PendingMix : Type 0 where", "  MixNone : PendingMix", "  MixAllParked : PendingMix", "  MixAllDetached : PendingMix", "  MixPartial : PendingMix", "", "pub data ToolResAction : Type 0 where", "  ResNoOp : ToolResAction", "  ResReplyParked : ToolResAction", "  ResDetachFirst : ToolResAction", "  ResReplyDetached : ToolResAction", "", "pub data CallEvent : Type 0 where", "  EvClaim : CallEvent", "  EvPark : CallEvent", "  EvBeginDetach : CallEvent", "  EvAbort : CallEvent", "  EvFinishDetach : CallEvent", "  EvComplete : CallEvent", "  EvReset : CallEvent", "", "pub data CallState : Type 0 where", "  CallQueued : CallState", "  CallActive : CallState", "  CallParked : CallState", "  CallDetaching : Bool → CallState", "  CallDetached : CallState", "  CallAborted : CallState", "", "pub data BranchEntryKind : Type 0 where", "  BrNone : BranchEntryKind", "  BrBindingValid : BranchEntryKind", "  BrBindingCorrupt : BranchEntryKind", "  BrCompaction : BranchEntryKind", "", "pub data BranchList : Type 0 where", "  BranchNil : BranchList", "  BranchCons : BranchEntryKind → BranchList → BranchList", "", "pub data BindLookup : Type 0 where", "  BindNone : BindLookup", "  BindFound : BindLookup", "", "pub data CleanupDecision : Type 0 where", "  RemoveNow : CleanupDecision", "  PreserveLiveOwner : CleanupDecision", "  PreserveGenMismatch : CleanupDecision", "  PreserveInUse : CleanupDecision", "", "pub data BridgeStopDecision : Type 0 where", "  KeepBridge : BridgeStopDecision", "  StopBridge : BridgeStopDecision", "", "pub data BridgeState : Type 0 where", "  MkBridgeState : Bool → ℕ → Bool → BridgeState", "", "abbrev pub b2r_size_BranchList : BranchList → ℕ", "b2r_size_BranchList BranchNil = 1", "b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)", "", "unfoldable pub can_dispatch_prompt : SessPhase → Bool", "can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])", "", "unfoldable pub turn_transition_allowed : TurnTransitionResult → Bool", "turn_transition_allowed res = (elim (res) [ MkTurnTransition b2r_local1 b2r_local2 b2r_local3 ↦ b2r_local1 ])", "", "unfoldable pub turn_transition_active : TurnTransitionResult → Bool", "turn_transition_active res = (elim (res) [ MkTurnTransition b2r_local4 b2r_local5 b2r_local6 ↦ b2r_local6 ])", "", "unfoldable pub step_turn_ev : TurnTransitionEvent → SessPhase → TurnTransitionResult", "step_turn_ev ev phase = (elim (ev) [ TurnBeginDispatch ↦ (elim (phase) [ PhaseIdle ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseDetachedReady ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseParked) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnResumeParked ↦ (elim (phase) [ PhaseParked ↦ (MkTurnTransition (true) (PhaseParked) (true)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnEndOrCancel ↦ (elim (phase) [ PhaseActive ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) ])", "", "unfoldable pub step_turn_phase : SessPhase → TurnTransitionEvent → TurnTransitionResult", "step_turn_phase phase ev = (step_turn_ev (ev) (phase))", "", "unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision", "decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local10 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local10) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])", "", "unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction", "decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])", "", "unfoldable pub step_call_ev : CallEvent → CallState → CallState", "step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local15 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local17 ↦ (cond (b2r_local17) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])", "", "unfoldable pub step_call_state : CallState → CallEvent → CallState", "step_call_state st ev = (step_call_ev (ev) (st))", "", "unfoldable pub call_is_detached_visible : CallState → Bool", "call_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])", "", "unfoldable pub scan_newest_binding : BranchList → BindLookup", "scan_newest_binding BranchNil = BindNone", "scan_newest_binding (BranchCons BrNone b2r_local22) = (scan_newest_binding (b2r_local22))"] : List<&2, String>}:
+  {==}
+
+def spec_parts_1() -> List<&2, SpecPart>:
+  [
+    SOther{"scan_newest_binding (BranchCons BrBindingValid b2r_local22) = BindFound"},
+    SOther{"scan_newest_binding (BranchCons BrBindingCorrupt b2r_local22) = BindNone"},
+    SOther{"scan_newest_binding (BranchCons BrCompaction b2r_local22) = BindNone"},
     SOther{""},
     SOther{"unfoldable pub is_evictable : SessPhase → Bool → Bool"},
     SOther{"is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])"},
@@ -1332,10 +1355,10 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{"decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))"},
     SOther{""},
     SOther{"unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision"},
-    SOther{"bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local15 ↦ KeepBridge ]) ])"},
+    SOther{"bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local24 ↦ KeepBridge ]) ])"},
     SOther{""},
     SOther{"unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision"},
-    SOther{"decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local16 b2r_local17 b2r_local18 ↦ (bridge_stop_check (b2r_local16) (b2r_local17) (b2r_local18)) ])"},
+    SOther{"decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local25 b2r_local26 b2r_local27 ↦ (bridge_stop_check (b2r_local25) (b2r_local26) (b2r_local27)) ])"},
     SOther{""},
     SOther{"unfoldable pub is_delta_decision : ContDecision → Bool"},
     SOther{"is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])"},
@@ -1344,11 +1367,11 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{"is_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])"}
   ]
 
-def spec_parts_text_0() -> {show_spec_parts(spec_parts_0()) == ["from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌", "from Rattle.core.specs.Traits.Cmp use text_eq", "from Prim.Native.Nat use zero, suc", "", "abbrev pub str_eq : List ℕ → List ℕ → Bool", "str_eq a b = text_eq a b", "", "abbrev pub str_is_empty : List ℕ → Bool", "str_is_empty [] = true", "str_is_empty (_ ∷ _) = false", "", "pub data SessPhase : Type 0 where", "  PhaseIdle : SessPhase", "  PhaseStarting : SessPhase", "  PhaseActive : SessPhase", "  PhaseParked : SessPhase", "  PhaseDetaching : SessPhase", "  PhaseDetachedReady : SessPhase", "  PhaseClosed : SessPhase", "", "pub data ContDecision : Type 0 where", "  ContResume : ContDecision", "  ContDeltaIdle : ContDecision", "  ContFreshSpawn : ContDecision", "  ContBusyError : ContDecision", "", "pub data PendingMix : Type 0 where", "  MixNone : PendingMix", "  MixAllParked : PendingMix", "  MixAllDetached : PendingMix", "  MixPartial : PendingMix", "", "pub data ToolResAction : Type 0 where", "  ResNoOp : ToolResAction", "  ResReplyParked : ToolResAction", "  ResDetachFirst : ToolResAction", "  ResReplyDetached : ToolResAction", "", "pub data CallEvent : Type 0 where", "  EvClaim : CallEvent", "  EvPark : CallEvent", "  EvBeginDetach : CallEvent", "  EvAbort : CallEvent", "  EvFinishDetach : CallEvent", "  EvComplete : CallEvent", "  EvReset : CallEvent", "", "pub data CallState : Type 0 where", "  CallQueued : CallState", "  CallActive : CallState", "  CallParked : CallState", "  CallDetaching : Bool → CallState", "  CallDetached : CallState", "  CallAborted : CallState", "", "pub data BranchEntryKind : Type 0 where", "  BrNone : BranchEntryKind", "  BrBindingValid : BranchEntryKind", "  BrBindingCorrupt : BranchEntryKind", "  BrCompaction : BranchEntryKind", "", "pub data BranchList : Type 0 where", "  BranchNil : BranchList", "  BranchCons : BranchEntryKind → BranchList → BranchList", "", "pub data BindLookup : Type 0 where", "  BindNone : BindLookup", "  BindFound : BindLookup", "", "pub data CleanupDecision : Type 0 where", "  RemoveNow : CleanupDecision", "  PreserveLiveOwner : CleanupDecision", "  PreserveGenMismatch : CleanupDecision", "  PreserveInUse : CleanupDecision", "", "pub data BridgeStopDecision : Type 0 where", "  KeepBridge : BridgeStopDecision", "  StopBridge : BridgeStopDecision", "", "pub data BridgeState : Type 0 where", "  MkBridgeState : Bool → ℕ → Bool → BridgeState", "", "abbrev pub b2r_size_BranchList : BranchList → ℕ", "b2r_size_BranchList BranchNil = 1", "b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)", "", "unfoldable pub can_dispatch_prompt : SessPhase → Bool", "can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])", "", "unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision", "decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local1 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local1) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])", "", "unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction", "decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])", "", "unfoldable pub step_call_ev : CallEvent → CallState → CallState", "step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local6 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local8 ↦ (cond (b2r_local8) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])", "", "unfoldable pub step_call_state : CallState → CallEvent → CallState", "step_call_state st ev = (step_call_ev (ev) (st))", "", "unfoldable pub call_is_detached_visible : CallState → Bool", "call_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])", "", "unfoldable pub scan_newest_binding : BranchList → BindLookup", "scan_newest_binding BranchNil = BindNone", "scan_newest_binding (BranchCons BrNone b2r_local13) = (scan_newest_binding (b2r_local13))", "scan_newest_binding (BranchCons BrBindingValid b2r_local13) = BindFound", "scan_newest_binding (BranchCons BrBindingCorrupt b2r_local13) = BindNone", "scan_newest_binding (BranchCons BrCompaction b2r_local13) = BindNone", "", "unfoldable pub is_evictable : SessPhase → Bool → Bool", "is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])", "", "unfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision", "decide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))", "", "unfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision", "decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))", "", "unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision", "bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local15 ↦ KeepBridge ]) ])", "", "unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision", "decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local16 b2r_local17 b2r_local18 ↦ (bridge_stop_check (b2r_local16) (b2r_local17) (b2r_local18)) ])", "", "unfoldable pub is_delta_decision : ContDecision → Bool", "is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])", "", "unfoldable pub is_idle_phase : SessPhase → Bool", "is_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])"] : List<&2, String>}:
+def spec_parts_text_1() -> {show_spec_parts(spec_parts_1()) == ["scan_newest_binding (BranchCons BrBindingValid b2r_local22) = BindFound", "scan_newest_binding (BranchCons BrBindingCorrupt b2r_local22) = BindNone", "scan_newest_binding (BranchCons BrCompaction b2r_local22) = BindNone", "", "unfoldable pub is_evictable : SessPhase → Bool → Bool", "is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])", "", "unfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision", "decide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))", "", "unfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision", "decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))", "", "unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision", "bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local24 ↦ KeepBridge ]) ])", "", "unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision", "decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local25 b2r_local26 b2r_local27 ↦ (bridge_stop_check (b2r_local25) (b2r_local26) (b2r_local27)) ])", "", "unfoldable pub is_delta_decision : ContDecision → Bool", "is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])", "", "unfoldable pub is_idle_phase : SessPhase → Bool", "is_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])"] : List<&2, String>}:
   {==}
 
 def spec_parts() -> List<&2, SpecPart>:
-  spec_parts_0()
+  List.append(&2, SpecPart, spec_parts_0(), spec_parts_1())
 
 def spec_datas() -> List<&2, DataDecl>:
   spec_part_datas(spec_parts())
@@ -1363,12 +1386,16 @@ def laws_rt_0() -> List<&2, Part>:
     Note{"// `(x : T) →` means for every x of type T. Any other `p →` means if p."},
     Note{"// `a ≡ b` means a equals b."},
     Note{""},
-    Specs{"senpi_lifecycle", [["BindNone", "BrBindingCorrupt", "BrCompaction", "BranchCons", "BranchList"], ["CallAborted", "CallDetached", "CallDetaching", "EvAbort", "EvFinishDetach"], ["KeepBridge", "MixAllParked", "MixPartial", "MkBridgeState", "PhaseActive"], ["PhaseDetaching", "PhaseParked", "PreserveGenMismatch", "PreserveLiveOwner"], ["ResDetachFirst", "ResReplyParked", "SessPhase", "StopBridge"], ["call_is_detached_visible", "can_dispatch_prompt", "decide_bridge_stop_if_idle"], ["decide_continuity", "decide_tool_resolution", "decide_workspace_prune"], ["decide_workspace_remove", "is_delta_decision", "is_evictable", "is_idle_phase"], ["scan_newest_binding", "step_call_state"]]},
+    Specs{"senpi_lifecycle", [["BindNone", "BrBindingCorrupt", "BrCompaction", "BranchCons", "BranchList"], ["CallAborted", "CallDetached", "CallDetaching", "EvAbort", "EvFinishDetach"], ["KeepBridge", "MixAllParked", "MixPartial", "MkBridgeState", "PhaseActive"], ["PhaseDetaching", "PhaseParked", "PreserveGenMismatch", "PreserveLiveOwner"], ["ResDetachFirst", "ResReplyParked", "SessPhase", "StopBridge", "TurnBeginDispatch"], ["TurnEndOrCancel", "call_is_detached_visible", "can_dispatch_prompt"], ["decide_bridge_stop_if_idle", "decide_continuity", "decide_tool_resolution"], ["decide_workspace_prune", "decide_workspace_remove", "is_delta_decision"], ["is_evictable", "is_idle_phase", "scan_newest_binding", "step_call_state"], ["step_turn_phase", "turn_transition_active", "turn_transition_allowed"]]},
     Has{KLaw{[], "delta_implies_idle_phase", None{}, ["", "        (p : SessPhase) → (hb hm nb : Bool) →", "        is_delta_decision (decide_continuity p hb hm nb) ≡ true →", "        is_idle_phase p ≡ true", "    "]}},
     Has{KLaw{[], "delta_implies_dispatchable", None{}, ["", "        (p : SessPhase) → (hb hm nb : Bool) →", "        is_delta_decision (decide_continuity p hb hm nb) ≡ true →", "        can_dispatch_prompt p ≡ true", "    "]}},
     Has{KLaw{[], "active_never_dispatches", None{}, ["", "        can_dispatch_prompt PhaseActive ≡ false", "    "]}},
     Has{KLaw{[], "parked_never_dispatches", None{}, ["", "        can_dispatch_prompt PhaseParked ≡ false", "    "]}},
     Has{KLaw{[], "detaching_never_dispatches", None{}, ["", "        can_dispatch_prompt PhaseDetaching ≡ false", "    "]}},
+    Has{KLaw{[], "dispatch_begin_matches_can_dispatch", None{}, ["", "        (p : SessPhase) →", "        turn_transition_allowed (step_turn_phase p TurnBeginDispatch)", "        ≡ can_dispatch_prompt p", "    "]}},
+    Has{KLaw{[], "dispatch_begin_sets_turn_active", None{}, ["", "        (p : SessPhase) →", "        can_dispatch_prompt p ≡ true →", "        turn_transition_active (step_turn_phase p TurnBeginDispatch) ≡ true", "    "]}},
+    Has{KLaw{[], "dispatch_begin_active_refused", None{}, ["", "        turn_transition_allowed (step_turn_phase PhaseActive TurnBeginDispatch)", "        ≡ false", "    "]}},
+    Has{KLaw{[], "cancel_always_clears_turn_active", None{}, ["", "        (p : SessPhase) →", "        turn_transition_active (step_turn_phase p TurnEndOrCancel) ≡ false", "    "]}},
     Has{KLaw{[], "mixed_results_always_detach_first", None{}, ["", "        (tc cc sc : Bool) →", "        decide_tool_resolution MixPartial tc cc sc ≡ ResDetachFirst", "    "]}},
     Has{KLaw{[], "tools_change_detaches_parked", None{}, ["", "        (cc sc : Bool) →", "        decide_tool_resolution MixAllParked true cc sc ≡ ResDetachFirst", "    "]}},
     Has{KLaw{[], "controls_change_detaches_parked", None{}, ["", "        (tc sc : Bool) →", "        decide_tool_resolution MixAllParked tc true sc ≡ ResDetachFirst", "    "]}},
@@ -1387,7 +1414,7 @@ def laws_rt_0() -> List<&2, Part>:
     Has{KLaw{[], "idle_bridge_with_zero_leases_stops", None{}, ["", "        decide_bridge_stop_if_idle (MkBridgeState true 0 false) ≡ StopBridge", "    "]}}
   ]
 
-def laws_rt_text_0() -> {show_parts(laws_rt_0()) == ["// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.", "//", "// `(x : T) →` means for every x of type T. Any other `p →` means if p.", "// `a ≡ b` means a equals b.", "", "ghost {", "    from Rattle.senpi_lifecycle.specs use", "        BindNone, BrBindingCorrupt, BrCompaction, BranchCons, BranchList,", "        CallAborted, CallDetached, CallDetaching, EvAbort, EvFinishDetach,", "        KeepBridge, MixAllParked, MixPartial, MkBridgeState, PhaseActive,", "        PhaseDetaching, PhaseParked, PreserveGenMismatch, PreserveLiveOwner,", "        ResDetachFirst, ResReplyParked, SessPhase, StopBridge,", "        call_is_detached_visible, can_dispatch_prompt, decide_bridge_stop_if_idle,", "        decide_continuity, decide_tool_resolution, decide_workspace_prune,", "        decide_workspace_remove, is_delta_decision, is_evictable, is_idle_phase,", "        scan_newest_binding, step_call_state", "};", "", "#[total]", "pub fn delta_implies_idle_phase()", "    ensures {", "        (p : SessPhase) → (hb hm nb : Bool) →", "        is_delta_decision (decide_continuity p hb hm nb) ≡ true →", "        is_idle_phase p ≡ true", "    }", "{}", "", "#[total]", "pub fn delta_implies_dispatchable()", "    ensures {", "        (p : SessPhase) → (hb hm nb : Bool) →", "        is_delta_decision (decide_continuity p hb hm nb) ≡ true →", "        can_dispatch_prompt p ≡ true", "    }", "{}", "", "#[total]", "pub fn active_never_dispatches()", "    ensures {", "        can_dispatch_prompt PhaseActive ≡ false", "    }", "{}", "", "#[total]", "pub fn parked_never_dispatches()", "    ensures {", "        can_dispatch_prompt PhaseParked ≡ false", "    }", "{}", "", "#[total]", "pub fn detaching_never_dispatches()", "    ensures {", "        can_dispatch_prompt PhaseDetaching ≡ false", "    }", "{}", "", "#[total]", "pub fn mixed_results_always_detach_first()", "    ensures {", "        (tc cc sc : Bool) →", "        decide_tool_resolution MixPartial tc cc sc ≡ ResDetachFirst", "    }", "{}", "", "#[total]", "pub fn tools_change_detaches_parked()", "    ensures {", "        (cc sc : Bool) →", "        decide_tool_resolution MixAllParked true cc sc ≡ ResDetachFirst", "    }", "{}", "", "#[total]", "pub fn controls_change_detaches_parked()", "    ensures {", "        (tc sc : Bool) →", "        decide_tool_resolution MixAllParked tc true sc ≡ ResDetachFirst", "    }", "{}", "", "#[total]", "pub fn system_prompt_alone_keeps_parked()", "    ensures {", "        (sc : Bool) →", "        decide_tool_resolution MixAllParked false false sc ≡ ResReplyParked", "    }", "{}", "", "#[total]", "pub fn abort_mid_detach_stays_private()", "    ensures {", "        (aborted : Bool) →", "        call_is_detached_visible (step_call_state (CallDetaching aborted) EvAbort)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn finish_detach_publishes_aborted()", "    ensures {", "        (aborted : Bool) →", "        step_call_state", "            (step_call_state (CallDetaching aborted) EvAbort)", "            EvFinishDetach", "        ≡ CallAborted", "    }", "{}", "", "#[total]", "pub fn finish_detach_publishes_detached()", "    ensures {", "        step_call_state (CallDetaching false) EvFinishDetach ≡ CallDetached", "    }", "{}", "", "#[total]", "pub fn compaction_blocks_binding()", "    ensures {", "        (rest : BranchList) →", "        scan_newest_binding (BranchCons BrCompaction rest) ≡ BindNone", "    }", "{}", "", "#[total]", "pub fn corrupt_binding_fails_closed()", "    ensures {", "        (rest : BranchList) →", "        scan_newest_binding (BranchCons BrBindingCorrupt rest) ≡ BindNone", "    }", "{}", "", "#[total]", "pub fn non_idle_never_evicted()", "    ensures {", "        (p : SessPhase) → (pending : Bool) →", "        is_idle_phase p ≡ false →", "        is_evictable p pending ≡ false", "    }", "{}", "", "#[total]", "pub fn remove_gen_mismatch_preserves()", "    ensures {", "        (exp gap : ℕ) → (live in_use : Bool) →", "        decide_workspace_remove exp (exp + (1 + gap)) live in_use", "        ≡ PreserveGenMismatch", "    }", "{}", "", "#[total]", "pub fn remove_live_owner_preserves()", "    ensures {", "        (gen : ℕ) → (in_use : Bool) →", "        decide_workspace_remove gen gen true in_use ≡ PreserveLiveOwner", "    }", "{}", "", "#[total]", "pub fn prune_gen_mismatch_preserves()", "    ensures {", "        (exp gap : ℕ) → (live expired : Bool) →", "        decide_workspace_prune exp (exp + (1 + gap)) live expired", "        ≡ PreserveGenMismatch", "    }", "{}", "", "#[total]", "pub fn prune_live_owner_preserves()", "    ensures {", "        (gen : ℕ) → (expired : Bool) →", "        decide_workspace_prune gen gen true expired ≡ PreserveLiveOwner", "    }", "{}", "", "#[total]", "pub fn active_lease_blocks_bridge_stop()", "    ensures {", "        (running : Bool) → (rest : ℕ) → (io : Bool) →", "        decide_bridge_stop_if_idle (MkBridgeState running (1 + rest) io)", "        ≡ KeepBridge", "    }", "{}", "", "#[total]", "pub fn idle_bridge_with_zero_leases_stops()", "    ensures {", "        decide_bridge_stop_if_idle (MkBridgeState true 0 false) ≡ StopBridge", "    }", "{}", ""] : List<&2, String>}:
+def laws_rt_text_0() -> {show_parts(laws_rt_0()) == ["// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.", "//", "// `(x : T) →` means for every x of type T. Any other `p →` means if p.", "// `a ≡ b` means a equals b.", "", "ghost {", "    from Rattle.senpi_lifecycle.specs use", "        BindNone, BrBindingCorrupt, BrCompaction, BranchCons, BranchList,", "        CallAborted, CallDetached, CallDetaching, EvAbort, EvFinishDetach,", "        KeepBridge, MixAllParked, MixPartial, MkBridgeState, PhaseActive,", "        PhaseDetaching, PhaseParked, PreserveGenMismatch, PreserveLiveOwner,", "        ResDetachFirst, ResReplyParked, SessPhase, StopBridge, TurnBeginDispatch,", "        TurnEndOrCancel, call_is_detached_visible, can_dispatch_prompt,", "        decide_bridge_stop_if_idle, decide_continuity, decide_tool_resolution,", "        decide_workspace_prune, decide_workspace_remove, is_delta_decision,", "        is_evictable, is_idle_phase, scan_newest_binding, step_call_state,", "        step_turn_phase, turn_transition_active, turn_transition_allowed", "};", "", "#[total]", "pub fn delta_implies_idle_phase()", "    ensures {", "        (p : SessPhase) → (hb hm nb : Bool) →", "        is_delta_decision (decide_continuity p hb hm nb) ≡ true →", "        is_idle_phase p ≡ true", "    }", "{}", "", "#[total]", "pub fn delta_implies_dispatchable()", "    ensures {", "        (p : SessPhase) → (hb hm nb : Bool) →", "        is_delta_decision (decide_continuity p hb hm nb) ≡ true →", "        can_dispatch_prompt p ≡ true", "    }", "{}", "", "#[total]", "pub fn active_never_dispatches()", "    ensures {", "        can_dispatch_prompt PhaseActive ≡ false", "    }", "{}", "", "#[total]", "pub fn parked_never_dispatches()", "    ensures {", "        can_dispatch_prompt PhaseParked ≡ false", "    }", "{}", "", "#[total]", "pub fn detaching_never_dispatches()", "    ensures {", "        can_dispatch_prompt PhaseDetaching ≡ false", "    }", "{}", "", "#[total]", "pub fn dispatch_begin_matches_can_dispatch()", "    ensures {", "        (p : SessPhase) →", "        turn_transition_allowed (step_turn_phase p TurnBeginDispatch)", "        ≡ can_dispatch_prompt p", "    }", "{}", "", "#[total]", "pub fn dispatch_begin_sets_turn_active()", "    ensures {", "        (p : SessPhase) →", "        can_dispatch_prompt p ≡ true →", "        turn_transition_active (step_turn_phase p TurnBeginDispatch) ≡ true", "    }", "{}", "", "#[total]", "pub fn dispatch_begin_active_refused()", "    ensures {", "        turn_transition_allowed (step_turn_phase PhaseActive TurnBeginDispatch)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn cancel_always_clears_turn_active()", "    ensures {", "        (p : SessPhase) →", "        turn_transition_active (step_turn_phase p TurnEndOrCancel) ≡ false", "    }", "{}", "", "#[total]", "pub fn mixed_results_always_detach_first()", "    ensures {", "        (tc cc sc : Bool) →", "        decide_tool_resolution MixPartial tc cc sc ≡ ResDetachFirst", "    }", "{}", "", "#[total]", "pub fn tools_change_detaches_parked()", "    ensures {", "        (cc sc : Bool) →", "        decide_tool_resolution MixAllParked true cc sc ≡ ResDetachFirst", "    }", "{}", "", "#[total]", "pub fn controls_change_detaches_parked()", "    ensures {", "        (tc sc : Bool) →", "        decide_tool_resolution MixAllParked tc true sc ≡ ResDetachFirst", "    }", "{}", "", "#[total]", "pub fn system_prompt_alone_keeps_parked()", "    ensures {", "        (sc : Bool) →", "        decide_tool_resolution MixAllParked false false sc ≡ ResReplyParked", "    }", "{}", "", "#[total]", "pub fn abort_mid_detach_stays_private()", "    ensures {", "        (aborted : Bool) →", "        call_is_detached_visible (step_call_state (CallDetaching aborted) EvAbort)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn finish_detach_publishes_aborted()", "    ensures {", "        (aborted : Bool) →", "        step_call_state", "            (step_call_state (CallDetaching aborted) EvAbort)", "            EvFinishDetach", "        ≡ CallAborted", "    }", "{}", "", "#[total]", "pub fn finish_detach_publishes_detached()", "    ensures {", "        step_call_state (CallDetaching false) EvFinishDetach ≡ CallDetached", "    }", "{}", "", "#[total]", "pub fn compaction_blocks_binding()", "    ensures {", "        (rest : BranchList) →", "        scan_newest_binding (BranchCons BrCompaction rest) ≡ BindNone", "    }", "{}", "", "#[total]", "pub fn corrupt_binding_fails_closed()", "    ensures {", "        (rest : BranchList) →", "        scan_newest_binding (BranchCons BrBindingCorrupt rest) ≡ BindNone", "    }", "{}", "", "#[total]", "pub fn non_idle_never_evicted()", "    ensures {", "        (p : SessPhase) → (pending : Bool) →", "        is_idle_phase p ≡ false →", "        is_evictable p pending ≡ false", "    }", "{}", "", "#[total]", "pub fn remove_gen_mismatch_preserves()", "    ensures {", "        (exp gap : ℕ) → (live in_use : Bool) →", "        decide_workspace_remove exp (exp + (1 + gap)) live in_use", "        ≡ PreserveGenMismatch", "    }", "{}", "", "#[total]", "pub fn remove_live_owner_preserves()", "    ensures {", "        (gen : ℕ) → (in_use : Bool) →", "        decide_workspace_remove gen gen true in_use ≡ PreserveLiveOwner", "    }", "{}", "", "#[total]", "pub fn prune_gen_mismatch_preserves()", "    ensures {", "        (exp gap : ℕ) → (live expired : Bool) →", "        decide_workspace_prune exp (exp + (1 + gap)) live expired", "        ≡ PreserveGenMismatch", "    }", "{}", "", "#[total]", "pub fn prune_live_owner_preserves()", "    ensures {", "        (gen : ℕ) → (expired : Bool) →", "        decide_workspace_prune gen gen true expired ≡ PreserveLiveOwner", "    }", "{}", "", "#[total]", "pub fn active_lease_blocks_bridge_stop()", "    ensures {", "        (running : Bool) → (rest : ℕ) → (io : Bool) →", "        decide_bridge_stop_if_idle (MkBridgeState running (1 + rest) io)", "        ≡ KeepBridge", "    }", "{}", "", "#[total]", "pub fn idle_bridge_with_zero_leases_stops()", "    ensures {", "        decide_bridge_stop_if_idle (MkBridgeState true 0 false) ≡ StopBridge", "    }", "{}", ""] : List<&2, String>}:
   {==}
 
 def laws_rt() -> List<&2, Part>:
@@ -1396,7 +1423,7 @@ def laws_rt() -> List<&2, Part>:
 def laws_rt_closed() -> {parts_ok(laws_rt(), "senpi_lifecycle") == True{} : Bool}:
   {==}
 
-def laws_rt_names() -> {rust_names(laws_in(laws_rt())) == ["delta_implies_idle_phase", "delta_implies_dispatchable", "active_never_dispatches", "parked_never_dispatches", "detaching_never_dispatches", "mixed_results_always_detach_first", "tools_change_detaches_parked", "controls_change_detaches_parked", "system_prompt_alone_keeps_parked", "abort_mid_detach_stays_private", "finish_detach_publishes_aborted", "finish_detach_publishes_detached", "compaction_blocks_binding", "corrupt_binding_fails_closed", "non_idle_never_evicted", "remove_gen_mismatch_preserves", "remove_live_owner_preserves", "prune_gen_mismatch_preserves", "prune_live_owner_preserves", "active_lease_blocks_bridge_stop", "idle_bridge_with_zero_leases_stops"] : List<&2, String>}:
+def laws_rt_names() -> {rust_names(laws_in(laws_rt())) == ["delta_implies_idle_phase", "delta_implies_dispatchable", "active_never_dispatches", "parked_never_dispatches", "detaching_never_dispatches", "dispatch_begin_matches_can_dispatch", "dispatch_begin_sets_turn_active", "dispatch_begin_active_refused", "cancel_always_clears_turn_active", "mixed_results_always_detach_first", "tools_change_detaches_parked", "controls_change_detaches_parked", "system_prompt_alone_keeps_parked", "abort_mid_detach_stays_private", "finish_detach_publishes_aborted", "finish_detach_publishes_detached", "compaction_blocks_binding", "corrupt_binding_fails_closed", "non_idle_never_evicted", "remove_gen_mismatch_preserves", "remove_live_owner_preserves", "prune_gen_mismatch_preserves", "prune_live_owner_preserves", "active_lease_blocks_bridge_stop", "idle_bridge_with_zero_leases_stops"] : List<&2, String>}:
   {==}
 
 # ---------------------------------------------------------------------------
@@ -1434,17 +1461,25 @@ type OpsG2 is Data:
     -f_is_evictable: K.SessPhase -> Bool -> Bool,
     -f_is_idle_phase: K.SessPhase -> Bool,
     -f_scan_newest_binding: K.BranchList -> K.BindLookup,
-    -f_step_call_state: K.CallState -> K.CallEvent -> K.CallState
+    -f_step_call_state: K.CallState -> K.CallEvent -> K.CallState,
+    -f_step_turn_phase: K.SessPhase -> K.TurnTransitionEvent -> K.TurnTransitionResult
+  }
+
+type OpsG3 is Data:
+  OpsG3{
+    -f_turn_transition_active: K.TurnTransitionResult -> Bool,
+    -f_turn_transition_allowed: K.TurnTransitionResult -> Bool
   }
 
 type Ops is Data:
-  Ops{g0: OpsG0, g1: OpsG1, g2: OpsG2}
+  Ops{g0: OpsG0, g1: OpsG1, g2: OpsG2, g3: OpsG3}
 
 def real_ops() -> Ops:
   Ops{
     OpsG0{v0 => v1 => Nat.is_le(v0, v1), v0 => v1 => Nat.is_lt(v0, v1), v0 => v1 => Nat.is_eq(v0, v1), v0 => v1 => Nat.min(v0, v1), v0 => v1 => Nat.max(v0, v1), v0 => Bool.not(v0), v0 => v1 => Nat.add(v0, v1), v0 => v1 => Nat.sub(v0, v1)},
     OpsG1{v0 => v1 => Nat.mul(v0, v1), v0 => v1 => Bool.and(v0, v1), v0 => v1 => Bool.or(v0, v1), v0 => K.call_is_detached_visible(v0), v0 => K.can_dispatch_prompt(v0), v0 => K.decide_bridge_stop_if_idle(v0), v0 => v1 => v2 => v3 => K.decide_continuity(v0, v1, v2, v3), v0 => v1 => v2 => v3 => K.decide_tool_resolution(v0, v1, v2, v3)},
-    OpsG2{v0 => v1 => v2 => v3 => K.decide_workspace_prune(v0, v1, v2, v3), v0 => v1 => v2 => v3 => K.decide_workspace_remove(v0, v1, v2, v3), v0 => L.is_delta_decision(v0), v0 => v1 => K.is_evictable(v0, v1), v0 => L.is_idle_phase(v0), v0 => K.scan_newest_binding(v0), v0 => v1 => K.step_call_state(v0, v1)}
+    OpsG2{v0 => v1 => v2 => v3 => K.decide_workspace_prune(v0, v1, v2, v3), v0 => v1 => v2 => v3 => K.decide_workspace_remove(v0, v1, v2, v3), v0 => L.is_delta_decision(v0), v0 => v1 => K.is_evictable(v0, v1), v0 => L.is_idle_phase(v0), v0 => K.scan_newest_binding(v0), v0 => v1 => K.step_call_state(v0, v1), v0 => v1 => K.step_turn_phase(v0, v1)},
+    OpsG3{v0 => K.turn_transition_active(v0), v0 => K.turn_transition_allowed(v0)}
   }
 
 def AddOne_g(gg: OpsG0) -> Type:
@@ -1453,7 +1488,7 @@ def AddOne_g(gg: OpsG0) -> Type:
 
 def AddOne(ops: Ops) -> Type:
   match ops:
-    case Ops{gg, _, _}: AddOne_g(gg)
+    case Ops{gg, _, _, _}: AddOne_g(gg)
 
 type Ty is Data:
   Bad{}
@@ -1471,6 +1506,8 @@ type Ty is Data:
   T_PendingMix{}
   T_SessPhase{}
   T_ToolResAction{}
+  T_TurnTransitionEvent{}
+  T_TurnTransitionResult{}
 
 def El(ops: Ops, t: Ty) -> Type:
   match t:
@@ -1489,6 +1526,8 @@ def El(ops: Ops, t: Ty) -> Type:
     case T_PendingMix{}: K.PendingMix
     case T_SessPhase{}: K.SessPhase
     case T_ToolResAction{}: K.ToolResAction
+    case T_TurnTransitionEvent{}: K.TurnTransitionEvent
+    case T_TurnTransitionResult{}: K.TurnTransitionResult
 
 def is_bad(t: Ty) -> Bool:
   match t:
@@ -1512,6 +1551,8 @@ def ty_name(t: Ty) -> String:
     case T_PendingMix{}: "PendingMix"
     case T_SessPhase{}: "SessPhase"
     case T_ToolResAction{}: "ToolResAction"
+    case T_TurnTransitionEvent{}: "TurnTransitionEvent"
+    case T_TurnTransitionResult{}: "TurnTransitionResult"
 
 def is_pr(t: Ty) -> Bool:
   False{}
@@ -1560,8 +1601,19 @@ def rt_type_of_n_8(+s: String) -> Ty:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: rt_type_of_go_9(c, r)
 
+def rt_type_of_n_13(+s: String) -> Ty:
+  Bool.pick(Ty, String.eq(s, "rnTransitionEvent"), T_TurnTransitionEvent{}, Bool.pick(Ty, String.eq(s, "rnTransitionResult"), T_TurnTransitionResult{}, Bad{}))
+
+def rt_type_of_go_12(+c: U32, +r: String) -> Ty:
+  Bool.pick(Ty, U32.is_lt(c, 117), Bool.pick(Ty, U32.is_eq(c, 111), Bool.pick(Ty, String.eq(r, "olResAction"), T_ToolResAction{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 117), rt_type_of_n_13(r), Bad{}))
+
+def rt_type_of_n_11(+s: String) -> Ty:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: rt_type_of_go_12(c, r)
+
 def rt_type_of_go_1(+c: U32, +r: String) -> Ty:
-  Bool.pick(Ty, U32.is_lt(c, 83), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_eq(c, 66), rt_type_of_n_2(r), Bad{}), Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_eq(c, 67), rt_type_of_n_8(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "endingMix"), T_PendingMix{}, Bad{}), Bad{}))), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 83), Bool.pick(Ty, String.eq(r, "essPhase"), T_SessPhase{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_lt(c, 8469), Bool.pick(Ty, U32.is_eq(c, 84), Bool.pick(Ty, String.eq(r, "oolResAction"), T_ToolResAction{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 8469), Bool.pick(Ty, String.eq(r, ""), Num{}, Bad{}), Bad{}))))
+  Bool.pick(Ty, U32.is_lt(c, 83), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_eq(c, 66), rt_type_of_n_2(r), Bad{}), Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_eq(c, 67), rt_type_of_n_8(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "endingMix"), T_PendingMix{}, Bad{}), Bad{}))), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 83), Bool.pick(Ty, String.eq(r, "essPhase"), T_SessPhase{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_lt(c, 8469), Bool.pick(Ty, U32.is_eq(c, 84), rt_type_of_n_11(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 8469), Bool.pick(Ty, String.eq(r, ""), Num{}, Bad{}), Bad{}))))
 
 def rt_type_of(+s: String) -> Ty:
   match s:
@@ -1601,8 +1653,19 @@ def bend_type_of_n_12(+s: String) -> Ty:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: bend_type_of_go_13(c, r)
 
+def bend_type_of_n_17(+s: String) -> Ty:
+  Bool.pick(Ty, String.eq(s, "rnTransitionEvent"), T_TurnTransitionEvent{}, Bool.pick(Ty, String.eq(s, "rnTransitionResult"), T_TurnTransitionResult{}, Bad{}))
+
+def bend_type_of_go_16(+c: U32, +r: String) -> Ty:
+  Bool.pick(Ty, U32.is_lt(c, 117), Bool.pick(Ty, U32.is_eq(c, 111), Bool.pick(Ty, String.eq(r, "olResAction"), T_ToolResAction{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 117), bend_type_of_n_17(r), Bad{}))
+
+def bend_type_of_n_15(+s: String) -> Ty:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: bend_type_of_go_16(c, r)
+
 def bend_type_of_go_5(+c: U32, +r: String) -> Ty:
-  Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_eq(c, 66), bend_type_of_n_6(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 67), bend_type_of_n_12(r), Bad{})), Bool.pick(Ty, U32.is_lt(c, 83), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "endingMix"), T_PendingMix{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 83), Bool.pick(Ty, String.eq(r, "essPhase"), T_SessPhase{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 84), Bool.pick(Ty, String.eq(r, "oolResAction"), T_ToolResAction{}, Bad{}), Bad{}))))
+  Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_eq(c, 66), bend_type_of_n_6(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 67), bend_type_of_n_12(r), Bad{})), Bool.pick(Ty, U32.is_lt(c, 83), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "endingMix"), T_PendingMix{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 83), Bool.pick(Ty, String.eq(r, "essPhase"), T_SessPhase{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 84), bend_type_of_n_15(r), Bad{}))))
 
 def bend_type_of_n_4(+s: String) -> Ty:
   match s:
@@ -1695,6 +1758,16 @@ def same_T_ToolResAction(-ops: Ops, loose: Bool, -x: K.ToolResAction, v: Val<Ty,
     case Val{T_ToolResAction{}, y}: {x == y : K.ToolResAction}
     case _: bad_prop(loose)
 
+def same_T_TurnTransitionEvent(-ops: Ops, loose: Bool, -x: K.TurnTransitionEvent, v: Val<Ty, El(ops)>) -> Type:
+  match v:
+    case Val{T_TurnTransitionEvent{}, y}: {x == y : K.TurnTransitionEvent}
+    case _: bad_prop(loose)
+
+def same_T_TurnTransitionResult(-ops: Ops, loose: Bool, -x: K.TurnTransitionResult, v: Val<Ty, El(ops)>) -> Type:
+  match v:
+    case Val{T_TurnTransitionResult{}, y}: {x == y : K.TurnTransitionResult}
+    case _: bad_prop(loose)
+
 def same_val(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
   match u:
     case Val{Num{}, x}: same_Num(ops, loose, x, v)
@@ -1711,6 +1784,8 @@ def same_val(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -
     case Val{T_PendingMix{}, x}: same_T_PendingMix(ops, loose, x, v)
     case Val{T_SessPhase{}, x}: same_T_SessPhase(ops, loose, x, v)
     case Val{T_ToolResAction{}, x}: same_T_ToolResAction(ops, loose, x, v)
+    case Val{T_TurnTransitionEvent{}, x}: same_T_TurnTransitionEvent(ops, loose, x, v)
+    case Val{T_TurnTransitionResult{}, x}: same_T_TurnTransitionResult(ops, loose, x, v)
     case _: bad_prop(loose)
 
 def same_at_Num(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
@@ -1783,6 +1858,16 @@ def same_at_T_ToolResAction(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<
     case Val{T_ToolResAction{}, x}: same_T_ToolResAction(ops, loose, x, v)
     case _: bad_prop(loose)
 
+def same_at_T_TurnTransitionEvent(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
+  match u:
+    case Val{T_TurnTransitionEvent{}, x}: same_T_TurnTransitionEvent(ops, loose, x, v)
+    case _: bad_prop(loose)
+
+def same_at_T_TurnTransitionResult(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
+  match u:
+    case Val{T_TurnTransitionResult{}, x}: same_T_TurnTransitionResult(ops, loose, x, v)
+    case _: bad_prop(loose)
+
 def same_val_at(-ops: Ops, loose: Bool, ty: Ty, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
   match ty:
     case Num{}: same_at_Num(ops, loose, u, v)
@@ -1799,6 +1884,8 @@ def same_val_at(-ops: Ops, loose: Bool, ty: Ty, u: Val<Ty, El(ops)>, v: Val<Ty, 
     case T_PendingMix{}: same_at_T_PendingMix(ops, loose, u, v)
     case T_SessPhase{}: same_at_T_SessPhase(ops, loose, u, v)
     case T_ToolResAction{}: same_at_T_ToolResAction(ops, loose, u, v)
+    case T_TurnTransitionEvent{}: same_at_T_TurnTransitionEvent(ops, loose, u, v)
+    case T_TurnTransitionResult{}: same_at_T_TurnTransitionResult(ops, loose, u, v)
     case Bad{}: bad_prop(loose)
 
 def diff_Num(-ops: Ops, loose: Bool, -x: Nat, v: Val<Ty, El(ops)>) -> Type:
@@ -1871,6 +1958,16 @@ def diff_T_ToolResAction(-ops: Ops, loose: Bool, -x: K.ToolResAction, v: Val<Ty,
     case Val{T_ToolResAction{}, y}: {x != y : K.ToolResAction}
     case _: bad_prop(loose)
 
+def diff_T_TurnTransitionEvent(-ops: Ops, loose: Bool, -x: K.TurnTransitionEvent, v: Val<Ty, El(ops)>) -> Type:
+  match v:
+    case Val{T_TurnTransitionEvent{}, y}: {x != y : K.TurnTransitionEvent}
+    case _: bad_prop(loose)
+
+def diff_T_TurnTransitionResult(-ops: Ops, loose: Bool, -x: K.TurnTransitionResult, v: Val<Ty, El(ops)>) -> Type:
+  match v:
+    case Val{T_TurnTransitionResult{}, y}: {x != y : K.TurnTransitionResult}
+    case _: bad_prop(loose)
+
 def diff_val(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
   match u:
     case Val{Num{}, x}: diff_Num(ops, loose, x, v)
@@ -1887,6 +1984,8 @@ def diff_val(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -
     case Val{T_PendingMix{}, x}: diff_T_PendingMix(ops, loose, x, v)
     case Val{T_SessPhase{}, x}: diff_T_SessPhase(ops, loose, x, v)
     case Val{T_ToolResAction{}, x}: diff_T_ToolResAction(ops, loose, x, v)
+    case Val{T_TurnTransitionEvent{}, x}: diff_T_TurnTransitionEvent(ops, loose, x, v)
+    case Val{T_TurnTransitionResult{}, x}: diff_T_TurnTransitionResult(ops, loose, x, v)
     case _: bad_prop(loose)
 
 def diff_at_Num(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
@@ -1959,6 +2058,16 @@ def diff_at_T_ToolResAction(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<
     case Val{T_ToolResAction{}, x}: diff_T_ToolResAction(ops, loose, x, v)
     case _: bad_prop(loose)
 
+def diff_at_T_TurnTransitionEvent(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
+  match u:
+    case Val{T_TurnTransitionEvent{}, x}: diff_T_TurnTransitionEvent(ops, loose, x, v)
+    case _: bad_prop(loose)
+
+def diff_at_T_TurnTransitionResult(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
+  match u:
+    case Val{T_TurnTransitionResult{}, x}: diff_T_TurnTransitionResult(ops, loose, x, v)
+    case _: bad_prop(loose)
+
 def diff_val_at(-ops: Ops, loose: Bool, ty: Ty, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
   match ty:
     case Num{}: diff_at_Num(ops, loose, u, v)
@@ -1975,6 +2084,8 @@ def diff_val_at(-ops: Ops, loose: Bool, ty: Ty, u: Val<Ty, El(ops)>, v: Val<Ty, 
     case T_PendingMix{}: diff_at_T_PendingMix(ops, loose, u, v)
     case T_SessPhase{}: diff_at_T_SessPhase(ops, loose, u, v)
     case T_ToolResAction{}: diff_at_T_ToolResAction(ops, loose, u, v)
+    case T_TurnTransitionEvent{}: diff_at_T_TurnTransitionEvent(ops, loose, u, v)
+    case T_TurnTransitionResult{}: diff_at_T_TurnTransitionResult(ops, loose, u, v)
     case Bad{}: bad_prop(loose)
 
 def c_true(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
@@ -2222,6 +2333,26 @@ def c_ResReplyDetached(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
     case Nil{}: Val{T_ToolResAction{}, K.ResReplyDetached{}}
     case _: bad(ops)
 
+def c_TurnBeginDispatch(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_TurnTransitionEvent{}, K.TurnBeginDispatch{}}
+    case _: bad(ops)
+
+def c_TurnResumeParked(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_TurnTransitionEvent{}, K.TurnResumeParked{}}
+    case _: bad(ops)
+
+def c_TurnEndOrCancel(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_TurnTransitionEvent{}, K.TurnEndOrCancel{}}
+    case _: bad(ops)
+
+def c_MkTurnTransition(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Con{Val{Boo{}, a0}, Con{Val{T_SessPhase{}, a1}, Con{Val{Boo{}, a2}, Nil{}}}}: Val{T_TurnTransitionResult{}, K.MkTurnTransition{a0, a1, a2}}
+    case _: bad(ops)
+
 def bc_True(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match xs:
     case Nil{}: Val{Boo{}, True{}}
@@ -2467,6 +2598,26 @@ def bc_K_ResReplyDetached(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, 
     case Nil{}: Val{T_ToolResAction{}, K.ResReplyDetached{}}
     case _: bad(ops)
 
+def bc_K_TurnBeginDispatch(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_TurnTransitionEvent{}, K.TurnBeginDispatch{}}
+    case _: bad(ops)
+
+def bc_K_TurnResumeParked(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_TurnTransitionEvent{}, K.TurnResumeParked{}}
+    case _: bad(ops)
+
+def bc_K_TurnEndOrCancel(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_TurnTransitionEvent{}, K.TurnEndOrCancel{}}
+    case _: bad(ops)
+
+def bc_K_MkTurnTransition(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Con{Val{Boo{}, a0}, Con{Val{T_SessPhase{}, a1}, Con{Val{Boo{}, a2}, Nil{}}}}: Val{T_TurnTransitionResult{}, K.MkTurnTransition{a0, a1, a2}}
+    case _: bad(ops)
+
 def p_leb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
     case OpsG0{fn, _, _, _, _, _, _, _} Con{Val{Num{}, a0}, Con{Val{Num{}, a1}, Nil{}}}: Val{Boo{}, fn(a0, a1)}
@@ -2474,7 +2625,7 @@ def p_leb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_leb(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_leb_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_leb_g(ops, gg, xs)
 
 def p_ltb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2483,7 +2634,7 @@ def p_ltb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_ltb(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_ltb_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_ltb_g(ops, gg, xs)
 
 def p_eqb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2492,7 +2643,7 @@ def p_eqb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_eqb(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_eqb_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_eqb_g(ops, gg, xs)
 
 def p_min_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2501,7 +2652,7 @@ def p_min_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_min(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_min_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_min_g(ops, gg, xs)
 
 def p_max_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2510,7 +2661,7 @@ def p_max_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_max(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_max_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_max_g(ops, gg, xs)
 
 def p_not_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2519,7 +2670,7 @@ def p_not_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_not(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_not_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_not_g(ops, gg, xs)
 
 def p_geb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2528,7 +2679,7 @@ def p_geb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_geb(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_geb_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_geb_g(ops, gg, xs)
 
 def p_gtb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2537,7 +2688,7 @@ def p_gtb_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(
 
 def p_gtb(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: p_gtb_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: p_gtb_g(ops, gg, xs)
 
 def opfn_o_add_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2546,7 +2697,7 @@ def opfn_o_add_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty
 
 def opfn_o_add(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: opfn_o_add_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: opfn_o_add_g(ops, gg, xs)
 
 def opfn_o_sub_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2555,7 +2706,7 @@ def opfn_o_sub_g(-ops: Ops, gg: OpsG0, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty
 
 def opfn_o_sub(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: opfn_o_sub_g(ops, gg, xs)
+    case Ops{gg, _, _, _}: opfn_o_sub_g(ops, gg, xs)
 
 def opfn_o_mul_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2564,7 +2715,7 @@ def opfn_o_mul_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty
 
 def opfn_o_mul(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: opfn_o_mul_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: opfn_o_mul_g(ops, gg, xs)
 
 def opfn_o_and_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2573,7 +2724,7 @@ def opfn_o_and_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty
 
 def opfn_o_and(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: opfn_o_and_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: opfn_o_and_g(ops, gg, xs)
 
 def opfn_o_or_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2582,7 +2733,7 @@ def opfn_o_or_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty,
 
 def opfn_o_or(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: opfn_o_or_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: opfn_o_or_g(ops, gg, xs)
 
 def fn_call_is_detached_visible_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2591,7 +2742,7 @@ def fn_call_is_detached_visible_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(
 
 def fn_call_is_detached_visible(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_call_is_detached_visible_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: fn_call_is_detached_visible_g(ops, gg, xs)
 
 def fn_can_dispatch_prompt_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2600,7 +2751,7 @@ def fn_can_dispatch_prompt_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>
 
 def fn_can_dispatch_prompt(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_can_dispatch_prompt_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: fn_can_dispatch_prompt_g(ops, gg, xs)
 
 def fn_decide_bridge_stop_if_idle_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2609,7 +2760,7 @@ def fn_decide_bridge_stop_if_idle_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, E
 
 def fn_decide_bridge_stop_if_idle(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_decide_bridge_stop_if_idle_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: fn_decide_bridge_stop_if_idle_g(ops, gg, xs)
 
 def fn_decide_continuity_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2618,7 +2769,7 @@ def fn_decide_continuity_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>)
 
 def fn_decide_continuity(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_decide_continuity_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: fn_decide_continuity_g(ops, gg, xs)
 
 def fn_decide_tool_resolution_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
@@ -2627,70 +2778,97 @@ def fn_decide_tool_resolution_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(op
 
 def fn_decide_tool_resolution(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_decide_tool_resolution_g(ops, gg, xs)
+    case Ops{_, gg, _, _}: fn_decide_tool_resolution_g(ops, gg, xs)
 
 def fn_decide_workspace_prune_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{fn, _, _, _, _, _, _} Con{Val{Num{}, a0}, Con{Val{Num{}, a1}, Con{Val{Boo{}, a2}, Con{Val{Boo{}, a3}, Nil{}}}}}: Val{T_CleanupDecision{}, fn(a0, a1, a2, a3)}
+    case OpsG2{fn, _, _, _, _, _, _, _} Con{Val{Num{}, a0}, Con{Val{Num{}, a1}, Con{Val{Boo{}, a2}, Con{Val{Boo{}, a3}, Nil{}}}}}: Val{T_CleanupDecision{}, fn(a0, a1, a2, a3)}
     case _ _: bad(ops)
 
 def fn_decide_workspace_prune(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_decide_workspace_prune_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_decide_workspace_prune_g(ops, gg, xs)
 
 def fn_decide_workspace_remove_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{_, fn, _, _, _, _, _} Con{Val{Num{}, a0}, Con{Val{Num{}, a1}, Con{Val{Boo{}, a2}, Con{Val{Boo{}, a3}, Nil{}}}}}: Val{T_CleanupDecision{}, fn(a0, a1, a2, a3)}
+    case OpsG2{_, fn, _, _, _, _, _, _} Con{Val{Num{}, a0}, Con{Val{Num{}, a1}, Con{Val{Boo{}, a2}, Con{Val{Boo{}, a3}, Nil{}}}}}: Val{T_CleanupDecision{}, fn(a0, a1, a2, a3)}
     case _ _: bad(ops)
 
 def fn_decide_workspace_remove(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_decide_workspace_remove_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_decide_workspace_remove_g(ops, gg, xs)
 
 def fn_is_delta_decision_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{_, _, fn, _, _, _, _} Con{Val{T_ContDecision{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
+    case OpsG2{_, _, fn, _, _, _, _, _} Con{Val{T_ContDecision{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
     case _ _: bad(ops)
 
 def fn_is_delta_decision(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_is_delta_decision_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_is_delta_decision_g(ops, gg, xs)
 
 def fn_is_evictable_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{_, _, _, fn, _, _, _} Con{Val{T_SessPhase{}, a0}, Con{Val{Boo{}, a1}, Nil{}}}: Val{Boo{}, fn(a0, a1)}
+    case OpsG2{_, _, _, fn, _, _, _, _} Con{Val{T_SessPhase{}, a0}, Con{Val{Boo{}, a1}, Nil{}}}: Val{Boo{}, fn(a0, a1)}
     case _ _: bad(ops)
 
 def fn_is_evictable(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_is_evictable_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_is_evictable_g(ops, gg, xs)
 
 def fn_is_idle_phase_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{_, _, _, _, fn, _, _} Con{Val{T_SessPhase{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
+    case OpsG2{_, _, _, _, fn, _, _, _} Con{Val{T_SessPhase{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
     case _ _: bad(ops)
 
 def fn_is_idle_phase(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_is_idle_phase_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_is_idle_phase_g(ops, gg, xs)
 
 def fn_scan_newest_binding_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{_, _, _, _, _, fn, _} Con{Val{T_BranchList{}, a0}, Nil{}}: Val{T_BindLookup{}, fn(a0)}
+    case OpsG2{_, _, _, _, _, fn, _, _} Con{Val{T_BranchList{}, a0}, Nil{}}: Val{T_BindLookup{}, fn(a0)}
     case _ _: bad(ops)
 
 def fn_scan_newest_binding(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_scan_newest_binding_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_scan_newest_binding_g(ops, gg, xs)
 
 def fn_step_call_state_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{_, _, _, _, _, _, fn} Con{Val{T_CallState{}, a0}, Con{Val{T_CallEvent{}, a1}, Nil{}}}: Val{T_CallState{}, fn(a0, a1)}
+    case OpsG2{_, _, _, _, _, _, fn, _} Con{Val{T_CallState{}, a0}, Con{Val{T_CallEvent{}, a1}, Nil{}}}: Val{T_CallState{}, fn(a0, a1)}
     case _ _: bad(ops)
 
 def fn_step_call_state(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, _, gg}: fn_step_call_state_g(ops, gg, xs)
+    case Ops{_, _, gg, _}: fn_step_call_state_g(ops, gg, xs)
+
+def fn_step_turn_phase_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match gg xs:
+    case OpsG2{_, _, _, _, _, _, _, fn} Con{Val{T_SessPhase{}, a0}, Con{Val{T_TurnTransitionEvent{}, a1}, Nil{}}}: Val{T_TurnTransitionResult{}, fn(a0, a1)}
+    case _ _: bad(ops)
+
+def fn_step_turn_phase(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match ops:
+    case Ops{_, _, gg, _}: fn_step_turn_phase_g(ops, gg, xs)
+
+def fn_turn_transition_active_g(-ops: Ops, gg: OpsG3, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match gg xs:
+    case OpsG3{fn, _} Con{Val{T_TurnTransitionResult{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
+    case _ _: bad(ops)
+
+def fn_turn_transition_active(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match ops:
+    case Ops{_, _, _, gg}: fn_turn_transition_active_g(ops, gg, xs)
+
+def fn_turn_transition_allowed_g(-ops: Ops, gg: OpsG3, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match gg xs:
+    case OpsG3{_, fn} Con{Val{T_TurnTransitionResult{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
+    case _ _: bad(ops)
+
+def fn_turn_transition_allowed(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match ops:
+    case Ops{_, _, _, gg}: fn_turn_transition_allowed_g(ops, gg, xs)
 
 def name_val_t_n_4(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ndNone"), c_BindNone(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ndFound"), c_BindFound(ops, xs), bad(ops)))
@@ -2817,172 +2995,145 @@ def name_val_t_n_32(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: name_val_t_go_33(ops, xs, c, r)
 
+def name_val_t_n_37(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "BridgeState"), c_MkBridgeState(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "TurnTransition"), c_MkTurnTransition(ops, xs), bad(ops)))
+
 def name_val_t_go_31(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 107), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_32(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 107), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "BridgeState"), c_MkBridgeState(ops, xs), bad(ops)), bad(ops)))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 107), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_32(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 107), name_val_t_n_37(ops, xs, r), bad(ops)))
 
 def name_val_t_n_30(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: name_val_t_go_31(ops, xs, c, r)
 
-def name_val_t_n_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "etaching"), c_PhaseDetaching(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "etachedReady"), c_PhaseDetachedReady(ops, xs), bad(ops)))
 
-def name_val_t_go_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 73), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ctive"), c_PhaseActive(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "losed"), c_PhaseClosed(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), name_val_t_n_47(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 73), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dle"), c_PhaseIdle(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "arked"), c_PhaseParked(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "tarting"), c_PhaseStarting(ops, xs), bad(ops)), bad(ops)))))
+def name_val_t_go_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 73), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ctive"), c_PhaseActive(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "losed"), c_PhaseClosed(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), name_val_t_n_48(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 73), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dle"), c_PhaseIdle(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "arked"), c_PhaseParked(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "tarting"), c_PhaseStarting(ops, xs), bad(ops)), bad(ops)))))
 
-def name_val_t_n_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_46(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_47(ops, xs, c, r)
 
-def name_val_t_go_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_45(ops, xs, r), bad(ops))
+def name_val_t_go_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_46(ops, xs, r), bad(ops))
 
-def name_val_t_n_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_44(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_45(ops, xs, c, r)
 
-def name_val_t_go_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_43(ops, xs, r), bad(ops))
+def name_val_t_go_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_44(ops, xs, r), bad(ops))
 
-def name_val_t_n_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_42(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_43(ops, xs, c, r)
 
-def name_val_t_go_40(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), name_val_t_n_41(ops, xs, r), bad(ops))
+def name_val_t_go_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), name_val_t_n_42(ops, xs, r), bad(ops))
 
-def name_val_t_n_39(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_40(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_40(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_41(ops, xs, c, r)
 
-def name_val_t_go_61(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+def name_val_t_go_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 73), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 71), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "enMismatch"), c_PreserveGenMismatch(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 76), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 73), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "nUse"), c_PreserveInUse(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 76), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "iveOwner"), c_PreserveLiveOwner(ops, xs), bad(ops)), bad(ops))))
 
-def name_val_t_n_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_61(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_61(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_62(ops, xs, c, r)
 
-def name_val_t_go_59(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_60(ops, xs, r), bad(ops))
+def name_val_t_go_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_61(ops, xs, r), bad(ops))
 
-def name_val_t_n_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_59(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_59(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_60(ops, xs, c, r)
 
-def name_val_t_go_57(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 118), name_val_t_n_58(ops, xs, r), bad(ops))
+def name_val_t_go_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 118), name_val_t_n_59(ops, xs, r), bad(ops))
 
-def name_val_t_n_56(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_57(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_57(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_58(ops, xs, c, r)
 
-def name_val_t_go_55(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), name_val_t_n_56(ops, xs, r), bad(ops))
+def name_val_t_go_56(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), name_val_t_n_57(ops, xs, r), bad(ops))
 
-def name_val_t_n_54(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_55(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_55(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_56(ops, xs, c, r)
 
-def name_val_t_go_53(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_54(ops, xs, r), bad(ops))
+def name_val_t_go_54(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_55(ops, xs, r), bad(ops))
 
-def name_val_t_n_52(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_53(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_53(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_54(ops, xs, c, r)
 
-def name_val_t_go_51(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_52(ops, xs, r), bad(ops))
+def name_val_t_go_52(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_53(ops, xs, r), bad(ops))
 
-def name_val_t_n_50(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_51(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_51(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_52(ops, xs, c, r)
 
-def name_val_t_go_49(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_50(ops, xs, r), bad(ops))
+def name_val_t_go_50(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_51(ops, xs, r), bad(ops))
 
-def name_val_t_n_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_49(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_49(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_50(ops, xs, c, r)
 
-def name_val_t_go_38(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 114), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 104), name_val_t_n_39(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), name_val_t_n_48(ops, xs, r), bad(ops)))
+def name_val_t_go_39(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 114), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 104), name_val_t_n_40(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), name_val_t_n_49(ops, xs, r), bad(ops)))
 
-def name_val_t_n_37(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_38(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_38(ops, xs, c, r)
-
-def name_val_t_n_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eplyParked"), c_ResReplyParked(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eplyDetached"), c_ResReplyDetached(ops, xs), bad(ops)))
-
-def name_val_t_go_67(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "etachFirst"), c_ResDetachFirst(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oOp"), c_ResNoOp(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), name_val_t_n_68(ops, xs, r), bad(ops))))
-
-def name_val_t_n_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  match s:
-    case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_67(ops, xs, c, r)
-
-def name_val_t_go_65(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oveNow"), c_RemoveNow(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_66(ops, xs, r), bad(ops)))
-
-def name_val_t_n_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  match s:
-    case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_65(ops, xs, c, r)
-
-def name_val_t_go_63(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_64(ops, xs, r), bad(ops))
-
-def name_val_t_n_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  match s:
-    case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_63(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_39(ops, xs, c, r)
 
 def name_val_t_n_69(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "all_is_detached_visible"), fn_call_is_detached_visible(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "an_dispatch_prompt"), fn_can_dispatch_prompt(ops, xs), bad(ops)))
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eplyParked"), c_ResReplyParked(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eplyDetached"), c_ResReplyDetached(ops, xs), bad(ops)))
 
-def name_val_t_n_84(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "orkspace_prune"), fn_decide_workspace_prune(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "orkspace_remove"), fn_decide_workspace_remove(ops, xs), bad(ops)))
+def name_val_t_go_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "etachFirst"), c_ResDetachFirst(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oOp"), c_ResNoOp(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), name_val_t_n_69(ops, xs, r), bad(ops))))
 
-def name_val_t_go_83(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 99), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 98), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ridge_stop_if_idle"), fn_decide_bridge_stop_if_idle(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ontinuity"), fn_decide_continuity(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 119), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ool_resolution"), fn_decide_tool_resolution(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 119), name_val_t_n_84(ops, xs, r), bad(ops))))
-
-def name_val_t_n_82(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_67(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_83(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_68(ops, xs, c, r)
 
-def name_val_t_go_81(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), name_val_t_n_82(ops, xs, r), bad(ops))
+def name_val_t_go_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oveNow"), c_RemoveNow(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_67(ops, xs, r), bad(ops)))
 
-def name_val_t_n_80(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_65(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_81(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_66(ops, xs, c, r)
 
-def name_val_t_go_79(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_80(ops, xs, r), bad(ops))
+def name_val_t_go_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_65(ops, xs, r), bad(ops))
 
-def name_val_t_n_78(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_63(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: name_val_t_go_79(ops, xs, c, r)
+    case SCon{Chr{c}, r}: name_val_t_go_64(ops, xs, c, r)
 
 def name_val_t_go_77(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_78(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "eginDispatch"), c_TurnBeginDispatch(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ndOrCancel"), c_TurnEndOrCancel(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "esumeParked"), c_TurnResumeParked(ops, xs), bad(ops)), bad(ops))))
 
 def name_val_t_n_76(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2990,7 +3141,7 @@ def name_val_t_n_76(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_77(ops, xs, c, r)
 
 def name_val_t_go_75(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_76(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 110), name_val_t_n_76(ops, xs, r), bad(ops))
 
 def name_val_t_n_74(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2998,7 +3149,7 @@ def name_val_t_n_74(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_75(ops, xs, c, r)
 
 def name_val_t_go_73(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), name_val_t_n_74(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), name_val_t_n_74(ops, xs, r), bad(ops))
 
 def name_val_t_n_72(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3006,15 +3157,29 @@ def name_val_t_n_72(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_73(ops, xs, c, r)
 
 def name_val_t_go_71(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_72(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), name_val_t_n_72(ops, xs, r), bad(ops))
 
 def name_val_t_n_70(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: name_val_t_go_71(ops, xs, c, r)
 
+def name_val_t_n_78(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "all_is_detached_visible"), fn_call_is_detached_visible(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "an_dispatch_prompt"), fn_can_dispatch_prompt(ops, xs), bad(ops)))
+
+def name_val_t_n_93(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "orkspace_prune"), fn_decide_workspace_prune(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "orkspace_remove"), fn_decide_workspace_remove(ops, xs), bad(ops)))
+
+def name_val_t_go_92(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 99), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 98), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ridge_stop_if_idle"), fn_decide_bridge_stop_if_idle(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ontinuity"), fn_decide_continuity(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 119), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ool_resolution"), fn_decide_tool_resolution(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 119), name_val_t_n_93(ops, xs, r), bad(ops))))
+
+def name_val_t_n_91(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_92(ops, xs, c, r)
+
 def name_val_t_go_90(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "elta_decision"), fn_is_delta_decision(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "victable"), fn_is_evictable(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dle_phase"), fn_is_idle_phase(ops, xs), bad(ops)), bad(ops))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), name_val_t_n_91(ops, xs, r), bad(ops))
 
 def name_val_t_n_89(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3022,7 +3187,7 @@ def name_val_t_n_89(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_90(ops, xs, c, r)
 
 def name_val_t_go_88(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), name_val_t_n_89(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_89(ops, xs, r), bad(ops))
 
 def name_val_t_n_87(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3030,24 +3195,91 @@ def name_val_t_n_87(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_88(ops, xs, c, r)
 
 def name_val_t_go_86(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_87(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_87(ops, xs, r), bad(ops))
 
 def name_val_t_n_85(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: name_val_t_go_86(ops, xs, c, r)
 
-def name_val_t_n_91(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_go_84(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_85(ops, xs, r), bad(ops))
+
+def name_val_t_n_83(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_84(ops, xs, c, r)
+
+def name_val_t_go_82(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), name_val_t_n_83(ops, xs, r), bad(ops))
+
+def name_val_t_n_81(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_82(ops, xs, c, r)
+
+def name_val_t_go_80(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_81(ops, xs, r), bad(ops))
+
+def name_val_t_n_79(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_80(ops, xs, c, r)
+
+def name_val_t_go_99(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "elta_decision"), fn_is_delta_decision(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "victable"), fn_is_evictable(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dle_phase"), fn_is_idle_phase(ops, xs), bad(ops)), bad(ops))))
+
+def name_val_t_n_98(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_99(ops, xs, c, r)
+
+def name_val_t_go_97(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), name_val_t_n_98(ops, xs, r), bad(ops))
+
+def name_val_t_n_96(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_97(ops, xs, c, r)
+
+def name_val_t_go_95(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_96(ops, xs, r), bad(ops))
+
+def name_val_t_n_94(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_95(ops, xs, c, r)
+
+def name_val_t_n_100(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eb"), p_leb(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "tb"), p_ltb(ops, xs), bad(ops)))
 
-def name_val_t_n_92(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_101(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "in"), p_min(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ax"), p_max(ops, xs), bad(ops)))
 
-def name_val_t_n_93(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "can_newest_binding"), fn_scan_newest_binding(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "tep_call_state"), fn_step_call_state(ops, xs), bad(ops)))
+def name_val_t_n_104(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ep_call_state"), fn_step_call_state(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ep_turn_phase"), fn_step_turn_phase(ops, xs), bad(ops)))
+
+def name_val_t_go_103(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "an_newest_binding"), fn_scan_newest_binding(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), name_val_t_n_104(ops, xs, r), bad(ops)))
+
+def name_val_t_n_102(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_103(ops, xs, c, r)
+
+def name_val_t_n_107(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "rn_transition_active"), fn_turn_transition_active(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "rn_transition_allowed"), fn_turn_transition_allowed(ops, xs), bad(ops)))
+
+def name_val_t_go_106(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 117), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ue"), c_true(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), name_val_t_n_107(ops, xs, r), bad(ops)))
+
+def name_val_t_n_105(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_106(ops, xs, c, r)
 
 def name_val_t_go_1(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 100), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 77), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), name_val_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), name_val_t_n_9(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), name_val_t_n_25(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "eepBridge"), c_KeepBridge(ops, xs), bad(ops)), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 77), name_val_t_n_30(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), name_val_t_n_37(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), name_val_t_n_62(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 99), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "topBridge"), c_StopBridge(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), name_val_t_n_69(ops, xs, r), bad(ops)))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 102), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_70(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "qb"), p_eqb(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 102), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "alse"), c_false(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_85(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 110), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), name_val_t_n_91(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), name_val_t_n_92(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 110), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ot"), p_not(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_93(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rue"), c_true(ops, xs), bad(ops)), bad(ops)))))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 99), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 77), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), name_val_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), name_val_t_n_9(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), name_val_t_n_25(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "eepBridge"), c_KeepBridge(ops, xs), bad(ops)), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 77), name_val_t_n_30(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), name_val_t_n_38(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), name_val_t_n_63(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 84), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "topBridge"), c_StopBridge(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 84), name_val_t_n_70(ops, xs, r), bad(ops)))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 100), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), name_val_t_n_78(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_79(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 102), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "qb"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 102), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "alse"), c_false(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_94(ops, xs, r), bad(ops))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 110), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), name_val_t_n_100(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), name_val_t_n_101(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 110), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ot"), p_not(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_102(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), name_val_t_n_105(ops, xs, r), bad(ops)))))))
 
 def name_val_t(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3067,7 +3299,7 @@ def do_o_add_g(-ops: Ops, gg: OpsG0, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -
 
 def do_o_add(ops: Ops, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: do_o_add_g(ops, gg, x, y)
+    case Ops{gg, _, _, _}: do_o_add_g(ops, gg, x, y)
 
 def do_o_sub_g(-ops: Ops, gg: OpsG0, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match gg x y:
@@ -3076,7 +3308,7 @@ def do_o_sub_g(-ops: Ops, gg: OpsG0, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -
 
 def do_o_sub(ops: Ops, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{gg, _, _}: do_o_sub_g(ops, gg, x, y)
+    case Ops{gg, _, _, _}: do_o_sub_g(ops, gg, x, y)
 
 def do_o_mul_g(-ops: Ops, gg: OpsG1, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match gg x y:
@@ -3085,7 +3317,7 @@ def do_o_mul_g(-ops: Ops, gg: OpsG1, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -
 
 def do_o_mul(ops: Ops, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: do_o_mul_g(ops, gg, x, y)
+    case Ops{_, gg, _, _}: do_o_mul_g(ops, gg, x, y)
 
 def do_o_and_g(-ops: Ops, gg: OpsG1, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match gg x y:
@@ -3094,7 +3326,7 @@ def do_o_and_g(-ops: Ops, gg: OpsG1, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -
 
 def do_o_and(ops: Ops, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: do_o_and_g(ops, gg, x, y)
+    case Ops{_, gg, _, _}: do_o_and_g(ops, gg, x, y)
 
 def do_o_or_g(-ops: Ops, gg: OpsG1, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match gg x y:
@@ -3103,7 +3335,7 @@ def do_o_or_g(-ops: Ops, gg: OpsG1, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) ->
 
 def do_o_or(ops: Ops, x: Val<Ty, El(ops)>, y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: do_o_or_g(ops, gg, x, y)
+    case Ops{_, gg, _, _}: do_o_or_g(ops, gg, x, y)
 
 def op_val(+ops: Ops, +o: String, +x: Val<Ty, El(ops)>, +y: Val<Ty, El(ops)>) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(o, "+"), do_o_add(ops, x, y), Bool.pick(Val<Ty, El(ops)>, String.eq(o, "-"), do_o_sub(ops, x, y), Bool.pick(Val<Ty, El(ops)>, String.eq(o, "*"), do_o_mul(ops, x, y), Bool.pick(Val<Ty, El(ops)>, String.eq(o, "&&"), do_o_and(ops, x, y), Bool.pick(Val<Ty, El(ops)>, String.eq(o, "||"), do_o_or(ops, x, y), bad(ops))))))
@@ -3242,142 +3474,177 @@ def bend_ctr_t_n_36(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_ctr_t_go_37(ops, xs, c, r)
 
+def bend_ctr_t_n_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "BridgeState"), bc_K_MkBridgeState(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "TurnTransition"), bc_K_MkTurnTransition(ops, xs), bad(ops)))
+
 def bend_ctr_t_go_35(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 107), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_ctr_t_n_36(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 107), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "BridgeState"), bc_K_MkBridgeState(ops, xs), bad(ops)), bad(ops)))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 107), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_ctr_t_n_36(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 107), bend_ctr_t_n_41(ops, xs, r), bad(ops)))
 
 def bend_ctr_t_n_34(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_ctr_t_go_35(ops, xs, c, r)
 
-def bend_ctr_t_n_51(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_52(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "etaching"), bc_K_PhaseDetaching(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "etachedReady"), bc_K_PhaseDetachedReady(ops, xs), bad(ops)))
 
-def bend_ctr_t_go_50(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 73), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ctive"), bc_K_PhaseActive(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "losed"), bc_K_PhaseClosed(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), bend_ctr_t_n_51(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 73), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dle"), bc_K_PhaseIdle(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "arked"), bc_K_PhaseParked(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "tarting"), bc_K_PhaseStarting(ops, xs), bad(ops)), bad(ops)))))
+def bend_ctr_t_go_51(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 73), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ctive"), bc_K_PhaseActive(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "losed"), bc_K_PhaseClosed(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), bend_ctr_t_n_52(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 73), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dle"), bc_K_PhaseIdle(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "arked"), bc_K_PhaseParked(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "tarting"), bc_K_PhaseStarting(ops, xs), bad(ops)), bad(ops)))))
 
-def bend_ctr_t_n_49(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_50(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_50(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_51(ops, xs, c, r)
 
-def bend_ctr_t_go_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_49(ops, xs, r), bad(ops))
+def bend_ctr_t_go_49(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_50(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_48(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_49(ops, xs, c, r)
 
-def bend_ctr_t_go_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_47(ops, xs, r), bad(ops))
+def bend_ctr_t_go_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_48(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_46(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_47(ops, xs, c, r)
 
-def bend_ctr_t_go_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), bend_ctr_t_n_45(ops, xs, r), bad(ops))
+def bend_ctr_t_go_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), bend_ctr_t_n_46(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_44(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_45(ops, xs, c, r)
 
-def bend_ctr_t_go_65(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_go_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 73), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 71), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "enMismatch"), bc_K_PreserveGenMismatch(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 76), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 73), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "nUse"), bc_K_PreserveInUse(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 76), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "iveOwner"), bc_K_PreserveLiveOwner(ops, xs), bad(ops)), bad(ops))))
 
-def bend_ctr_t_n_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_65(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_65(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_66(ops, xs, c, r)
 
-def bend_ctr_t_go_63(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_64(ops, xs, r), bad(ops))
+def bend_ctr_t_go_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_65(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_63(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_63(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_64(ops, xs, c, r)
 
-def bend_ctr_t_go_61(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 118), bend_ctr_t_n_62(ops, xs, r), bad(ops))
+def bend_ctr_t_go_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 118), bend_ctr_t_n_63(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_61(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_61(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_62(ops, xs, c, r)
 
-def bend_ctr_t_go_59(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), bend_ctr_t_n_60(ops, xs, r), bad(ops))
+def bend_ctr_t_go_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), bend_ctr_t_n_61(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_59(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_59(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_60(ops, xs, c, r)
 
-def bend_ctr_t_go_57(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_58(ops, xs, r), bad(ops))
+def bend_ctr_t_go_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_59(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_56(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_57(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_57(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_58(ops, xs, c, r)
 
-def bend_ctr_t_go_55(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_56(ops, xs, r), bad(ops))
+def bend_ctr_t_go_56(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_57(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_54(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_55(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_55(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_56(ops, xs, c, r)
 
-def bend_ctr_t_go_53(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_54(ops, xs, r), bad(ops))
+def bend_ctr_t_go_54(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_55(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_52(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_53(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_53(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_54(ops, xs, c, r)
 
-def bend_ctr_t_go_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 114), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 104), bend_ctr_t_n_43(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), bend_ctr_t_n_52(ops, xs, r), bad(ops)))
+def bend_ctr_t_go_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 114), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 104), bend_ctr_t_n_44(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), bend_ctr_t_n_53(ops, xs, r), bad(ops)))
 
-def bend_ctr_t_n_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_42(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_43(ops, xs, c, r)
 
-def bend_ctr_t_n_72(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_73(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eplyParked"), bc_K_ResReplyParked(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eplyDetached"), bc_K_ResReplyDetached(ops, xs), bad(ops)))
 
-def bend_ctr_t_go_71(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "etachFirst"), bc_K_ResDetachFirst(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oOp"), bc_K_ResNoOp(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), bend_ctr_t_n_72(ops, xs, r), bad(ops))))
+def bend_ctr_t_go_72(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "etachFirst"), bc_K_ResDetachFirst(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oOp"), bc_K_ResNoOp(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), bend_ctr_t_n_73(ops, xs, r), bad(ops))))
 
-def bend_ctr_t_n_70(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_71(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_71(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_72(ops, xs, c, r)
 
-def bend_ctr_t_go_69(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oveNow"), bc_K_RemoveNow(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_70(ops, xs, r), bad(ops)))
+def bend_ctr_t_go_70(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oveNow"), bc_K_RemoveNow(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_71(ops, xs, r), bad(ops)))
 
-def bend_ctr_t_n_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_69(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_69(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_70(ops, xs, c, r)
 
-def bend_ctr_t_go_67(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_68(ops, xs, r), bad(ops))
+def bend_ctr_t_go_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_69(ops, xs, r), bad(ops))
 
-def bend_ctr_t_n_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_ctr_t_n_67(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_ctr_t_go_67(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_68(ops, xs, c, r)
+
+def bend_ctr_t_go_81(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "eginDispatch"), bc_K_TurnBeginDispatch(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ndOrCancel"), bc_K_TurnEndOrCancel(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "esumeParked"), bc_K_TurnResumeParked(ops, xs), bad(ops)), bad(ops))))
+
+def bend_ctr_t_n_80(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_81(ops, xs, c, r)
+
+def bend_ctr_t_go_79(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 110), bend_ctr_t_n_80(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_78(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_79(ops, xs, c, r)
+
+def bend_ctr_t_go_77(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), bend_ctr_t_n_78(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_76(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_77(ops, xs, c, r)
+
+def bend_ctr_t_go_75(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), bend_ctr_t_n_76(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_74(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_75(ops, xs, c, r)
 
 def bend_ctr_t_go_5(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 77), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), bend_ctr_t_n_6(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), bend_ctr_t_n_13(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), bend_ctr_t_n_29(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "eepBridge"), bc_K_KeepBridge(ops, xs), bad(ops)), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 77), bend_ctr_t_n_34(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), bend_ctr_t_n_41(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), bend_ctr_t_n_66(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "topBridge"), bc_K_StopBridge(ops, xs), bad(ops)), bad(ops)))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 77), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 67), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), bend_ctr_t_n_6(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 67), bend_ctr_t_n_13(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), bend_ctr_t_n_29(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "eepBridge"), bc_K_KeepBridge(ops, xs), bad(ops)), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 77), bend_ctr_t_n_34(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), bend_ctr_t_n_42(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), bend_ctr_t_n_67(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 84), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "topBridge"), bc_K_StopBridge(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 84), bend_ctr_t_n_74(ops, xs, r), bad(ops))))))
 
 def bend_ctr_t_n_4(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3505,11 +3772,22 @@ def bend_call_t_n_17(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> 
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_call_t_go_18(ops, xs, c, r)
 
+def bend_call_t_n_34(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ep_call_state"), fn_step_call_state(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ep_turn_phase"), fn_step_turn_phase(ops, xs), bad(ops)))
+
+def bend_call_t_go_33(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "an_newest_binding"), fn_scan_newest_binding(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), bend_call_t_n_34(ops, xs, r), bad(ops)))
+
 def bend_call_t_n_32(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "can_newest_binding"), fn_scan_newest_binding(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "tep_call_state"), fn_step_call_state(ops, xs), bad(ops)))
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_call_t_go_33(ops, xs, c, r)
+
+def bend_call_t_n_35(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "urn_transition_active"), fn_turn_transition_active(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "urn_transition_allowed"), fn_turn_transition_allowed(ops, xs), bad(ops)))
 
 def bend_call_t_go_15(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 100), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), bend_call_t_n_16(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), bend_call_t_n_17(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "s_evictable"), fn_is_evictable(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_call_t_n_32(ops, xs, r), bad(ops))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 100), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), bend_call_t_n_16(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), bend_call_t_n_17(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "s_evictable"), fn_is_evictable(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_call_t_n_32(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), bend_call_t_n_35(ops, xs, r), bad(ops)))))
 
 def bend_call_t_n_14(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3524,81 +3802,81 @@ def bend_call_t_n_12(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> 
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_call_t_go_13(ops, xs, c, r)
 
-def bend_call_t_n_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_50(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "e"), p_geb(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "t"), p_gtb(ops, xs), bad(ops)))
 
-def bend_call_t_n_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_51(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "e"), p_leb(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "t"), p_ltb(ops, xs), bad(ops)))
 
-def bend_call_t_go_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 103), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "q"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 103), bend_call_t_n_47(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), bend_call_t_n_48(ops, xs, r), bad(ops))))
+def bend_call_t_go_49(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 103), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "q"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 103), bend_call_t_n_50(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), bend_call_t_n_51(ops, xs, r), bad(ops))))
 
-def bend_call_t_n_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_46(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_49(ops, xs, c, r)
 
-def bend_call_t_go_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), bend_call_t_n_45(ops, xs, r), bad(ops))
+def bend_call_t_go_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), bend_call_t_n_48(ops, xs, r), bad(ops))
 
-def bend_call_t_n_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_44(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_47(ops, xs, c, r)
 
-def bend_call_t_go_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_call_t_n_43(ops, xs, r), bad(ops))
+def bend_call_t_go_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_call_t_n_46(ops, xs, r), bad(ops))
 
-def bend_call_t_n_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_42(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_45(ops, xs, c, r)
 
-def bend_call_t_go_50(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+def bend_call_t_go_53(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "x"), p_max(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 117), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "n"), p_min(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "l"), opfn_o_mul(ops, xs), bad(ops)), bad(ops))))
 
-def bend_call_t_n_49(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_52(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_50(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_53(ops, xs, c, r)
 
-def bend_call_t_go_40(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dd"), opfn_o_add(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_call_t_n_41(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), bend_call_t_n_49(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ub"), opfn_o_sub(ops, xs), bad(ops)), bad(ops))))
+def bend_call_t_go_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dd"), opfn_o_add(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_call_t_n_44(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), bend_call_t_n_52(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ub"), opfn_o_sub(ops, xs), bad(ops)), bad(ops))))
 
-def bend_call_t_n_39(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_40(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_43(ops, xs, c, r)
 
-def bend_call_t_go_38(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 46), bend_call_t_n_39(ops, xs, r), bad(ops))
+def bend_call_t_go_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 46), bend_call_t_n_42(ops, xs, r), bad(ops))
 
-def bend_call_t_n_37(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_40(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_38(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_41(ops, xs, c, r)
 
-def bend_call_t_go_36(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), bend_call_t_n_37(ops, xs, r), bad(ops))
+def bend_call_t_go_39(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), bend_call_t_n_40(ops, xs, r), bad(ops))
 
-def bend_call_t_n_35(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_38(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_36(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_39(ops, xs, c, r)
 
-def bend_call_t_go_34(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), bend_call_t_n_35(ops, xs, r), bad(ops))
+def bend_call_t_go_37(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), bend_call_t_n_38(ops, xs, r), bad(ops))
 
-def bend_call_t_n_33(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_36(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_34(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_37(ops, xs, c, r)
 
-def bend_call_t_n_51(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_54(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "s_delta_decision"), fn_is_delta_decision(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "s_idle_phase"), fn_is_idle_phase(ops, xs), bad(ops)))
 
 def bend_call_t_go_1(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), bend_call_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), bend_call_t_n_12(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), bend_call_t_n_33(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_call_t_n_51(ops, xs, r), bad(ops))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), bend_call_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), bend_call_t_n_12(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), bend_call_t_n_36(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_call_t_n_54(ops, xs, r), bad(ops))))
 
 def bend_call_t(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -4466,6 +4744,74 @@ law data_iso_T_ToolResAction:
 def data_iso_T_ToolResAction():
   Tuple{iso_T_ToolResAction_step, in_fold_T_ToolResAction}
 
+def fold_T_TurnTransitionEvent_go(-R: Type, -a_0: ctor_alg(real_ops(), "TurnTransitionEvent", R, []), -a_1: ctor_alg(real_ops(), "TurnTransitionEvent", R, []), -a_2: ctor_alg(real_ops(), "TurnTransitionEvent", R, []), x: K.TurnTransitionEvent) -> Boxed<R>:
+  match x:
+    case K.TurnBeginDispatch{}: Boxed{a_0}
+    case K.TurnResumeParked{}: Boxed{a_1}
+    case K.TurnEndOrCancel{}: Boxed{a_2}
+
+def fold_T_TurnTransitionEvent(-R: Type, algs: data_algs(real_ops(), "TurnTransitionEvent", R, [CtorDecl{"TurnBeginDispatch", [], "TurnTransitionEvent"}, CtorDecl{"TurnResumeParked", [], "TurnTransitionEvent"}, CtorDecl{"TurnEndOrCancel", [], "TurnTransitionEvent"}]), x: K.TurnTransitionEvent) -> Boxed<R>:
+  match algs:
+    case AlgCons{a_0, AlgCons{a_1, AlgCons{a_2, AlgNil{}}}}: fold_T_TurnTransitionEvent_go(R, a_0, a_1, a_2, x)
+
+def in_T_TurnTransitionEvent() -> data_algs(real_ops(), "TurnTransitionEvent", K.TurnTransitionEvent, [CtorDecl{"TurnBeginDispatch", [], "TurnTransitionEvent"}, CtorDecl{"TurnResumeParked", [], "TurnTransitionEvent"}, CtorDecl{"TurnEndOrCancel", [], "TurnTransitionEvent"}]):
+  AlgCons{K.TurnBeginDispatch{}, AlgCons{K.TurnResumeParked{}, AlgCons{K.TurnEndOrCancel{}, AlgNil{}}}}
+
+law in_fold_T_TurnTransitionEvent:
+  for x: K.TurnTransitionEvent
+  {fold_T_TurnTransitionEvent_go(K.TurnTransitionEvent, (K.TurnBeginDispatch{}), (K.TurnResumeParked{}), (K.TurnEndOrCancel{}), x) == Boxed{x} : Boxed<K.TurnTransitionEvent>}
+def in_fold_T_TurnTransitionEvent(x):
+  match x:
+    case K.TurnBeginDispatch{}: {==}
+    case K.TurnResumeParked{}: {==}
+    case K.TurnEndOrCancel{}: {==}
+
+law iso_T_TurnTransitionEvent_step:
+  for -R: Type
+  for algs: data_algs(real_ops(), "TurnTransitionEvent", R, [CtorDecl{"TurnBeginDispatch", [], "TurnTransitionEvent"}, CtorDecl{"TurnResumeParked", [], "TurnTransitionEvent"}, CtorDecl{"TurnEndOrCancel", [], "TurnTransitionEvent"}])
+  ctors_step(real_ops(), "TurnTransitionEvent", T_TurnTransitionEvent{}, R, fold_T_TurnTransitionEvent(R, algs), [CtorDecl{"TurnBeginDispatch", [], "TurnTransitionEvent"}, CtorDecl{"TurnResumeParked", [], "TurnTransitionEvent"}, CtorDecl{"TurnEndOrCancel", [], "TurnTransitionEvent"}], algs, in_T_TurnTransitionEvent())
+def iso_T_TurnTransitionEvent_step(R, algs):
+  match algs:
+    case AlgCons{a_0, AlgCons{a_1, AlgCons{a_2, AlgNil{}}}}:
+      Tuple{{==}, Tuple{{==}, Tuple{{==}, Unit{}}}}
+
+law data_iso_T_TurnTransitionEvent:
+  data_iso(real_ops(), spec_datas(), ty_name(T_TurnTransitionEvent{}), T_TurnTransitionEvent{}, fold_T_TurnTransitionEvent, in_T_TurnTransitionEvent())
+def data_iso_T_TurnTransitionEvent():
+  Tuple{iso_T_TurnTransitionEvent_step, in_fold_T_TurnTransitionEvent}
+
+def fold_T_TurnTransitionResult_go(-R: Type, -a_0: ctor_alg(real_ops(), "TurnTransitionResult", R, ["Bool", "SessPhase", "Bool"]), x: K.TurnTransitionResult) -> Boxed<R>:
+  match x:
+    case K.MkTurnTransition{x0, x1, x2}: Boxed{a_0(x0, x1, x2)}
+
+def fold_T_TurnTransitionResult(-R: Type, algs: data_algs(real_ops(), "TurnTransitionResult", R, [CtorDecl{"MkTurnTransition", ["Bool", "SessPhase", "Bool"], "TurnTransitionResult"}]), x: K.TurnTransitionResult) -> Boxed<R>:
+  match algs:
+    case AlgCons{a_0, AlgNil{}}: fold_T_TurnTransitionResult_go(R, a_0, x)
+
+def in_T_TurnTransitionResult() -> data_algs(real_ops(), "TurnTransitionResult", K.TurnTransitionResult, [CtorDecl{"MkTurnTransition", ["Bool", "SessPhase", "Bool"], "TurnTransitionResult"}]):
+  AlgCons{x0 => x1 => x2 => K.MkTurnTransition{x0, x1, x2}, AlgNil{}}
+
+law in_fold_T_TurnTransitionResult:
+  for x: K.TurnTransitionResult
+  {fold_T_TurnTransitionResult_go(K.TurnTransitionResult, (x0 => x1 => x2 => K.MkTurnTransition{x0, x1, x2}), x) == Boxed{x} : Boxed<K.TurnTransitionResult>}
+def in_fold_T_TurnTransitionResult(x):
+  match x:
+    case K.MkTurnTransition{x0, x1, x2}: {==}
+
+law iso_T_TurnTransitionResult_step:
+  for -R: Type
+  for algs: data_algs(real_ops(), "TurnTransitionResult", R, [CtorDecl{"MkTurnTransition", ["Bool", "SessPhase", "Bool"], "TurnTransitionResult"}])
+  ctors_step(real_ops(), "TurnTransitionResult", T_TurnTransitionResult{}, R, fold_T_TurnTransitionResult(R, algs), [CtorDecl{"MkTurnTransition", ["Bool", "SessPhase", "Bool"], "TurnTransitionResult"}], algs, in_T_TurnTransitionResult())
+def iso_T_TurnTransitionResult_step(R, algs):
+  match algs:
+    case AlgCons{a_0, AlgNil{}}:
+      Tuple{x0 => x1 => x2 => {==}, Unit{}}
+
+law data_iso_T_TurnTransitionResult:
+  data_iso(real_ops(), spec_datas(), ty_name(T_TurnTransitionResult{}), T_TurnTransitionResult{}, fold_T_TurnTransitionResult, in_T_TurnTransitionResult())
+def data_iso_T_TurnTransitionResult():
+  Tuple{iso_T_TurnTransitionResult_step, in_fold_T_TurnTransitionResult}
+
 
 # ---------------------------------------------------------------------------
 # Laws: verbatim text, parseability, parametric equivalence, and concrete grounding.
@@ -4503,9 +4849,9 @@ law from_rattle_delta_implies_idle_phase:
   says_bend(ops, bend_delta_implies_idle_phase(), False{})
 def from_rattle_delta_implies_idle_phase(ops, proved):
   match ops:
-    case Ops{_, g1, g2}:
+    case Ops{_, g1, g2, _}:
       match g1 g2:
-        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => v4 => proved(v0, v1, v2, v3, v4)
 
 law to_rattle_delta_implies_idle_phase:
@@ -4514,9 +4860,9 @@ law to_rattle_delta_implies_idle_phase:
   says_rt(ops, rt_delta_implies_idle_phase(), Nil{}, False{})
 def to_rattle_delta_implies_idle_phase(ops, given):
   match ops:
-    case Ops{_, g1, g2}:
+    case Ops{_, g1, g2, _}:
       match g1 g2:
-        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => v4 => given(v0, v1, v2, v3, v4)
 
 law real_from_rattle_delta_implies_idle_phase:
@@ -4569,9 +4915,9 @@ law from_rattle_delta_implies_dispatchable:
   says_bend(ops, bend_delta_implies_dispatchable(), False{})
 def from_rattle_delta_implies_dispatchable(ops, proved):
   match ops:
-    case Ops{_, g1, g2}:
+    case Ops{_, g1, g2, _}:
       match g1 g2:
-        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => v4 => proved(v0, v1, v2, v3, v4)
 
 law to_rattle_delta_implies_dispatchable:
@@ -4580,9 +4926,9 @@ law to_rattle_delta_implies_dispatchable:
   says_rt(ops, rt_delta_implies_dispatchable(), Nil{}, False{})
 def to_rattle_delta_implies_dispatchable(ops, given):
   match ops:
-    case Ops{_, g1, g2}:
+    case Ops{_, g1, g2, _}:
       match g1 g2:
-        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => v4 => given(v0, v1, v2, v3, v4)
 
 law real_from_rattle_delta_implies_dispatchable:
@@ -4635,7 +4981,7 @@ law from_rattle_active_never_dispatches:
   says_bend(ops, bend_active_never_dispatches(), False{})
 def from_rattle_active_never_dispatches(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           proved
@@ -4646,7 +4992,7 @@ law to_rattle_active_never_dispatches:
   says_rt(ops, rt_active_never_dispatches(), Nil{}, False{})
 def to_rattle_active_never_dispatches(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           given
@@ -4696,7 +5042,7 @@ law from_rattle_parked_never_dispatches:
   says_bend(ops, bend_parked_never_dispatches(), False{})
 def from_rattle_parked_never_dispatches(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           proved
@@ -4707,7 +5053,7 @@ law to_rattle_parked_never_dispatches:
   says_rt(ops, rt_parked_never_dispatches(), Nil{}, False{})
 def to_rattle_parked_never_dispatches(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           given
@@ -4757,7 +5103,7 @@ law from_rattle_detaching_never_dispatches:
   says_bend(ops, bend_detaching_never_dispatches(), False{})
 def from_rattle_detaching_never_dispatches(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           proved
@@ -4768,7 +5114,7 @@ law to_rattle_detaching_never_dispatches:
   says_rt(ops, rt_detaching_never_dispatches(), Nil{}, False{})
 def to_rattle_detaching_never_dispatches(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           given
@@ -4784,6 +5130,254 @@ law real_to_rattle_detaching_never_dispatches:
   says_rt(real_ops(), rt_detaching_never_dispatches(), Nil{}, False{})
 def real_to_rattle_detaching_never_dispatches(given):
   to_rattle_detaching_never_dispatches(real_ops(), given)
+
+# --- dispatch_begin_matches_can_dispatch ---
+def rt_dispatch_begin_matches_can_dispatch() -> RtLaw:
+  RtLaw{"dispatch_begin_matches_can_dispatch", None{}, LFor{["p"], "SessPhase", LClaim{CEq{Ap{Nm{"turn_transition_allowed"}, Pa{Ap{Ap{Nm{"step_turn_phase"}, Nm{"p"}}, Nm{"TurnBeginDispatch"}}}}, Ap{Nm{"can_dispatch_prompt"}, Nm{"p"}}}}}}
+
+law text_rt_dispatch_begin_matches_can_dispatch:
+  {show_rt(rt_dispatch_begin_matches_can_dispatch()) == law_text(laws_in(laws_rt()), "dispatch_begin_matches_can_dispatch") : String}
+def text_rt_dispatch_begin_matches_can_dispatch():
+  {==}
+
+law reads_rt_dispatch_begin_matches_can_dispatch:
+  {is_rt_law(rt_dispatch_begin_matches_can_dispatch()) == True{} : Bool}
+def reads_rt_dispatch_begin_matches_can_dispatch():
+  {==}
+
+def bend_dispatch_begin_matches_can_dispatch() -> BendLaw:
+  BendLaw{"dispatch_begin_matches_can_dispatch", BLawForVal{BQ2{}, "p", "K.SessPhase", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.turn_transition_allowed", [], BTOne{Em{}, BCall{"K.step_turn_phase", [], BTMore{Em{}, BVar{"p"}, BTOne{Sp{1n}, BCon{"K.TurnBeginDispatch", BTNil{}}}}}}}, Sp{1n}, Sp{1n}, BCall{"K.can_dispatch_prompt", [], BTOne{Em{}, BVar{"p"}}}, Sp{1n}, Sp{1n}, "Bool", Em{}}}}}
+
+law text_bend_dispatch_begin_matches_can_dispatch:
+  {show_bend(bend_dispatch_begin_matches_can_dispatch()) == "law dispatch_begin_matches_can_dispatch:\n  for +p: K.SessPhase\n  {K.turn_transition_allowed(K.step_turn_phase(p, K.TurnBeginDispatch{})) == K.can_dispatch_prompt(p) : Bool}" : String}
+def text_bend_dispatch_begin_matches_can_dispatch():
+  {==}
+
+law reads_bend_dispatch_begin_matches_can_dispatch:
+  {is_bend_law(bend_dispatch_begin_matches_can_dispatch()) == True{} : Bool}
+def reads_bend_dispatch_begin_matches_can_dispatch():
+  {==}
+
+law from_rattle_dispatch_begin_matches_can_dispatch:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_dispatch_begin_matches_can_dispatch(), Nil{}, True{})
+  says_bend(ops, bend_dispatch_begin_matches_can_dispatch(), False{})
+def from_rattle_dispatch_begin_matches_can_dispatch(ops, proved):
+  match ops:
+    case Ops{_, g1, g2, g3}:
+      match g1 g2 g3:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          v0 => proved(v0)
+
+law to_rattle_dispatch_begin_matches_can_dispatch:
+  for +ops: Ops
+  for given: says_bend(ops, bend_dispatch_begin_matches_can_dispatch(), True{})
+  says_rt(ops, rt_dispatch_begin_matches_can_dispatch(), Nil{}, False{})
+def to_rattle_dispatch_begin_matches_can_dispatch(ops, given):
+  match ops:
+    case Ops{_, g1, g2, g3}:
+      match g1 g2 g3:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          v0 => given(v0)
+
+law real_from_rattle_dispatch_begin_matches_can_dispatch:
+  for proved: says_rt(real_ops(), rt_dispatch_begin_matches_can_dispatch(), Nil{}, True{})
+  for +p: K.SessPhase
+  {K.turn_transition_allowed(K.step_turn_phase(p, K.TurnBeginDispatch{})) == K.can_dispatch_prompt(p) : Bool}
+def real_from_rattle_dispatch_begin_matches_can_dispatch(proved, p):
+  from_rattle_dispatch_begin_matches_can_dispatch(real_ops(), proved, p)
+
+law real_to_rattle_dispatch_begin_matches_can_dispatch:
+  for given: @+p: K.SessPhase -> {K.turn_transition_allowed(K.step_turn_phase(p, K.TurnBeginDispatch{})) == K.can_dispatch_prompt(p) : Bool}
+  says_rt(real_ops(), rt_dispatch_begin_matches_can_dispatch(), Nil{}, False{})
+def real_to_rattle_dispatch_begin_matches_can_dispatch(given):
+  to_rattle_dispatch_begin_matches_can_dispatch(real_ops(), p => given(p))
+
+# --- dispatch_begin_sets_turn_active ---
+def rt_dispatch_begin_sets_turn_active() -> RtLaw:
+  RtLaw{"dispatch_begin_sets_turn_active", None{}, LFor{["p"], "SessPhase", LCond{CEq{Ap{Nm{"can_dispatch_prompt"}, Nm{"p"}}, Nm{"true"}}, LClaim{CEq{Ap{Nm{"turn_transition_active"}, Pa{Ap{Ap{Nm{"step_turn_phase"}, Nm{"p"}}, Nm{"TurnBeginDispatch"}}}}, Nm{"true"}}}}}}
+
+law text_rt_dispatch_begin_sets_turn_active:
+  {show_rt(rt_dispatch_begin_sets_turn_active()) == law_text(laws_in(laws_rt()), "dispatch_begin_sets_turn_active") : String}
+def text_rt_dispatch_begin_sets_turn_active():
+  {==}
+
+law reads_rt_dispatch_begin_sets_turn_active:
+  {is_rt_law(rt_dispatch_begin_sets_turn_active()) == True{} : Bool}
+def reads_rt_dispatch_begin_sets_turn_active():
+  {==}
+
+def bend_dispatch_begin_sets_turn_active() -> BendLaw:
+  BendLaw{"dispatch_begin_sets_turn_active", BLawForVal{BQ2{}, "p", "K.SessPhase", BLawForProp{BQ1{}, "h", BPEq{Em{}, BCall{"K.can_dispatch_prompt", [], BTOne{Em{}, BVar{"p"}}}, Sp{1n}, Sp{1n}, BCon{"True", BTNil{}}, Sp{1n}, Sp{1n}, "Bool", Em{}}, BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.turn_transition_active", [], BTOne{Em{}, BCall{"K.step_turn_phase", [], BTMore{Em{}, BVar{"p"}, BTOne{Sp{1n}, BCon{"K.TurnBeginDispatch", BTNil{}}}}}}}, Sp{1n}, Sp{1n}, BCon{"True", BTNil{}}, Sp{1n}, Sp{1n}, "Bool", Em{}}}}}}
+
+law text_bend_dispatch_begin_sets_turn_active:
+  {show_bend(bend_dispatch_begin_sets_turn_active()) == "law dispatch_begin_sets_turn_active:\n  for +p: K.SessPhase\n  for h: {K.can_dispatch_prompt(p) == True{} : Bool}\n  {K.turn_transition_active(K.step_turn_phase(p, K.TurnBeginDispatch{})) == True{} : Bool}" : String}
+def text_bend_dispatch_begin_sets_turn_active():
+  {==}
+
+law reads_bend_dispatch_begin_sets_turn_active:
+  {is_bend_law(bend_dispatch_begin_sets_turn_active()) == True{} : Bool}
+def reads_bend_dispatch_begin_sets_turn_active():
+  {==}
+
+law from_rattle_dispatch_begin_sets_turn_active:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_dispatch_begin_sets_turn_active(), Nil{}, True{})
+  says_bend(ops, bend_dispatch_begin_sets_turn_active(), False{})
+def from_rattle_dispatch_begin_sets_turn_active(ops, proved):
+  match ops:
+    case Ops{_, g1, g2, g3}:
+      match g1 g2 g3:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          v0 => v1 => proved(v0, v1)
+
+law to_rattle_dispatch_begin_sets_turn_active:
+  for +ops: Ops
+  for given: says_bend(ops, bend_dispatch_begin_sets_turn_active(), True{})
+  says_rt(ops, rt_dispatch_begin_sets_turn_active(), Nil{}, False{})
+def to_rattle_dispatch_begin_sets_turn_active(ops, given):
+  match ops:
+    case Ops{_, g1, g2, g3}:
+      match g1 g2 g3:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          v0 => v1 => given(v0, v1)
+
+law real_from_rattle_dispatch_begin_sets_turn_active:
+  for proved: says_rt(real_ops(), rt_dispatch_begin_sets_turn_active(), Nil{}, True{})
+  for +p: K.SessPhase
+  for h: {K.can_dispatch_prompt(p) == True{} : Bool}
+  {K.turn_transition_active(K.step_turn_phase(p, K.TurnBeginDispatch{})) == True{} : Bool}
+def real_from_rattle_dispatch_begin_sets_turn_active(proved, p, h):
+  from_rattle_dispatch_begin_sets_turn_active(real_ops(), proved, p, h)
+
+law real_to_rattle_dispatch_begin_sets_turn_active:
+  for given: @+p: K.SessPhase -> @h: {K.can_dispatch_prompt(p) == True{} : Bool} -> {K.turn_transition_active(K.step_turn_phase(p, K.TurnBeginDispatch{})) == True{} : Bool}
+  says_rt(real_ops(), rt_dispatch_begin_sets_turn_active(), Nil{}, False{})
+def real_to_rattle_dispatch_begin_sets_turn_active(given):
+  to_rattle_dispatch_begin_sets_turn_active(real_ops(), p => h => given(p, h))
+
+# --- dispatch_begin_active_refused ---
+def rt_dispatch_begin_active_refused() -> RtLaw:
+  RtLaw{"dispatch_begin_active_refused", None{}, LClaim{CEq{Ap{Nm{"turn_transition_allowed"}, Pa{Ap{Ap{Nm{"step_turn_phase"}, Nm{"PhaseActive"}}, Nm{"TurnBeginDispatch"}}}}, Nm{"false"}}}}
+
+law text_rt_dispatch_begin_active_refused:
+  {show_rt(rt_dispatch_begin_active_refused()) == law_text(laws_in(laws_rt()), "dispatch_begin_active_refused") : String}
+def text_rt_dispatch_begin_active_refused():
+  {==}
+
+law reads_rt_dispatch_begin_active_refused:
+  {is_rt_law(rt_dispatch_begin_active_refused()) == True{} : Bool}
+def reads_rt_dispatch_begin_active_refused():
+  {==}
+
+def bend_dispatch_begin_active_refused() -> BendLaw:
+  BendLaw{"dispatch_begin_active_refused", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.turn_transition_allowed", [], BTOne{Em{}, BCall{"K.step_turn_phase", [], BTMore{Em{}, BCon{"K.PhaseActive", BTNil{}}, BTOne{Sp{1n}, BCon{"K.TurnBeginDispatch", BTNil{}}}}}}}, Sp{1n}, Sp{1n}, BCon{"False", BTNil{}}, Sp{1n}, Sp{1n}, "Bool", Em{}}}}
+
+law text_bend_dispatch_begin_active_refused:
+  {show_bend(bend_dispatch_begin_active_refused()) == "law dispatch_begin_active_refused:\n  {K.turn_transition_allowed(K.step_turn_phase(K.PhaseActive{}, K.TurnBeginDispatch{})) == False{} : Bool}" : String}
+def text_bend_dispatch_begin_active_refused():
+  {==}
+
+law reads_bend_dispatch_begin_active_refused:
+  {is_bend_law(bend_dispatch_begin_active_refused()) == True{} : Bool}
+def reads_bend_dispatch_begin_active_refused():
+  {==}
+
+law from_rattle_dispatch_begin_active_refused:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_dispatch_begin_active_refused(), Nil{}, True{})
+  says_bend(ops, bend_dispatch_begin_active_refused(), False{})
+def from_rattle_dispatch_begin_active_refused(ops, proved):
+  match ops:
+    case Ops{_, _, g2, g3}:
+      match g2 g3:
+        case OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          proved
+
+law to_rattle_dispatch_begin_active_refused:
+  for +ops: Ops
+  for given: says_bend(ops, bend_dispatch_begin_active_refused(), True{})
+  says_rt(ops, rt_dispatch_begin_active_refused(), Nil{}, False{})
+def to_rattle_dispatch_begin_active_refused(ops, given):
+  match ops:
+    case Ops{_, _, g2, g3}:
+      match g2 g3:
+        case OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          given
+
+law real_from_rattle_dispatch_begin_active_refused:
+  for proved: says_rt(real_ops(), rt_dispatch_begin_active_refused(), Nil{}, True{})
+  {K.turn_transition_allowed(K.step_turn_phase(K.PhaseActive{}, K.TurnBeginDispatch{})) == False{} : Bool}
+def real_from_rattle_dispatch_begin_active_refused(proved):
+  from_rattle_dispatch_begin_active_refused(real_ops(), proved)
+
+law real_to_rattle_dispatch_begin_active_refused:
+  for given: {K.turn_transition_allowed(K.step_turn_phase(K.PhaseActive{}, K.TurnBeginDispatch{})) == False{} : Bool}
+  says_rt(real_ops(), rt_dispatch_begin_active_refused(), Nil{}, False{})
+def real_to_rattle_dispatch_begin_active_refused(given):
+  to_rattle_dispatch_begin_active_refused(real_ops(), given)
+
+# --- cancel_always_clears_turn_active ---
+def rt_cancel_always_clears_turn_active() -> RtLaw:
+  RtLaw{"cancel_always_clears_turn_active", None{}, LFor{["p"], "SessPhase", LClaim{CEq{Ap{Nm{"turn_transition_active"}, Pa{Ap{Ap{Nm{"step_turn_phase"}, Nm{"p"}}, Nm{"TurnEndOrCancel"}}}}, Nm{"false"}}}}}
+
+law text_rt_cancel_always_clears_turn_active:
+  {show_rt(rt_cancel_always_clears_turn_active()) == law_text(laws_in(laws_rt()), "cancel_always_clears_turn_active") : String}
+def text_rt_cancel_always_clears_turn_active():
+  {==}
+
+law reads_rt_cancel_always_clears_turn_active:
+  {is_rt_law(rt_cancel_always_clears_turn_active()) == True{} : Bool}
+def reads_rt_cancel_always_clears_turn_active():
+  {==}
+
+def bend_cancel_always_clears_turn_active() -> BendLaw:
+  BendLaw{"cancel_always_clears_turn_active", BLawForVal{BQ2{}, "p", "K.SessPhase", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.turn_transition_active", [], BTOne{Em{}, BCall{"K.step_turn_phase", [], BTMore{Em{}, BVar{"p"}, BTOne{Sp{1n}, BCon{"K.TurnEndOrCancel", BTNil{}}}}}}}, Sp{1n}, Sp{1n}, BCon{"False", BTNil{}}, Sp{1n}, Sp{1n}, "Bool", Em{}}}}}
+
+law text_bend_cancel_always_clears_turn_active:
+  {show_bend(bend_cancel_always_clears_turn_active()) == "law cancel_always_clears_turn_active:\n  for +p: K.SessPhase\n  {K.turn_transition_active(K.step_turn_phase(p, K.TurnEndOrCancel{})) == False{} : Bool}" : String}
+def text_bend_cancel_always_clears_turn_active():
+  {==}
+
+law reads_bend_cancel_always_clears_turn_active:
+  {is_bend_law(bend_cancel_always_clears_turn_active()) == True{} : Bool}
+def reads_bend_cancel_always_clears_turn_active():
+  {==}
+
+law from_rattle_cancel_always_clears_turn_active:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_cancel_always_clears_turn_active(), Nil{}, True{})
+  says_bend(ops, bend_cancel_always_clears_turn_active(), False{})
+def from_rattle_cancel_always_clears_turn_active(ops, proved):
+  match ops:
+    case Ops{_, _, g2, g3}:
+      match g2 g3:
+        case OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          v0 => proved(v0)
+
+law to_rattle_cancel_always_clears_turn_active:
+  for +ops: Ops
+  for given: says_bend(ops, bend_cancel_always_clears_turn_active(), True{})
+  says_rt(ops, rt_cancel_always_clears_turn_active(), Nil{}, False{})
+def to_rattle_cancel_always_clears_turn_active(ops, given):
+  match ops:
+    case Ops{_, _, g2, g3}:
+      match g2 g3:
+        case OpsG2{_, _, _, _, _, _, _, _} OpsG3{_, _}:
+          v0 => given(v0)
+
+law real_from_rattle_cancel_always_clears_turn_active:
+  for proved: says_rt(real_ops(), rt_cancel_always_clears_turn_active(), Nil{}, True{})
+  for +p: K.SessPhase
+  {K.turn_transition_active(K.step_turn_phase(p, K.TurnEndOrCancel{})) == False{} : Bool}
+def real_from_rattle_cancel_always_clears_turn_active(proved, p):
+  from_rattle_cancel_always_clears_turn_active(real_ops(), proved, p)
+
+law real_to_rattle_cancel_always_clears_turn_active:
+  for given: @+p: K.SessPhase -> {K.turn_transition_active(K.step_turn_phase(p, K.TurnEndOrCancel{})) == False{} : Bool}
+  says_rt(real_ops(), rt_cancel_always_clears_turn_active(), Nil{}, False{})
+def real_to_rattle_cancel_always_clears_turn_active(given):
+  to_rattle_cancel_always_clears_turn_active(real_ops(), p => given(p))
 
 # --- mixed_results_always_detach_first ---
 def rt_mixed_results_always_detach_first() -> RtLaw:
@@ -4818,7 +5412,7 @@ law from_rattle_mixed_results_always_detach_first:
   says_bend(ops, bend_mixed_results_always_detach_first(), False{})
 def from_rattle_mixed_results_always_detach_first(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => proved(v0, v1, v2)
@@ -4829,7 +5423,7 @@ law to_rattle_mixed_results_always_detach_first:
   says_rt(ops, rt_mixed_results_always_detach_first(), Nil{}, False{})
 def to_rattle_mixed_results_always_detach_first(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => given(v0, v1, v2)
@@ -4882,7 +5476,7 @@ law from_rattle_tools_change_detaches_parked:
   says_bend(ops, bend_tools_change_detaches_parked(), False{})
 def from_rattle_tools_change_detaches_parked(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => proved(v0, v1)
@@ -4893,7 +5487,7 @@ law to_rattle_tools_change_detaches_parked:
   says_rt(ops, rt_tools_change_detaches_parked(), Nil{}, False{})
 def to_rattle_tools_change_detaches_parked(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => given(v0, v1)
@@ -4945,7 +5539,7 @@ law from_rattle_controls_change_detaches_parked:
   says_bend(ops, bend_controls_change_detaches_parked(), False{})
 def from_rattle_controls_change_detaches_parked(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => proved(v0, v1)
@@ -4956,7 +5550,7 @@ law to_rattle_controls_change_detaches_parked:
   says_rt(ops, rt_controls_change_detaches_parked(), Nil{}, False{})
 def to_rattle_controls_change_detaches_parked(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => given(v0, v1)
@@ -5008,7 +5602,7 @@ law from_rattle_system_prompt_alone_keeps_parked:
   says_bend(ops, bend_system_prompt_alone_keeps_parked(), False{})
 def from_rattle_system_prompt_alone_keeps_parked(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => proved(v0)
@@ -5019,7 +5613,7 @@ law to_rattle_system_prompt_alone_keeps_parked:
   says_rt(ops, rt_system_prompt_alone_keeps_parked(), Nil{}, False{})
 def to_rattle_system_prompt_alone_keeps_parked(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           v0 => given(v0)
@@ -5070,9 +5664,9 @@ law from_rattle_abort_mid_detach_stays_private:
   says_bend(ops, bend_abort_mid_detach_stays_private(), False{})
 def from_rattle_abort_mid_detach_stays_private(ops, proved):
   match ops:
-    case Ops{_, g1, g2}:
+    case Ops{_, g1, g2, _}:
       match g1 g2:
-        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => proved(v0)
 
 law to_rattle_abort_mid_detach_stays_private:
@@ -5081,9 +5675,9 @@ law to_rattle_abort_mid_detach_stays_private:
   says_rt(ops, rt_abort_mid_detach_stays_private(), Nil{}, False{})
 def to_rattle_abort_mid_detach_stays_private(ops, given):
   match ops:
-    case Ops{_, g1, g2}:
+    case Ops{_, g1, g2, _}:
       match g1 g2:
-        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => given(v0)
 
 law real_from_rattle_abort_mid_detach_stays_private:
@@ -5132,9 +5726,9 @@ law from_rattle_finish_detach_publishes_aborted:
   says_bend(ops, bend_finish_detach_publishes_aborted(), False{})
 def from_rattle_finish_detach_publishes_aborted(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => proved(v0)
 
 law to_rattle_finish_detach_publishes_aborted:
@@ -5143,9 +5737,9 @@ law to_rattle_finish_detach_publishes_aborted:
   says_rt(ops, rt_finish_detach_publishes_aborted(), Nil{}, False{})
 def to_rattle_finish_detach_publishes_aborted(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => given(v0)
 
 law real_from_rattle_finish_detach_publishes_aborted:
@@ -5194,9 +5788,9 @@ law from_rattle_finish_detach_publishes_detached:
   says_bend(ops, bend_finish_detach_publishes_detached(), False{})
 def from_rattle_finish_detach_publishes_detached(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           proved
 
 law to_rattle_finish_detach_publishes_detached:
@@ -5205,9 +5799,9 @@ law to_rattle_finish_detach_publishes_detached:
   says_rt(ops, rt_finish_detach_publishes_detached(), Nil{}, False{})
 def to_rattle_finish_detach_publishes_detached(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           given
 
 law real_from_rattle_finish_detach_publishes_detached:
@@ -5255,9 +5849,9 @@ law from_rattle_compaction_blocks_binding:
   says_bend(ops, bend_compaction_blocks_binding(), False{})
 def from_rattle_compaction_blocks_binding(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => proved(v0)
 
 law to_rattle_compaction_blocks_binding:
@@ -5266,9 +5860,9 @@ law to_rattle_compaction_blocks_binding:
   says_rt(ops, rt_compaction_blocks_binding(), Nil{}, False{})
 def to_rattle_compaction_blocks_binding(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => given(v0)
 
 law real_from_rattle_compaction_blocks_binding:
@@ -5317,9 +5911,9 @@ law from_rattle_corrupt_binding_fails_closed:
   says_bend(ops, bend_corrupt_binding_fails_closed(), False{})
 def from_rattle_corrupt_binding_fails_closed(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => proved(v0)
 
 law to_rattle_corrupt_binding_fails_closed:
@@ -5328,9 +5922,9 @@ law to_rattle_corrupt_binding_fails_closed:
   says_rt(ops, rt_corrupt_binding_fails_closed(), Nil{}, False{})
 def to_rattle_corrupt_binding_fails_closed(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => given(v0)
 
 law real_from_rattle_corrupt_binding_fails_closed:
@@ -5379,9 +5973,9 @@ law from_rattle_non_idle_never_evicted:
   says_bend(ops, bend_non_idle_never_evicted(), False{})
 def from_rattle_non_idle_never_evicted(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => proved(v0, v1, v2)
 
 law to_rattle_non_idle_never_evicted:
@@ -5390,9 +5984,9 @@ law to_rattle_non_idle_never_evicted:
   says_rt(ops, rt_non_idle_never_evicted(), Nil{}, False{})
 def to_rattle_non_idle_never_evicted(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => given(v0, v1, v2)
 
 law real_from_rattle_non_idle_never_evicted:
@@ -5443,9 +6037,9 @@ law from_rattle_remove_gen_mismatch_preserves:
   says_bend(ops, bend_remove_gen_mismatch_preserves(), False{})
 def from_rattle_remove_gen_mismatch_preserves(ops, proved):
   match ops:
-    case Ops{g0, _, g2}:
+    case Ops{g0, _, g2, _}:
       match g0 g2:
-        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => proved(v0, v1, v2, v3)
 
 law to_rattle_remove_gen_mismatch_preserves:
@@ -5454,9 +6048,9 @@ law to_rattle_remove_gen_mismatch_preserves:
   says_rt(ops, rt_remove_gen_mismatch_preserves(), Nil{}, False{})
 def to_rattle_remove_gen_mismatch_preserves(ops, given):
   match ops:
-    case Ops{g0, _, g2}:
+    case Ops{g0, _, g2, _}:
       match g0 g2:
-        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => given(v0, v1, v2, v3)
 
 law real_from_rattle_remove_gen_mismatch_preserves:
@@ -5508,9 +6102,9 @@ law from_rattle_remove_live_owner_preserves:
   says_bend(ops, bend_remove_live_owner_preserves(), False{})
 def from_rattle_remove_live_owner_preserves(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => proved(v0, v1)
 
 law to_rattle_remove_live_owner_preserves:
@@ -5519,9 +6113,9 @@ law to_rattle_remove_live_owner_preserves:
   says_rt(ops, rt_remove_live_owner_preserves(), Nil{}, False{})
 def to_rattle_remove_live_owner_preserves(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => given(v0, v1)
 
 law real_from_rattle_remove_live_owner_preserves:
@@ -5571,9 +6165,9 @@ law from_rattle_prune_gen_mismatch_preserves:
   says_bend(ops, bend_prune_gen_mismatch_preserves(), False{})
 def from_rattle_prune_gen_mismatch_preserves(ops, proved):
   match ops:
-    case Ops{g0, _, g2}:
+    case Ops{g0, _, g2, _}:
       match g0 g2:
-        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => proved(v0, v1, v2, v3)
 
 law to_rattle_prune_gen_mismatch_preserves:
@@ -5582,9 +6176,9 @@ law to_rattle_prune_gen_mismatch_preserves:
   says_rt(ops, rt_prune_gen_mismatch_preserves(), Nil{}, False{})
 def to_rattle_prune_gen_mismatch_preserves(ops, given):
   match ops:
-    case Ops{g0, _, g2}:
+    case Ops{g0, _, g2, _}:
       match g0 g2:
-        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _}:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => v3 => given(v0, v1, v2, v3)
 
 law real_from_rattle_prune_gen_mismatch_preserves:
@@ -5636,9 +6230,9 @@ law from_rattle_prune_live_owner_preserves:
   says_bend(ops, bend_prune_live_owner_preserves(), False{})
 def from_rattle_prune_live_owner_preserves(ops, proved):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => proved(v0, v1)
 
 law to_rattle_prune_live_owner_preserves:
@@ -5647,9 +6241,9 @@ law to_rattle_prune_live_owner_preserves:
   says_rt(ops, rt_prune_live_owner_preserves(), Nil{}, False{})
 def to_rattle_prune_live_owner_preserves(ops, given):
   match ops:
-    case Ops{_, _, g2}:
+    case Ops{_, _, g2, _}:
       match g2:
-        case OpsG2{_, _, _, _, _, _, _}:
+        case OpsG2{_, _, _, _, _, _, _, _}:
           v0 => v1 => given(v0, v1)
 
 law real_from_rattle_prune_live_owner_preserves:
@@ -5699,7 +6293,7 @@ law from_rattle_active_lease_blocks_bridge_stop:
   says_bend(ops, bend_active_lease_blocks_bridge_stop(), False{})
 def from_rattle_active_lease_blocks_bridge_stop(ops, proved):
   match ops:
-    case Ops{g0, g1, _}:
+    case Ops{g0, g1, _, _}:
       match g0 g1:
         case OpsG0{_, _, _, _, _, _, _, _} OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => proved(v0, v1, v2)
@@ -5710,7 +6304,7 @@ law to_rattle_active_lease_blocks_bridge_stop:
   says_rt(ops, rt_active_lease_blocks_bridge_stop(), Nil{}, False{})
 def to_rattle_active_lease_blocks_bridge_stop(ops, given):
   match ops:
-    case Ops{g0, g1, _}:
+    case Ops{g0, g1, _, _}:
       match g0 g1:
         case OpsG0{_, _, _, _, _, _, _, _} OpsG1{_, _, _, _, _, _, _, _}:
           v0 => v1 => v2 => given(v0, v1, v2)
@@ -5763,7 +6357,7 @@ law from_rattle_idle_bridge_with_zero_leases_stops:
   says_bend(ops, bend_idle_bridge_with_zero_leases_stops(), False{})
 def from_rattle_idle_bridge_with_zero_leases_stops(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           proved
@@ -5774,7 +6368,7 @@ law to_rattle_idle_bridge_with_zero_leases_stops:
   says_rt(ops, rt_idle_bridge_with_zero_leases_stops(), Nil{}, False{})
 def to_rattle_idle_bridge_with_zero_leases_stops(ops, given):
   match ops:
-    case Ops{_, g1, _}:
+    case Ops{_, g1, _, _}:
       match g1:
         case OpsG1{_, _, _, _, _, _, _, _}:
           given

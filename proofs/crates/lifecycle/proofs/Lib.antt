@@ -14,6 +14,22 @@ pub kernel-can_dispatch_prompt-returns-clause-def_eq {𝓁} : needs.kernel-can_d
 unfolding specs.can_dispatch_prompt
 kernel-can_dispatch_prompt-returns-clause-def_eq known = grind (default_tactic)
 
+pub kernel-turn_transition_allowed-returns-clause-def_eq {𝓁} : needs.kernel-turn_transition_allowed-returns-clause-def_eq-goal {𝓁}
+unfolding specs.turn_transition_allowed
+kernel-turn_transition_allowed-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-turn_transition_active-returns-clause-def_eq {𝓁} : needs.kernel-turn_transition_active-returns-clause-def_eq-goal {𝓁}
+unfolding specs.turn_transition_active
+kernel-turn_transition_active-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-step_turn_ev-returns-clause-def_eq {𝓁} : needs.kernel-step_turn_ev-returns-clause-def_eq-goal {𝓁}
+unfolding specs.step_turn_ev
+kernel-step_turn_ev-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-step_turn_phase-returns-clause-def_eq {𝓁} : needs.kernel-step_turn_phase-returns-clause-def_eq-goal {𝓁}
+unfolding specs.step_turn_phase
+kernel-step_turn_phase-returns-clause-def_eq known = grind (default_tactic)
+
 pub kernel-decide_continuity-returns-clause-def_eq {𝓁} : needs.kernel-decide_continuity-returns-clause-def_eq-goal {𝓁}
 unfolding specs.decide_continuity
 kernel-decide_continuity-returns-clause-def_eq known = grind (default_tactic)
@@ -100,6 +116,34 @@ law-detaching_never_dispatches = grind (default_tactic)
 
 pub laws-detaching_never_dispatches-returns {𝓁} : needs.laws-detaching_never_dispatches-returns-goal {𝓁}
 laws-detaching_never_dispatches-returns known = law-detaching_never_dispatches
+
+law-dispatch_begin_matches_can_dispatch : (p : specs.SessPhase) → ((specs.turn_transition_allowed ((specs.step_turn_phase (p) (specs.TurnBeginDispatch)))) ≡ (specs.can_dispatch_prompt (p)))
+unfolding specs.turn_transition_allowed specs.step_turn_phase specs.can_dispatch_prompt specs.step_turn_ev
+law-dispatch_begin_matches_can_dispatch b2r_argvvvvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-dispatch_begin_matches_can_dispatch-returns {𝓁} : needs.laws-dispatch_begin_matches_can_dispatch-returns-goal {𝓁}
+laws-dispatch_begin_matches_can_dispatch-returns known = law-dispatch_begin_matches_can_dispatch
+
+law-dispatch_begin_sets_turn_active : (p : specs.SessPhase) → ((specs.can_dispatch_prompt (p)) ≡ true) → ((specs.turn_transition_active ((specs.step_turn_phase (p) (specs.TurnBeginDispatch)))) ≡ true)
+unfolding specs.can_dispatch_prompt specs.turn_transition_active specs.step_turn_phase specs.step_turn_ev
+law-dispatch_begin_sets_turn_active b2r_argvvvvvvvvvvvvvvv0 given = grind (default_tactic)
+
+pub laws-dispatch_begin_sets_turn_active-returns {𝓁} : needs.laws-dispatch_begin_sets_turn_active-returns-goal {𝓁}
+laws-dispatch_begin_sets_turn_active-returns known = law-dispatch_begin_sets_turn_active
+
+law-dispatch_begin_active_refused : ((specs.turn_transition_allowed ((specs.step_turn_phase (specs.PhaseActive) (specs.TurnBeginDispatch)))) ≡ false)
+unfolding specs.turn_transition_allowed specs.step_turn_phase specs.step_turn_ev
+law-dispatch_begin_active_refused = grind (default_tactic)
+
+pub laws-dispatch_begin_active_refused-returns {𝓁} : needs.laws-dispatch_begin_active_refused-returns-goal {𝓁}
+laws-dispatch_begin_active_refused-returns known = law-dispatch_begin_active_refused
+
+law-cancel_always_clears_turn_active : (p : specs.SessPhase) → ((specs.turn_transition_active ((specs.step_turn_phase (p) (specs.TurnEndOrCancel)))) ≡ false)
+unfolding specs.turn_transition_active specs.step_turn_phase specs.step_turn_ev
+law-cancel_always_clears_turn_active b2r_argvvvvvvvvvvvvvvv0 = grind (default_tactic)
+
+pub laws-cancel_always_clears_turn_active-returns {𝓁} : needs.laws-cancel_always_clears_turn_active-returns-goal {𝓁}
+laws-cancel_always_clears_turn_active-returns known = law-cancel_always_clears_turn_active
 
 law-mixed_results_always_detach_first : (tc : Bool) → (cc : Bool) → (sc : Bool) → ((specs.decide_tool_resolution (specs.MixPartial) (tc) (cc) (sc)) ≡ specs.ResDetachFirst)
 unfolding specs.decide_tool_resolution

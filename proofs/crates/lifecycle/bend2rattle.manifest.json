@@ -7,9 +7,9 @@
     "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
   },
   "inputs": {
-    "kernel.bend": "2eea7a104df3c01ece480f0a09889895858e1957be37bdc51f4a96543b1be69b",
-    "LAWS.bend": "735e9f87175789737e8d2fa215c899bc18053348feb283f33e2758259deaf4b0",
-    "PROOF.bend": "27c025a1eb3989b8ddce6c7c436dd85bee948f3f0aee3bad80ea87e0fc3fc7c1"
+    "kernel.bend": "23c6da4602134fb89f3ebd3991fa5b8244b3824a271dadf91b2db84f911d1d30",
+    "LAWS.bend": "eee200c9fa4344ea97d3c80d73d200cbe7c892288053bb0805388165db82b05c",
+    "PROOF.bend": "c8667d23d4e5018ca5f76fcd51289a754b0fcc3daffe115dc64fafe2eaaeb860"
   },
   "bend_proof_verified": true,
   "assumptions": {
@@ -32,6 +32,22 @@
         "PhaseDetaching",
         "PhaseDetachedReady",
         "PhaseClosed"
+      ]
+    },
+    {
+      "name": "TurnTransitionResult",
+      "kind": "struct",
+      "constructors": [
+        "MkTurnTransition"
+      ]
+    },
+    {
+      "name": "TurnTransitionEvent",
+      "kind": "enum",
+      "constructors": [
+        "TurnBeginDispatch",
+        "TurnResumeParked",
+        "TurnEndOrCancel"
       ]
     },
     {
@@ -149,6 +165,30 @@
       "attached_laws": []
     },
     {
+      "bend_name": "turn_transition_allowed",
+      "rust_name": "turn_transition_allowed",
+      "antt_name": "turn_transition_allowed",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "turn_transition_active",
+      "rust_name": "turn_transition_active",
+      "antt_name": "turn_transition_active",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "step_turn_ev",
+      "rust_name": "step_turn_ev",
+      "antt_name": "step_turn_ev",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "step_turn_phase",
+      "rust_name": "step_turn_phase",
+      "antt_name": "step_turn_phase",
+      "attached_laws": []
+    },
+    {
       "bend_name": "decide_continuity",
       "rust_name": "decide_continuity",
       "antt_name": "decide_continuity",
@@ -260,6 +300,26 @@
       "rattle_fn": "laws::detaching_never_dispatches"
     },
     {
+      "name": "dispatch_begin_matches_can_dispatch",
+      "placement": "laws_module",
+      "rattle_fn": "laws::dispatch_begin_matches_can_dispatch"
+    },
+    {
+      "name": "dispatch_begin_sets_turn_active",
+      "placement": "laws_module",
+      "rattle_fn": "laws::dispatch_begin_sets_turn_active"
+    },
+    {
+      "name": "dispatch_begin_active_refused",
+      "placement": "laws_module",
+      "rattle_fn": "laws::dispatch_begin_active_refused"
+    },
+    {
+      "name": "cancel_always_clears_turn_active",
+      "placement": "laws_module",
+      "rattle_fn": "laws::cancel_always_clears_turn_active"
+    },
+    {
       "name": "mixed_results_always_detach_first",
       "placement": "laws_module",
       "rattle_fn": "laws::mixed_results_always_detach_first"
@@ -343,15 +403,15 @@
   "generated_files": {
     "BUILD.bazel": "40ce2012a8d9f86a13369b9cf86dd7181c138fe37a172967ef1ae39f63822955",
     "proofs/Invariants.antt": "c47dd97ccd53d4e78b97fe1fa43f38e59624ee058414b155f26c60b41f8545fc",
-    "proofs/Lib.antt": "8f7a82f8d24256a1df003d52b8aac922dda54a1d3c6e45a08eb94b6f5cf8a05b",
-    "roundtrip/Back.bend": "aeeeb21b01ff2611b091d21aedbc69ab8c362cecda64cdae6895cc2dcd218584",
+    "proofs/Lib.antt": "bbdf9e7a60c893a8273a4a0d3dc34d96a305b0de9bf06aefc32289ffbc44cfe6",
+    "roundtrip/Back.bend": "c629008e588e3ad58ce8bc01dc68c1aa7cce20763329ad76245eb0ee5e972fa3",
     "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
     "roundtrip/Laws.bend": "b35fe4f0cffa7ee947fd85496dfaca4616e24263b2389f15d4eeb366817b7ed9",
-    "roundtrip/LawsCore.bend": "668884232bb5a3c6b5e0f4891e43e4c12066bb7f4b68989ab880b3872ec5c97b",
-    "roundtrip/Original.bend": "2eea7a104df3c01ece480f0a09889895858e1957be37bdc51f4a96543b1be69b",
-    "specs/Lib.antt": "694696b3bb88e16f520e8df4e9d286af3f3e5123cb4173af9c49b48f36a6a22e",
-    "src/kernel.rt": "850ec5df3e9e48660b32c17599cfc629d956e8a957bb2bb51919b496f3f2a027",
-    "src/laws.rt": "c863e292741470a4df35f6932d9051b1ad9537ec9b53db0431c03db46a0b4e08",
+    "roundtrip/LawsCore.bend": "be2be5fc6ee39f117070a749f3f36268418c8fc438d98acc863e24ec2881cb56",
+    "roundtrip/Original.bend": "23c6da4602134fb89f3ebd3991fa5b8244b3824a271dadf91b2db84f911d1d30",
+    "specs/Lib.antt": "f7b1680df73caa8a49ab895d731eeb58e17e11b81804550357a0f830de63fbe3",
+    "src/kernel.rt": "ff69b1e1258e720a988a220d185a29c273de37366629b99fa89a24da5f69dd89",
+    "src/laws.rt": "d21194ef2b9a72daf4556dc7d70c74bf8e49c76d8afa3ff7c8880499b3f7cc35",
     "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
   }
 }

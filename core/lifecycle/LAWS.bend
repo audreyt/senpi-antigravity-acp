@@ -40,6 +40,22 @@ law parked_never_dispatches:
 law detaching_never_dispatches:
   {K.can_dispatch_prompt(K.PhaseDetaching{}) == False{} : Bool}
 
+law dispatch_begin_matches_can_dispatch:
+  for +p: K.SessPhase
+  {K.turn_transition_allowed(K.step_turn_phase(p, K.TurnBeginDispatch{})) == K.can_dispatch_prompt(p) : Bool}
+
+law dispatch_begin_sets_turn_active:
+  for +p: K.SessPhase
+  for h: {K.can_dispatch_prompt(p) == True{} : Bool}
+  {K.turn_transition_active(K.step_turn_phase(p, K.TurnBeginDispatch{})) == True{} : Bool}
+
+law dispatch_begin_active_refused:
+  {K.turn_transition_allowed(K.step_turn_phase(K.PhaseActive{}, K.TurnBeginDispatch{})) == False{} : Bool}
+
+law cancel_always_clears_turn_active:
+  for +p: K.SessPhase
+  {K.turn_transition_active(K.step_turn_phase(p, K.TurnEndOrCancel{})) == False{} : Bool}
+
 law mixed_results_always_detach_first:
   for tc: Bool
   for cc: Bool

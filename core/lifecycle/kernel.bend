@@ -83,6 +83,52 @@ def can_dispatch_prompt(phase: SessPhase) -> Bool:
     case _:
       False{}
 
+type TurnTransitionEvent is Data:
+  TurnBeginDispatch{}
+  TurnResumeParked{}
+  TurnEndOrCancel{}
+
+type TurnTransitionResult is Data:
+  MkTurnTransition{allowed: Bool, next_phase: SessPhase, turn_active: Bool}
+
+def turn_transition_allowed(res: TurnTransitionResult) -> Bool:
+  match res:
+    case MkTurnTransition{allowed, _, _}:
+      allowed
+
+def turn_transition_active(res: TurnTransitionResult) -> Bool:
+  match res:
+    case MkTurnTransition{_, _, turn_active}:
+      turn_active
+
+def step_turn_ev(ev: TurnTransitionEvent, phase: SessPhase) -> TurnTransitionResult:
+  match ev:
+    case TurnBeginDispatch{}:
+      match phase:
+        case PhaseIdle{}:
+          MkTurnTransition{True{}, PhaseActive{}, True{}}
+        case PhaseDetachedReady{}:
+          MkTurnTransition{True{}, PhaseActive{}, True{}}
+        case other:
+          MkTurnTransition{False{}, other, False{}}
+    case TurnResumeParked{}:
+      match phase:
+        case PhaseParked{}:
+          MkTurnTransition{True{}, PhaseParked{}, True{}}
+        case other:
+          MkTurnTransition{False{}, other, False{}}
+    case TurnEndOrCancel{}:
+      match phase:
+        case PhaseActive{}:
+          MkTurnTransition{False{}, PhaseIdle{}, False{}}
+        case PhaseParked{}:
+          MkTurnTransition{False{}, PhaseIdle{}, False{}}
+        case other:
+          MkTurnTransition{False{}, other, False{}}
+
+def step_turn_phase(phase: SessPhase, ev: TurnTransitionEvent) -> TurnTransitionResult:
+  step_turn_ev(ev, phase)
+
 def decide_continuity(phase: SessPhase, has_binding: Bool, history_matches: Bool, is_new_branch: Bool) -> ContDecision:
   match phase:
     case PhaseIdle{}:

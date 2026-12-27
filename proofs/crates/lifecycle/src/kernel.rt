@@ -23,6 +23,32 @@ impl Model for SessPhase {
 }
 
 #[derive(Clone, Copy)]
+pub struct TurnTransitionResult {
+    pub allowed: bool,
+    pub next_phase: SessPhase,
+    pub turn_active: bool,
+}
+
+impl Model for TurnTransitionResult {
+    ghost Value = { specs.TurnTransitionResult };
+    ghost TurnTransitionResult = { λ allowed next_phase turn_active. specs.MkTurnTransition allowed next_phase turn_active };
+}
+
+#[derive(Clone, Copy)]
+pub enum TurnTransitionEvent {
+    TurnBeginDispatch,
+    TurnResumeParked,
+    TurnEndOrCancel,
+}
+
+impl Model for TurnTransitionEvent {
+    ghost Value = { specs.TurnTransitionEvent };
+    ghost TurnBeginDispatch = { specs.TurnBeginDispatch };
+    ghost TurnResumeParked = { specs.TurnResumeParked };
+    ghost TurnEndOrCancel = { specs.TurnEndOrCancel };
+}
+
+#[derive(Clone, Copy)]
 pub enum ContDecision {
     ContResume,
     ContDeltaIdle,
@@ -205,13 +231,60 @@ pub fn can_dispatch_prompt(phase: SessPhase) -> bool
 }
 
 #[total]
+pub fn turn_transition_allowed(res: TurnTransitionResult) -> bool
+    ensures def_eq { result ≡ specs.turn_transition_allowed (res) }
+{
+    match res {
+        TurnTransitionResult { allowed: b2r_local1, next_phase: b2r_local2, turn_active: b2r_local3 } => b2r_local1,
+    }
+}
+
+#[total]
+pub fn turn_transition_active(res: TurnTransitionResult) -> bool
+    ensures def_eq { result ≡ specs.turn_transition_active (res) }
+{
+    match res {
+        TurnTransitionResult { allowed: b2r_local4, next_phase: b2r_local5, turn_active: b2r_local6 } => b2r_local6,
+    }
+}
+
+#[total]
+pub fn step_turn_ev(ev: TurnTransitionEvent, phase: SessPhase) -> TurnTransitionResult
+    ensures def_eq { result ≡ specs.step_turn_ev (ev) (phase) }
+{
+    match ev {
+        TurnTransitionEvent::TurnBeginDispatch => match phase {
+                SessPhase::PhaseIdle => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseActive, turn_active: true },
+                SessPhase::PhaseDetachedReady => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseActive, turn_active: true },
+                b2r_local7 => TurnTransitionResult { allowed: false, next_phase: b2r_local7, turn_active: false },
+            },
+        TurnTransitionEvent::TurnResumeParked => match phase {
+                SessPhase::PhaseParked => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseParked, turn_active: true },
+                b2r_local8 => TurnTransitionResult { allowed: false, next_phase: b2r_local8, turn_active: false },
+            },
+        TurnTransitionEvent::TurnEndOrCancel => match phase {
+                SessPhase::PhaseActive => TurnTransitionResult { allowed: false, next_phase: SessPhase::PhaseIdle, turn_active: false },
+                SessPhase::PhaseParked => TurnTransitionResult { allowed: false, next_phase: SessPhase::PhaseIdle, turn_active: false },
+                b2r_local9 => TurnTransitionResult { allowed: false, next_phase: b2r_local9, turn_active: false },
+            },
+    }
+}
+
+#[total]
+pub fn step_turn_phase(phase: SessPhase, ev: TurnTransitionEvent) -> TurnTransitionResult
+    ensures def_eq { result ≡ specs.step_turn_phase (phase) (ev) }
+{
+    step_turn_ev(ev, phase)
+}
+
+#[total]
 pub fn decide_continuity(phase: SessPhase, has_binding: bool, history_matches: bool, is_new_branch: bool) -> ContDecision
     ensures def_eq { result ≡ specs.decide_continuity (phase) (has_binding) (history_matches) (is_new_branch) }
 {
     match phase {
         SessPhase::PhaseIdle => {
-                let b2r_local1 = has_binding && (history_matches && (!is_new_branch));
-                if b2r_local1 {
+                let b2r_local10 = has_binding && (history_matches && (!is_new_branch));
+                if b2r_local10 {
                     ContDecision::ContDeltaIdle
                 } else {
                     ContDecision::ContFreshSpawn
@@ -219,7 +292,7 @@ pub fn decide_continuity(phase: SessPhase, has_binding: bool, history_matches: b
             },
         SessPhase::PhaseDetachedReady => ContDecision::ContResume,
         SessPhase::PhaseClosed => ContDecision::ContFreshSpawn,
-        b2r_local2 => ContDecision::ContBusyError,
+        b2r_local11 => ContDecision::ContBusyError,
     }
 }
 
@@ -247,35 +320,35 @@ pub fn step_call_ev(ev: CallEvent, st: CallState) -> CallState
         CallEvent::EvReset => CallState::CallQueued,
         CallEvent::EvClaim => match st {
                 CallState::CallQueued => CallState::CallActive,
-                b2r_local3 => b2r_local3,
+                b2r_local12 => b2r_local12,
             },
         CallEvent::EvPark => match st {
                 CallState::CallActive => CallState::CallParked,
-                b2r_local4 => b2r_local4,
+                b2r_local13 => b2r_local13,
             },
         CallEvent::EvBeginDetach => match st {
                 CallState::CallQueued => CallState::CallDetaching(false),
                 CallState::CallActive => CallState::CallDetaching(false),
                 CallState::CallParked => CallState::CallDetaching(false),
-                b2r_local5 => b2r_local5,
+                b2r_local14 => b2r_local14,
             },
         CallEvent::EvAbort => match st {
-                CallState::CallDetaching(b2r_local6) => CallState::CallDetaching(true),
+                CallState::CallDetaching(b2r_local15) => CallState::CallDetaching(true),
                 CallState::CallDetached => CallState::CallDetached,
-                b2r_local7 => CallState::CallAborted,
+                b2r_local16 => CallState::CallAborted,
             },
         CallEvent::EvFinishDetach => match st {
-                CallState::CallDetaching(b2r_local8) => if b2r_local8 {
+                CallState::CallDetaching(b2r_local17) => if b2r_local17 {
                         CallState::CallAborted
                     } else {
                         CallState::CallDetached
                     },
-                b2r_local9 => b2r_local9,
+                b2r_local18 => b2r_local18,
             },
         CallEvent::EvComplete => match st {
                 CallState::CallActive => CallState::CallDetached,
                 CallState::CallParked => CallState::CallDetached,
-                b2r_local10 => b2r_local10,
+                b2r_local19 => b2r_local19,
             },
     }
 }
@@ -294,7 +367,7 @@ pub fn call_is_detached_visible(st: CallState) -> bool
     match st {
         CallState::CallDetached => true,
         CallState::CallAborted => true,
-        b2r_local11 => false,
+        b2r_local20 => false,
     }
 }
 
@@ -304,13 +377,13 @@ pub fn scan_newest_binding(entries: BranchList) -> BindLookup
 {
     match entries {
         BranchList::BranchNil => BindLookup::BindNone,
-        BranchList::BranchCons(b2r_local12, b2r_local13) => {
-            let b2r_local13 = *b2r_local13;
-            match b2r_local12 {
+        BranchList::BranchCons(b2r_local21, b2r_local22) => {
+            let b2r_local22 = *b2r_local22;
+            match b2r_local21 {
                 BranchEntryKind::BrBindingValid => BindLookup::BindFound,
                 BranchEntryKind::BrBindingCorrupt => BindLookup::BindNone,
                 BranchEntryKind::BrCompaction => BindLookup::BindNone,
-                BranchEntryKind::BrNone => scan_newest_binding(b2r_local13),
+                BranchEntryKind::BrNone => scan_newest_binding(b2r_local22),
             }
         },
     }
@@ -322,7 +395,7 @@ pub fn is_evictable(phase: SessPhase, has_pending_tools: bool) -> bool
 {
     match phase {
         SessPhase::PhaseIdle => !has_pending_tools,
-        b2r_local14 => false,
+        b2r_local23 => false,
     }
 }
 
@@ -377,7 +450,7 @@ pub fn bridge_stop_check(is_running: bool, active_leases: u64, has_pending_io: b
                         BridgeStopDecision::StopBridge
                     }
             } else {
-                let b2r_local15 = active_leases - 1;
+                let b2r_local24 = active_leases - 1;
                 BridgeStopDecision::KeepBridge
             },
     }
@@ -388,7 +461,7 @@ pub fn decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision
     ensures def_eq { result ≡ specs.decide_bridge_stop_if_idle (st) }
 {
     match st {
-        BridgeState { is_running: b2r_local16, active_leases: b2r_local17, has_pending_io: b2r_local18 } => bridge_stop_check(b2r_local16, b2r_local17, b2r_local18),
+        BridgeState { is_running: b2r_local25, active_leases: b2r_local26, has_pending_io: b2r_local27 } => bridge_stop_check(b2r_local25, b2r_local26, b2r_local27),
     }
 }
 
@@ -398,7 +471,7 @@ pub fn is_delta_decision(d: ContDecision) -> bool
 {
     match d {
         ContDecision::ContDeltaIdle => true,
-        b2r_local59 => false,
+        b2r_local72 => false,
     }
 }
 
@@ -408,6 +481,6 @@ pub fn is_idle_phase(p: SessPhase) -> bool
 {
     match p {
         SessPhase::PhaseIdle => true,
-        b2r_local60 => false,
+        b2r_local73 => false,
     }
 }

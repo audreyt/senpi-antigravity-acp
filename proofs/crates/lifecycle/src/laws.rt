@@ -9,11 +9,12 @@ ghost {
         CallAborted, CallDetached, CallDetaching, EvAbort, EvFinishDetach,
         KeepBridge, MixAllParked, MixPartial, MkBridgeState, PhaseActive,
         PhaseDetaching, PhaseParked, PreserveGenMismatch, PreserveLiveOwner,
-        ResDetachFirst, ResReplyParked, SessPhase, StopBridge,
-        call_is_detached_visible, can_dispatch_prompt, decide_bridge_stop_if_idle,
-        decide_continuity, decide_tool_resolution, decide_workspace_prune,
-        decide_workspace_remove, is_delta_decision, is_evictable, is_idle_phase,
-        scan_newest_binding, step_call_state
+        ResDetachFirst, ResReplyParked, SessPhase, StopBridge, TurnBeginDispatch,
+        TurnEndOrCancel, call_is_detached_visible, can_dispatch_prompt,
+        decide_bridge_stop_if_idle, decide_continuity, decide_tool_resolution,
+        decide_workspace_prune, decide_workspace_remove, is_delta_decision,
+        is_evictable, is_idle_phase, scan_newest_binding, step_call_state,
+        step_turn_phase, turn_transition_active, turn_transition_allowed
 };
 
 #[total]
@@ -52,6 +53,40 @@ pub fn parked_never_dispatches()
 pub fn detaching_never_dispatches()
     ensures {
         can_dispatch_prompt PhaseDetaching ≡ false
+    }
+{}
+
+#[total]
+pub fn dispatch_begin_matches_can_dispatch()
+    ensures {
+        (p : SessPhase) →
+        turn_transition_allowed (step_turn_phase p TurnBeginDispatch)
+        ≡ can_dispatch_prompt p
+    }
+{}
+
+#[total]
+pub fn dispatch_begin_sets_turn_active()
+    ensures {
+        (p : SessPhase) →
+        can_dispatch_prompt p ≡ true →
+        turn_transition_active (step_turn_phase p TurnBeginDispatch) ≡ true
+    }
+{}
+
+#[total]
+pub fn dispatch_begin_active_refused()
+    ensures {
+        turn_transition_allowed (step_turn_phase PhaseActive TurnBeginDispatch)
+        ≡ false
+    }
+{}
+
+#[total]
+pub fn cancel_always_clears_turn_active()
+    ensures {
+        (p : SessPhase) →
+        turn_transition_active (step_turn_phase p TurnEndOrCancel) ≡ false
     }
 {}
 

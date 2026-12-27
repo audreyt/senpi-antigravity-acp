@@ -65,6 +65,12 @@ const CLEANUP_TAGS = [
   "PreserveGenMismatch",
   "PreserveInUse",
 ] as const;
+const TURN_TRANSITION_EVENT_TAGS = [
+  "TurnBeginDispatch",
+  "TurnResumeParked",
+  "TurnEndOrCancel",
+] as const;
+const TURN_TRANSITION_RESULT_TAGS = ["MkTurnTransition"] as const;
 
 export type SessPhaseTag = (typeof SESS_PHASE_TAGS)[number];
 export type ContDecisionTag = (typeof CONT_DECISION_TAGS)[number];
@@ -75,6 +81,13 @@ export type BranchEntryTag = (typeof BRANCH_ENTRY_TAGS)[number];
 export type BindLookupTag = (typeof BIND_LOOKUP_TAGS)[number];
 export type BridgeStopTag = (typeof BRIDGE_STOP_TAGS)[number];
 export type CleanupDecisionTag = (typeof CLEANUP_TAGS)[number];
+export type TurnTransitionEventTag = (typeof TURN_TRANSITION_EVENT_TAGS)[number];
+
+export interface TurnTransitionResult {
+  readonly allowed: boolean;
+  readonly nextPhase: SessPhaseTag;
+  readonly turnActive: boolean;
+}
 
 export type CallStateValue =
   | { readonly kind: "CallQueued" | "CallActive" | "CallParked" | "CallDetached" | "CallAborted" }
@@ -141,6 +154,23 @@ export function canDispatchPrompt(phase: SessPhaseTag): boolean {
     rawKernel.can_dispatch_prompt({ $: assertInputTag(phase, SESS_PHASE_TAGS, "lifecycle.canDispatchPrompt") }),
     "lifecycle.canDispatchPrompt",
   );
+}
+
+export function stepTurnPhase(
+  phase: SessPhaseTag,
+  event: TurnTransitionEventTag,
+): TurnTransitionResult {
+  const raw = rawKernel.step_turn_phase(
+    { $: assertInputTag(phase, SESS_PHASE_TAGS, "lifecycle.stepTurnPhase.phase") },
+    { $: assertInputTag(event, TURN_TRANSITION_EVENT_TAGS, "lifecycle.stepTurnPhase.event") },
+  );
+  assertTag(raw, TURN_TRANSITION_RESULT_TAGS, "lifecycle.stepTurnPhase");
+  const rec = expectRecord(raw, "lifecycle.stepTurnPhase");
+  return {
+    allowed: assertBool(rec["allowed"], "lifecycle.stepTurnPhase.allowed"),
+    nextPhase: assertTag(rec["next_phase"], SESS_PHASE_TAGS, "lifecycle.stepTurnPhase.nextPhase"),
+    turnActive: assertBool(rec["turn_active"], "lifecycle.stepTurnPhase.turnActive"),
+  };
 }
 
 export function decideContinuity(

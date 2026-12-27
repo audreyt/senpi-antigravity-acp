@@ -92,13 +92,14 @@ import {
   applyConfigOptionUpdate,
   armHoldTimer,
   assistantMessageDigest,
-  canDispatchSessionPrompt,
+  beginSessionPromptTurn,
   cancelTurn,
   clearHoldTimer,
   closeSession,
   configureSessionModel,
   decideContinuity,
   detachParkedTools,
+  endSessionPromptTurn,
   findContinuationDeltaStart,
   getBinding,
   getSession,
@@ -110,6 +111,7 @@ import {
   refreshSessionConfig,
   releaseSessionStart,
   rememberSessionBinding,
+  resumeParkedSessionTurn,
   sendPrompt,
   sessionNeedsControlReconfiguration,
   sessionPhaseOf,
@@ -518,7 +520,9 @@ async function runStream(
       } else if (action === "ResReplyParked") {
         session.tools = tools;
         session.lastUsedAt = Date.now();
-        session.turnActive = true;
+        if (!resumeParkedSessionTurn(session)) {
+          throw new Error("Antigravity ACP session is not ready to resume parked tool calls.");
+        }
         resolveParkedResults(session, results, steering, promptOptions);
         resolution = { mode: "parked" };
       } else {
@@ -570,7 +574,6 @@ async function runStream(
             cancelTimeoutMs: deps.cancelTimeoutMs,
             signal: options?.signal,
           });
-          session.turnActive = true;
           if (!session.resumedFromConversation) {
             fellBackToFreshSession = true;
             session.syncedCount = 0;
@@ -581,6 +584,12 @@ async function runStream(
         } else {
           preparedLeaseToRelease();
           preparedLeaseToRelease = undefined;
+        }
+        if (!beginSessionPromptTurn(session)) {
+          session = undefined;
+          throw new Error(
+            "Antigravity ACP session is not ready to dispatch a follow-up tool-result prompt.",
+          );
         }
         const target = await configureSessionModel(
           session,
@@ -603,11 +612,6 @@ async function runStream(
               reason: toolsChanged || systemPromptChanged ? "config-refresh" : "timeout",
               ...promptOptions,
             });
-        if (!canDispatchSessionPrompt(session)) {
-          throw new Error(
-            "Antigravity ACP session is not ready to dispatch a follow-up tool-result prompt.",
-          );
-        }
         expectedPromptSeq = await dispatchPrompt(session, blocks, model, options);
         stream.push({ type: "start", partial: output });
       }
@@ -663,7 +667,7 @@ async function runStream(
         }
       }
 
-      if (!canDispatchSessionPrompt(session)) {
+      if (!beginSessionPromptTurn(session)) {
         // Detach our reference so we do not cancel an active turn belonging to another call (T1).
         const busyPhase = sessionPhaseOf(session);
         session = undefined;
@@ -671,7 +675,6 @@ async function runStream(
           `Antigravity ACP session is busy (${busyPhase}); cannot dispatch concurrent prompt.`,
         );
       }
-      session.turnActive = true;
       const target = await configureSessionModel(
         session,
         model.id,
@@ -748,7 +751,7 @@ async function runStream(
     stream.push({ type: "error", reason: output.stopReason, error: output });
   } finally {
     preparedLeaseToRelease?.();
-    if (session !== undefined) session.turnActive = false;
+    endSessionPromptTurn(session);
     if (ephemeral && session !== undefined) {
       closeSession(session.key, completed ? "one_shot_complete" : "one_shot_failed", {
         keepConversation: false,

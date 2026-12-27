@@ -44,6 +44,7 @@ import {
   decideContinuity as kernelDecideContinuity,
   isEvictable as kernelIsEvictable,
   type SessPhaseTag,
+  stepTurnPhase,
 } from "./core/lifecycle.ts";
 import { agyChildEnvironment } from "./environment.ts";
 import {
@@ -361,6 +362,28 @@ export function releaseSessionStart(key: string): void {
 
 export function canDispatchSessionPrompt(session: AgySession | undefined): boolean {
   return canDispatchPrompt(sessionPhaseOf(session));
+}
+
+export function beginSessionPromptTurn(session: AgySession | undefined): boolean {
+  if (session === undefined) return false;
+  const transition = stepTurnPhase(sessionPhaseOf(session), "TurnBeginDispatch");
+  if (!transition.allowed) return false;
+  session.turnActive = transition.turnActive;
+  return true;
+}
+
+export function resumeParkedSessionTurn(session: AgySession | undefined): boolean {
+  if (session === undefined) return false;
+  const transition = stepTurnPhase(sessionPhaseOf(session), "TurnResumeParked");
+  if (!transition.allowed) return false;
+  session.turnActive = transition.turnActive;
+  return true;
+}
+
+export function endSessionPromptTurn(session: AgySession | undefined): void {
+  if (session === undefined) return;
+  const transition = stepTurnPhase(sessionPhaseOf(session), "TurnEndOrCancel");
+  session.turnActive = transition.turnActive;
 }
 
 export function decideContinuity(input: DecideContinuityInput): ContinuityDecision {
@@ -1234,7 +1257,10 @@ export function sendPrompt(
 
 export async function cancelTurn(session: AgySession): Promise<boolean> {
   const active = session.activePrompt;
-  if (active === undefined || session.conversationId === undefined || session.exited) return true;
+  if (active === undefined || session.conversationId === undefined || session.exited) {
+    endSessionPromptTurn(session);
+    return true;
+  }
   session.client.cancel(session.conversationId);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -1250,6 +1276,7 @@ export async function cancelTurn(session: AgySession): Promise<boolean> {
     ]);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
+    endSessionPromptTurn(session);
   }
 }
 
@@ -1334,7 +1361,7 @@ export function closeSession(
     return;
   }
   sessions.delete(key);
-  session.turnActive = false;
+  endSessionPromptTurn(session);
   clearHoldTimer(session);
   if (options.keepConversation) rememberSessionBinding(session);
   else bindings.delete(key);

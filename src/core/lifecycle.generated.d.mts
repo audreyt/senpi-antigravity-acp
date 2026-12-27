@@ -47,9 +47,21 @@ export type BridgeStopDecision = Tag<"KeepBridge" | "StopBridge">;
 export type CleanupDecision = Tag<
   "RemoveNow" | "PreserveLiveOwner" | "PreserveGenMismatch" | "PreserveInUse"
 >;
+export type TurnTransitionEvent = Tag<
+  "TurnBeginDispatch" | "TurnResumeParked" | "TurnEndOrCancel"
+>;
+export type TurnTransitionResult = Tag<"MkTurnTransition"> & {
+  readonly allowed: boolean;
+  readonly next_phase: SessPhase;
+  readonly turn_active: boolean;
+};
 
 declare const kernel: {
   readonly can_dispatch_prompt: (phase: SessPhase) => boolean;
+  readonly step_turn_phase: (
+    phase: SessPhase,
+    ev: TurnTransitionEvent,
+  ) => TurnTransitionResult;
   readonly decide_continuity: (
     phase: SessPhase,
     has_binding: boolean,

@@ -18,6 +18,14 @@ pub data SessPhase : Type 0 where
   PhaseDetachedReady : SessPhase
   PhaseClosed : SessPhase
 
+pub data TurnTransitionResult : Type 0 where
+  MkTurnTransition : Bool → SessPhase → Bool → TurnTransitionResult
+
+pub data TurnTransitionEvent : Type 0 where
+  TurnBeginDispatch : TurnTransitionEvent
+  TurnResumeParked : TurnTransitionEvent
+  TurnEndOrCancel : TurnTransitionEvent
+
 pub data ContDecision : Type 0 where
   ContResume : ContDecision
   ContDeltaIdle : ContDecision
@@ -87,14 +95,26 @@ b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)
 unfoldable pub can_dispatch_prompt : SessPhase → Bool
 can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])
 
+unfoldable pub turn_transition_allowed : TurnTransitionResult → Bool
+turn_transition_allowed res = (elim (res) [ MkTurnTransition b2r_local1 b2r_local2 b2r_local3 ↦ b2r_local1 ])
+
+unfoldable pub turn_transition_active : TurnTransitionResult → Bool
+turn_transition_active res = (elim (res) [ MkTurnTransition b2r_local4 b2r_local5 b2r_local6 ↦ b2r_local6 ])
+
+unfoldable pub step_turn_ev : TurnTransitionEvent → SessPhase → TurnTransitionResult
+step_turn_ev ev phase = (elim (ev) [ TurnBeginDispatch ↦ (elim (phase) [ PhaseIdle ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseDetachedReady ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseParked) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnResumeParked ↦ (elim (phase) [ PhaseParked ↦ (MkTurnTransition (true) (PhaseParked) (true)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnEndOrCancel ↦ (elim (phase) [ PhaseActive ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) ])
+
+unfoldable pub step_turn_phase : SessPhase → TurnTransitionEvent → TurnTransitionResult
+step_turn_phase phase ev = (step_turn_ev (ev) (phase))
+
 unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision
-decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local1 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local1) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])
+decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local10 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local10) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])
 
 unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction
 decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])
 
 unfoldable pub step_call_ev : CallEvent → CallState → CallState
-step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local6 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local8 ↦ (cond (b2r_local8) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])
+step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local15 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local17 ↦ (cond (b2r_local17) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])
 
 unfoldable pub step_call_state : CallState → CallEvent → CallState
 step_call_state st ev = (step_call_ev (ev) (st))
@@ -104,10 +124,10 @@ call_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted �
 
 unfoldable pub scan_newest_binding : BranchList → BindLookup
 scan_newest_binding BranchNil = BindNone
-scan_newest_binding (BranchCons BrNone b2r_local13) = (scan_newest_binding (b2r_local13))
-scan_newest_binding (BranchCons BrBindingValid b2r_local13) = BindFound
-scan_newest_binding (BranchCons BrBindingCorrupt b2r_local13) = BindNone
-scan_newest_binding (BranchCons BrCompaction b2r_local13) = BindNone
+scan_newest_binding (BranchCons BrNone b2r_local22) = (scan_newest_binding (b2r_local22))
+scan_newest_binding (BranchCons BrBindingValid b2r_local22) = BindFound
+scan_newest_binding (BranchCons BrBindingCorrupt b2r_local22) = BindNone
+scan_newest_binding (BranchCons BrCompaction b2r_local22) = BindNone
 
 unfoldable pub is_evictable : SessPhase → Bool → Bool
 is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])
@@ -119,10 +139,10 @@ unfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → Cleanu
 decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))
 
 unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision
-bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local15 ↦ KeepBridge ]) ])
+bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local24 ↦ KeepBridge ]) ])
 
 unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision
-decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local16 b2r_local17 b2r_local18 ↦ (bridge_stop_check (b2r_local16) (b2r_local17) (b2r_local18)) ])
+decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local25 b2r_local26 b2r_local27 ↦ (bridge_stop_check (b2r_local25) (b2r_local26) (b2r_local27)) ])
 
 unfoldable pub is_delta_decision : ContDecision → Bool
 is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])

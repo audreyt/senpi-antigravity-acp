@@ -11,6 +11,14 @@ inductive SessPhase where
   | PhaseDetachedReady : SessPhase
   | PhaseClosed : SessPhase
 
+inductive TurnTransitionResult where
+  | MkTurnTransition : Bool → SessPhase → Bool → TurnTransitionResult
+
+inductive TurnTransitionEvent where
+  | TurnBeginDispatch : TurnTransitionEvent
+  | TurnResumeParked : TurnTransitionEvent
+  | TurnEndOrCancel : TurnTransitionEvent
+
 inductive ContDecision where
   | ContResume : ContDecision
   | ContDeltaIdle : ContDecision
@@ -76,14 +84,26 @@ inductive BridgeState where
 def can_dispatch_prompt (phase : SessPhase) : Bool :=
   (match phase with | SessPhase.PhaseIdle => true | SessPhase.PhaseDetachedReady => true | _ => false)
 
+def turn_transition_allowed (res : TurnTransitionResult) : Bool :=
+  (match res with | TurnTransitionResult.MkTurnTransition b2r_local1 _ _ => b2r_local1)
+
+def turn_transition_active (res : TurnTransitionResult) : Bool :=
+  (match res with | TurnTransitionResult.MkTurnTransition _ _ b2r_local6 => b2r_local6)
+
+def step_turn_ev (ev : TurnTransitionEvent) (phase : SessPhase) : TurnTransitionResult :=
+  (match ev with | TurnTransitionEvent.TurnBeginDispatch => (match phase with | SessPhase.PhaseIdle => (TurnTransitionResult.MkTurnTransition true SessPhase.PhaseActive true) | SessPhase.PhaseDetachedReady => (TurnTransitionResult.MkTurnTransition true SessPhase.PhaseActive true) | b2r_local7 => (TurnTransitionResult.MkTurnTransition false b2r_local7 false)) | TurnTransitionEvent.TurnResumeParked => (match phase with | SessPhase.PhaseParked => (TurnTransitionResult.MkTurnTransition true SessPhase.PhaseParked true) | b2r_local8 => (TurnTransitionResult.MkTurnTransition false b2r_local8 false)) | TurnTransitionEvent.TurnEndOrCancel => (match phase with | SessPhase.PhaseActive => (TurnTransitionResult.MkTurnTransition false SessPhase.PhaseIdle false) | SessPhase.PhaseParked => (TurnTransitionResult.MkTurnTransition false SessPhase.PhaseIdle false) | b2r_local9 => (TurnTransitionResult.MkTurnTransition false b2r_local9 false)))
+
+def step_turn_phase (phase : SessPhase) (ev : TurnTransitionEvent) : TurnTransitionResult :=
+  (step_turn_ev ev phase)
+
 def decide_continuity (phase : SessPhase) (has_binding : Bool) (history_matches : Bool) (is_new_branch : Bool) : ContDecision :=
-  (match phase with | SessPhase.PhaseIdle => (let b2r_local1 := (has_binding && (history_matches && (!is_new_branch))); (if b2r_local1 then ContDecision.ContDeltaIdle else ContDecision.ContFreshSpawn)) | SessPhase.PhaseDetachedReady => ContDecision.ContResume | SessPhase.PhaseClosed => ContDecision.ContFreshSpawn | _ => ContDecision.ContBusyError)
+  (match phase with | SessPhase.PhaseIdle => (let b2r_local10 := (has_binding && (history_matches && (!is_new_branch))); (if b2r_local10 then ContDecision.ContDeltaIdle else ContDecision.ContFreshSpawn)) | SessPhase.PhaseDetachedReady => ContDecision.ContResume | SessPhase.PhaseClosed => ContDecision.ContFreshSpawn | _ => ContDecision.ContBusyError)
 
 def decide_tool_resolution (mix : PendingMix) (tools_changed : Bool) (controls_changed : Bool) (system_prompt_changed : Bool) : ToolResAction :=
   (match mix with | PendingMix.MixNone => ToolResAction.ResNoOp | PendingMix.MixAllDetached => ToolResAction.ResReplyDetached | PendingMix.MixPartial => ToolResAction.ResDetachFirst | PendingMix.MixAllParked => (if (tools_changed || controls_changed) then ToolResAction.ResDetachFirst else ToolResAction.ResReplyParked))
 
 def step_call_ev (ev : CallEvent) (st : CallState) : CallState :=
-  (match ev with | CallEvent.EvReset => CallState.CallQueued | CallEvent.EvClaim => (match st with | CallState.CallQueued => CallState.CallActive | b2r_local3 => b2r_local3) | CallEvent.EvPark => (match st with | CallState.CallActive => CallState.CallParked | b2r_local4 => b2r_local4) | CallEvent.EvBeginDetach => (match st with | CallState.CallQueued => (CallState.CallDetaching false) | CallState.CallActive => (CallState.CallDetaching false) | CallState.CallParked => (CallState.CallDetaching false) | b2r_local5 => b2r_local5) | CallEvent.EvAbort => (match st with | CallState.CallDetaching _ => (CallState.CallDetaching true) | CallState.CallDetached => CallState.CallDetached | _ => CallState.CallAborted) | CallEvent.EvFinishDetach => (match st with | CallState.CallDetaching b2r_local8 => (if b2r_local8 then CallState.CallAborted else CallState.CallDetached) | b2r_local9 => b2r_local9) | CallEvent.EvComplete => (match st with | CallState.CallActive => CallState.CallDetached | CallState.CallParked => CallState.CallDetached | b2r_local10 => b2r_local10))
+  (match ev with | CallEvent.EvReset => CallState.CallQueued | CallEvent.EvClaim => (match st with | CallState.CallQueued => CallState.CallActive | b2r_local12 => b2r_local12) | CallEvent.EvPark => (match st with | CallState.CallActive => CallState.CallParked | b2r_local13 => b2r_local13) | CallEvent.EvBeginDetach => (match st with | CallState.CallQueued => (CallState.CallDetaching false) | CallState.CallActive => (CallState.CallDetaching false) | CallState.CallParked => (CallState.CallDetaching false) | b2r_local14 => b2r_local14) | CallEvent.EvAbort => (match st with | CallState.CallDetaching _ => (CallState.CallDetaching true) | CallState.CallDetached => CallState.CallDetached | _ => CallState.CallAborted) | CallEvent.EvFinishDetach => (match st with | CallState.CallDetaching b2r_local17 => (if b2r_local17 then CallState.CallAborted else CallState.CallDetached) | b2r_local18 => b2r_local18) | CallEvent.EvComplete => (match st with | CallState.CallActive => CallState.CallDetached | CallState.CallParked => CallState.CallDetached | b2r_local19 => b2r_local19))
 
 def step_call_state (st : CallState) (ev : CallEvent) : CallState :=
   (step_call_ev ev st)
@@ -92,7 +112,7 @@ def call_is_detached_visible (st : CallState) : Bool :=
   (match st with | CallState.CallDetached => true | CallState.CallAborted => true | _ => false)
 
 def scan_newest_binding (entries : BranchList) : BindLookup :=
-  (match entries with | BranchList.BranchNil => BindLookup.BindNone | BranchList.BranchCons b2r_local12 b2r_local13 => (match b2r_local12 with | BranchEntryKind.BrBindingValid => BindLookup.BindFound | BranchEntryKind.BrBindingCorrupt => BindLookup.BindNone | BranchEntryKind.BrCompaction => BindLookup.BindNone | BranchEntryKind.BrNone => (scan_newest_binding b2r_local13)))
+  (match entries with | BranchList.BranchNil => BindLookup.BindNone | BranchList.BranchCons b2r_local21 b2r_local22 => (match b2r_local21 with | BranchEntryKind.BrBindingValid => BindLookup.BindFound | BranchEntryKind.BrBindingCorrupt => BindLookup.BindNone | BranchEntryKind.BrCompaction => BindLookup.BindNone | BranchEntryKind.BrNone => (scan_newest_binding b2r_local22)))
 
 def is_evictable (phase : SessPhase) (has_pending_tools : Bool) : Bool :=
   (match phase with | SessPhase.PhaseIdle => (!has_pending_tools) | _ => false)
@@ -107,7 +127,7 @@ def bridge_stop_check (is_running : Bool) (active_leases : Nat) (has_pending_io 
   (match is_running with | false => BridgeStopDecision.KeepBridge | true => (match active_leases with | 0 => (if has_pending_io then BridgeStopDecision.KeepBridge else BridgeStopDecision.StopBridge) | Nat.succ _ => BridgeStopDecision.KeepBridge))
 
 def decide_bridge_stop_if_idle (st : BridgeState) : BridgeStopDecision :=
-  (match st with | BridgeState.MkBridgeState b2r_local16 b2r_local17 b2r_local18 => (bridge_stop_check b2r_local16 b2r_local17 b2r_local18))
+  (match st with | BridgeState.MkBridgeState b2r_local25 b2r_local26 b2r_local27 => (bridge_stop_check b2r_local25 b2r_local26 b2r_local27))
 
 def is_delta_decision (d : ContDecision) : Bool :=
   (match d with | ContDecision.ContDeltaIdle => true | _ => false)
@@ -154,6 +174,37 @@ theorem law_parked_never_dispatches :
 theorem law_detaching_never_dispatches :
     (((can_dispatch_prompt SessPhase.PhaseDetaching) : Bool) = false) := by
   try simp [can_dispatch_prompt]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_dispatch_begin_matches_can_dispatch (p : SessPhase) :
+    (((turn_transition_allowed (step_turn_phase p TurnTransitionEvent.TurnBeginDispatch)) : Bool) = (can_dispatch_prompt p)) := by
+  cases p
+  all_goals try simp [can_dispatch_prompt, turn_transition_allowed, step_turn_ev, step_turn_phase]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (apply Bool.eq_iff_iff.mpr; try simp at *; omega) | (apply Bool.eq_iff_iff.mpr; try simp [Bool.eq_false_iff] at *; omega)
+
+theorem law_dispatch_begin_sets_turn_active (p : SessPhase) (h_0 : (((can_dispatch_prompt p) : Bool) = true)) :
+    (((turn_transition_active (step_turn_phase p TurnTransitionEvent.TurnBeginDispatch)) : Bool) = true) := by
+  cases p
+  all_goals try simp [can_dispatch_prompt, turn_transition_active, step_turn_ev, step_turn_phase] at *
+  repeat (any_goals (first | split | split at *))
+  all_goals try simp at *
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_dispatch_begin_active_refused :
+    (((turn_transition_allowed (step_turn_phase SessPhase.PhaseActive TurnTransitionEvent.TurnBeginDispatch)) : Bool) = false) := by
+  try simp [turn_transition_allowed, step_turn_ev, step_turn_phase]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_cancel_always_clears_turn_active (p : SessPhase) :
+    (((turn_transition_active (step_turn_phase p TurnTransitionEvent.TurnEndOrCancel)) : Bool) = false) := by
+  cases p
+  all_goals try simp [turn_transition_active, step_turn_ev, step_turn_phase]
   repeat (any_goals split)
   all_goals try simp
   all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
@@ -289,6 +340,10 @@ end B2R
 #print axioms B2R.law_active_never_dispatches
 #print axioms B2R.law_parked_never_dispatches
 #print axioms B2R.law_detaching_never_dispatches
+#print axioms B2R.law_dispatch_begin_matches_can_dispatch
+#print axioms B2R.law_dispatch_begin_sets_turn_active
+#print axioms B2R.law_dispatch_begin_active_refused
+#print axioms B2R.law_cancel_always_clears_turn_active
 #print axioms B2R.law_mixed_results_always_detach_first
 #print axioms B2R.law_tools_change_detaches_parked
 #print axioms B2R.law_controls_change_detaches_parked

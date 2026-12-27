@@ -158,6 +158,22 @@ const FAULTS = [
   ],
   [
     "lifecycle",
+    "T1b: TurnBeginDispatch from PhaseIdle leaves turn_active=False (detached refresh permission denial)",
+    "dispatch_begin_sets_turn_active",
+    { p: "K.PhaseIdle{}" },
+    "        case PhaseIdle{}:\n          MkTurnTransition{True{}, PhaseActive{}, True{}}",
+    "        case PhaseIdle{}:\n          MkTurnTransition{True{}, PhaseActive{}, False{}}",
+  ],
+  [
+    "lifecycle",
+    "T1c: TurnEndOrCancel from PhaseActive leaves turn_active=True after cancelled turn",
+    "cancel_always_clears_turn_active",
+    { p: "K.PhaseActive{}" },
+    "        case PhaseActive{}:\n          MkTurnTransition{False{}, PhaseIdle{}, False{}}",
+    "        case PhaseActive{}:\n          MkTurnTransition{False{}, PhaseIdle{}, True{}}",
+  ],
+  [
+    "lifecycle",
     "T2: mixed parked+detached tool results reply parked instead of detaching first",
     "mixed_results_always_detach_first",
     { tc: "False{}", cc: "False{}", sc: "False{}" },

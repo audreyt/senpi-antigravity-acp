@@ -542,6 +542,8 @@ type Ty is Data:
   Num{}
   Boo{}
   T_SessPhase{}
+  T_TurnTransitionResult{}
+  T_TurnTransitionEvent{}
   T_ContDecision{}
   T_PendingMix{}
   T_ToolResAction{}
@@ -560,6 +562,8 @@ def El(t: Ty) -> Data:
     case Num{}: Nat
     case Boo{}: Bool
     case T_SessPhase{}: K.SessPhase
+    case T_TurnTransitionResult{}: K.TurnTransitionResult
+    case T_TurnTransitionEvent{}: K.TurnTransitionEvent
     case T_ContDecision{}: K.ContDecision
     case T_PendingMix{}: K.PendingMix
     case T_ToolResAction{}: K.ToolResAction
@@ -578,6 +582,8 @@ def OrigTy(t: Ty) -> Type:
     case Num{}: Nat
     case Boo{}: Bool
     case T_SessPhase{}: K.SessPhase
+    case T_TurnTransitionResult{}: K.TurnTransitionResult
+    case T_TurnTransitionEvent{}: K.TurnTransitionEvent
     case T_ContDecision{}: K.ContDecision
     case T_PendingMix{}: K.PendingMix
     case T_ToolResAction{}: K.ToolResAction
@@ -596,6 +602,8 @@ def antt_type(t: Ty) -> String:
     case Num{}: "ℕ"
     case Boo{}: "Bool"
     case T_SessPhase{}: "SessPhase"
+    case T_TurnTransitionResult{}: "TurnTransitionResult"
+    case T_TurnTransitionEvent{}: "TurnTransitionEvent"
     case T_ContDecision{}: "ContDecision"
     case T_PendingMix{}: "PendingMix"
     case T_ToolResAction{}: "ToolResAction"
@@ -691,6 +699,26 @@ def c_PhaseDetachedReady(xs: List<&2, Val>) -> Val:
 def c_PhaseClosed(xs: List<&2, Val>) -> Val:
   match xs:
     case Nil{}: Ok{T_SessPhase{}, K.PhaseClosed{}}
+    case _: Bad{}
+
+def c_MkTurnTransition(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{Boo{}, +a0}, Con{Ok{T_SessPhase{}, +a1}, Con{Ok{Boo{}, +a2}, Nil{}}}}: Ok{T_TurnTransitionResult{}, K.MkTurnTransition{a0, a1, a2}}
+    case _: Bad{}
+
+def c_TurnBeginDispatch(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_TurnTransitionEvent{}, K.TurnBeginDispatch{}}
+    case _: Bad{}
+
+def c_TurnResumeParked(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_TurnTransitionEvent{}, K.TurnResumeParked{}}
+    case _: Bad{}
+
+def c_TurnEndOrCancel(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_TurnTransitionEvent{}, K.TurnEndOrCancel{}}
     case _: Bad{}
 
 def c_ContResume(xs: List<&2, Val>) -> Val:
@@ -903,6 +931,26 @@ def f_can_dispatch_prompt(xs: List<&2, Val>) -> Val:
     case Con{Ok{T_SessPhase{}, +a0}, Nil{}}: Ok{Boo{}, K.can_dispatch_prompt(a0)}
     case _: Bad{}
 
+def f_turn_transition_allowed(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{T_TurnTransitionResult{}, +a0}, Nil{}}: Ok{Boo{}, K.turn_transition_allowed(a0)}
+    case _: Bad{}
+
+def f_turn_transition_active(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{T_TurnTransitionResult{}, +a0}, Nil{}}: Ok{Boo{}, K.turn_transition_active(a0)}
+    case _: Bad{}
+
+def f_step_turn_ev(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{T_TurnTransitionEvent{}, +a0}, Con{Ok{T_SessPhase{}, +a1}, Nil{}}}: Ok{T_TurnTransitionResult{}, K.step_turn_ev(a0, a1)}
+    case _: Bad{}
+
+def f_step_turn_phase(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{T_SessPhase{}, +a0}, Con{Ok{T_TurnTransitionEvent{}, +a1}, Nil{}}}: Ok{T_TurnTransitionResult{}, K.step_turn_phase(a0, a1)}
+    case _: Bad{}
+
 def f_decide_continuity(xs: List<&2, Val>) -> Val:
   match xs:
     case Con{Ok{T_SessPhase{}, +a0}, Con{Ok{Boo{}, +a1}, Con{Ok{Boo{}, +a2}, Con{Ok{Boo{}, +a3}, Nil{}}}}}: Ok{T_ContDecision{}, K.decide_continuity(a0, a1, a2, a3)}
@@ -1042,6 +1090,8 @@ def p_cond(xs: List<&2, Val>) -> Val:
     case Con{Ok{Boo{}, c}, Con{Ok{Num{}, x}, Con{Ok{Num{}, y}, Nil{}}}}: Ok{Num{}, Bool.pick(Nat, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{Boo{}, x}, Con{Ok{Boo{}, y}, Nil{}}}}: Ok{Boo{}, Bool.pick(Bool, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_SessPhase{}, x}, Con{Ok{T_SessPhase{}, y}, Nil{}}}}: Ok{T_SessPhase{}, Bool.pick(K.SessPhase, c, x, y)}
+    case Con{Ok{Boo{}, c}, Con{Ok{T_TurnTransitionResult{}, x}, Con{Ok{T_TurnTransitionResult{}, y}, Nil{}}}}: Ok{T_TurnTransitionResult{}, Bool.pick(K.TurnTransitionResult, c, x, y)}
+    case Con{Ok{Boo{}, c}, Con{Ok{T_TurnTransitionEvent{}, x}, Con{Ok{T_TurnTransitionEvent{}, y}, Nil{}}}}: Ok{T_TurnTransitionEvent{}, Bool.pick(K.TurnTransitionEvent, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_ContDecision{}, x}, Con{Ok{T_ContDecision{}, y}, Nil{}}}}: Ok{T_ContDecision{}, Bool.pick(K.ContDecision, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_PendingMix{}, x}, Con{Ok{T_PendingMix{}, y}, Nil{}}}}: Ok{T_PendingMix{}, Bool.pick(K.PendingMix, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_ToolResAction{}, x}, Con{Ok{T_ToolResAction{}, y}, Nil{}}}}: Ok{T_ToolResAction{}, Bool.pick(K.ToolResAction, c, x, y)}
@@ -1193,106 +1243,120 @@ def name_t_n_32(+xs: List<&2, Val>, +s: String) -> Val:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: name_t_go_33(xs, c, r)
 
+def name_t_n_37(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "TurnTransition"), _ => c_MkTurnTransition(xs), _ => lazy_val(String.eq(s, "BridgeState"), _ => c_MkBridgeState(xs), _ => Bad{}))
+
 def name_t_go_31(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 107), _ => lazy_val(U32.is_eq(c, 105), _ => name_t_n_32(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 107), _ => lazy_val(String.eq(r, "BridgeState"), _ => c_MkBridgeState(xs), _ => Bad{}), _ => Bad{}))
+  lazy_val(U32.is_lt(c, 107), _ => lazy_val(U32.is_eq(c, 105), _ => name_t_n_32(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 107), _ => name_t_n_37(xs, r), _ => Bad{}))
 
 def name_t_n_30(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: name_t_go_31(xs, c, r)
 
-def name_t_n_47(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_48(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "etaching"), _ => c_PhaseDetaching(xs), _ => lazy_val(String.eq(s, "etachedReady"), _ => c_PhaseDetachedReady(xs), _ => Bad{}))
 
-def name_t_go_46(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 73), _ => lazy_val(U32.is_lt(c, 67), _ => lazy_val(U32.is_eq(c, 65), _ => lazy_val(String.eq(r, "ctive"), _ => c_PhaseActive(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 68), _ => lazy_val(U32.is_eq(c, 67), _ => lazy_val(String.eq(r, "losed"), _ => c_PhaseClosed(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 68), _ => name_t_n_47(xs, r), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 80), _ => lazy_val(U32.is_eq(c, 73), _ => lazy_val(String.eq(r, "dle"), _ => c_PhaseIdle(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 83), _ => lazy_val(U32.is_eq(c, 80), _ => lazy_val(String.eq(r, "arked"), _ => c_PhaseParked(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 83), _ => lazy_val(String.eq(r, "tarting"), _ => c_PhaseStarting(xs), _ => Bad{}), _ => Bad{}))))
+def name_t_go_47(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 73), _ => lazy_val(U32.is_lt(c, 67), _ => lazy_val(U32.is_eq(c, 65), _ => lazy_val(String.eq(r, "ctive"), _ => c_PhaseActive(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 68), _ => lazy_val(U32.is_eq(c, 67), _ => lazy_val(String.eq(r, "losed"), _ => c_PhaseClosed(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 68), _ => name_t_n_48(xs, r), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 80), _ => lazy_val(U32.is_eq(c, 73), _ => lazy_val(String.eq(r, "dle"), _ => c_PhaseIdle(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 83), _ => lazy_val(U32.is_eq(c, 80), _ => lazy_val(String.eq(r, "arked"), _ => c_PhaseParked(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 83), _ => lazy_val(String.eq(r, "tarting"), _ => c_PhaseStarting(xs), _ => Bad{}), _ => Bad{}))))
 
-def name_t_n_45(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_46(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_46(xs, c, r)
+    case SCon{Chr{c}, r}: name_t_go_47(xs, c, r)
 
-def name_t_go_44(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 101), _ => name_t_n_45(xs, r), _ => Bad{})
+def name_t_go_45(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_46(xs, r), _ => Bad{})
 
-def name_t_n_43(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_44(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_44(xs, c, r)
+    case SCon{Chr{c}, r}: name_t_go_45(xs, c, r)
 
-def name_t_go_42(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 115), _ => name_t_n_43(xs, r), _ => Bad{})
+def name_t_go_43(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 115), _ => name_t_n_44(xs, r), _ => Bad{})
 
-def name_t_n_41(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_42(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_42(xs, c, r)
+    case SCon{Chr{c}, r}: name_t_go_43(xs, c, r)
 
-def name_t_go_40(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 97), _ => name_t_n_41(xs, r), _ => Bad{})
+def name_t_go_41(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 97), _ => name_t_n_42(xs, r), _ => Bad{})
 
-def name_t_n_39(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_40(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_40(xs, c, r)
-
-def name_t_n_48(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "eserveLiveOwner"), _ => c_PreserveLiveOwner(xs), _ => lazy_val(String.eq(s, "eserveGenMismatch"), _ => c_PreserveGenMismatch(xs), _ => lazy_val(String.eq(s, "eserveInUse"), _ => c_PreserveInUse(xs), _ => Bad{})))
-
-def name_t_go_38(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 114), _ => lazy_val(U32.is_eq(c, 104), _ => name_t_n_39(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 114), _ => name_t_n_48(xs, r), _ => Bad{}))
-
-def name_t_n_37(+xs: List<&2, Val>, +s: String) -> Val:
-  match s:
-    case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_38(xs, c, r)
-
-def name_t_n_55(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "eplyParked"), _ => c_ResReplyParked(xs), _ => lazy_val(String.eq(s, "eplyDetached"), _ => c_ResReplyDetached(xs), _ => Bad{}))
-
-def name_t_go_54(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 78), _ => lazy_val(U32.is_eq(c, 68), _ => lazy_val(String.eq(r, "etachFirst"), _ => c_ResDetachFirst(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 82), _ => lazy_val(U32.is_eq(c, 78), _ => lazy_val(String.eq(r, "oOp"), _ => c_ResNoOp(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 82), _ => name_t_n_55(xs, r), _ => Bad{})))
-
-def name_t_n_53(+xs: List<&2, Val>, +s: String) -> Val:
-  match s:
-    case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_54(xs, c, r)
-
-def name_t_go_52(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_eq(c, 109), _ => lazy_val(String.eq(r, "oveNow"), _ => c_RemoveNow(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_53(xs, r), _ => Bad{}))
-
-def name_t_n_51(+xs: List<&2, Val>, +s: String) -> Val:
-  match s:
-    case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_52(xs, c, r)
-
-def name_t_go_50(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 101), _ => name_t_n_51(xs, r), _ => Bad{})
+    case SCon{Chr{c}, r}: name_t_go_41(xs, c, r)
 
 def name_t_n_49(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "eserveLiveOwner"), _ => c_PreserveLiveOwner(xs), _ => lazy_val(String.eq(s, "eserveGenMismatch"), _ => c_PreserveGenMismatch(xs), _ => lazy_val(String.eq(s, "eserveInUse"), _ => c_PreserveInUse(xs), _ => Bad{})))
+
+def name_t_go_39(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 114), _ => lazy_val(U32.is_eq(c, 104), _ => name_t_n_40(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 114), _ => name_t_n_49(xs, r), _ => Bad{}))
+
+def name_t_n_38(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_50(xs, c, r)
-
-def name_t_n_58(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "t_and"), _ => p_bit_and(xs), _ => lazy_val(String.eq(s, "t_or"), _ => p_bit_or(xs), _ => lazy_val(String.eq(s, "t_xor"), _ => p_bit_xor(xs), _ => Bad{})))
-
-def name_t_go_57(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 50), _ => lazy_val(String.eq(r, "r_size_BranchList"), _ => s_b2r_size_BranchList(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 114), _ => lazy_val(U32.is_eq(c, 105), _ => name_t_n_58(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 114), _ => lazy_val(String.eq(r, "idge_stop_check"), _ => f_bridge_stop_check(xs), _ => Bad{}), _ => Bad{})))
+    case SCon{Chr{c}, r}: name_t_go_39(xs, c, r)
 
 def name_t_n_56(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "eplyParked"), _ => c_ResReplyParked(xs), _ => lazy_val(String.eq(s, "eplyDetached"), _ => c_ResReplyDetached(xs), _ => Bad{}))
+
+def name_t_go_55(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 78), _ => lazy_val(U32.is_eq(c, 68), _ => lazy_val(String.eq(r, "etachFirst"), _ => c_ResDetachFirst(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 82), _ => lazy_val(U32.is_eq(c, 78), _ => lazy_val(String.eq(r, "oOp"), _ => c_ResNoOp(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 82), _ => name_t_n_56(xs, r), _ => Bad{})))
+
+def name_t_n_54(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_57(xs, c, r)
+    case SCon{Chr{c}, r}: name_t_go_55(xs, c, r)
 
-def name_t_n_59(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_go_53(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_eq(c, 109), _ => lazy_val(String.eq(r, "oveNow"), _ => c_RemoveNow(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_54(xs, r), _ => Bad{}))
+
+def name_t_n_52(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_53(xs, c, r)
+
+def name_t_go_51(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_52(xs, r), _ => Bad{})
+
+def name_t_n_50(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_51(xs, c, r)
+
+def name_t_n_57(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "urnBeginDispatch"), _ => c_TurnBeginDispatch(xs), _ => lazy_val(String.eq(s, "urnResumeParked"), _ => c_TurnResumeParked(xs), _ => lazy_val(String.eq(s, "urnEndOrCancel"), _ => c_TurnEndOrCancel(xs), _ => Bad{})))
+
+def name_t_n_60(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "t_and"), _ => p_bit_and(xs), _ => lazy_val(String.eq(s, "t_or"), _ => p_bit_or(xs), _ => lazy_val(String.eq(s, "t_xor"), _ => p_bit_xor(xs), _ => Bad{})))
+
+def name_t_go_59(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 50), _ => lazy_val(String.eq(r, "r_size_BranchList"), _ => s_b2r_size_BranchList(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 114), _ => lazy_val(U32.is_eq(c, 105), _ => name_t_n_60(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 114), _ => lazy_val(String.eq(r, "idge_stop_check"), _ => f_bridge_stop_check(xs), _ => Bad{}), _ => Bad{})))
+
+def name_t_n_58(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_59(xs, c, r)
+
+def name_t_n_61(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "an_dispatch_prompt"), _ => f_can_dispatch_prompt(xs), _ => lazy_val(String.eq(s, "all_is_detached_visible"), _ => f_call_is_detached_visible(xs), _ => lazy_val(String.eq(s, "ond"), _ => p_cond(xs), _ => Bad{})))
 
-def name_t_n_74(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_76(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "orkspace_remove"), _ => f_decide_workspace_remove(xs), _ => lazy_val(String.eq(s, "orkspace_prune"), _ => f_decide_workspace_prune(xs), _ => Bad{}))
 
+def name_t_go_75(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_lt(c, 99), _ => lazy_val(U32.is_eq(c, 98), _ => lazy_val(String.eq(r, "ridge_stop_if_idle"), _ => f_decide_bridge_stop_if_idle(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "ontinuity"), _ => f_decide_continuity(xs), _ => Bad{}), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 119), _ => lazy_val(U32.is_eq(c, 116), _ => lazy_val(String.eq(r, "ool_resolution"), _ => f_decide_tool_resolution(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 119), _ => name_t_n_76(xs, r), _ => Bad{})))
+
+def name_t_n_74(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_75(xs, c, r)
+
 def name_t_go_73(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_lt(c, 99), _ => lazy_val(U32.is_eq(c, 98), _ => lazy_val(String.eq(r, "ridge_stop_if_idle"), _ => f_decide_bridge_stop_if_idle(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "ontinuity"), _ => f_decide_continuity(xs), _ => Bad{}), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 119), _ => lazy_val(U32.is_eq(c, 116), _ => lazy_val(String.eq(r, "ool_resolution"), _ => f_decide_tool_resolution(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 119), _ => name_t_n_74(xs, r), _ => Bad{})))
+  lazy_val(U32.is_eq(c, 95), _ => name_t_n_74(xs, r), _ => Bad{})
 
 def name_t_n_72(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1300,7 +1364,7 @@ def name_t_n_72(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_73(xs, c, r)
 
 def name_t_go_71(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 95), _ => name_t_n_72(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_72(xs, r), _ => Bad{})
 
 def name_t_n_70(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1308,7 +1372,7 @@ def name_t_n_70(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_71(xs, c, r)
 
 def name_t_go_69(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 101), _ => name_t_n_70(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 100), _ => name_t_n_70(xs, r), _ => Bad{})
 
 def name_t_n_68(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1316,7 +1380,7 @@ def name_t_n_68(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_69(xs, c, r)
 
 def name_t_go_67(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 100), _ => name_t_n_68(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 105), _ => name_t_n_68(xs, r), _ => Bad{})
 
 def name_t_n_66(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1324,7 +1388,7 @@ def name_t_n_66(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_67(xs, c, r)
 
 def name_t_go_65(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 105), _ => name_t_n_66(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 99), _ => name_t_n_66(xs, r), _ => Bad{})
 
 def name_t_n_64(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1332,43 +1396,73 @@ def name_t_n_64(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_65(xs, c, r)
 
 def name_t_go_63(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 99), _ => name_t_n_64(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_64(xs, r), _ => Bad{})
 
 def name_t_n_62(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: name_t_go_63(xs, c, r)
 
-def name_t_go_61(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 101), _ => name_t_n_62(xs, r), _ => Bad{})
-
-def name_t_n_60(+xs: List<&2, Val>, +s: String) -> Val:
-  match s:
-    case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_61(xs, c, r)
-
-def name_t_n_75(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_77(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "s_evictable"), _ => f_is_evictable(xs), _ => lazy_val(String.eq(s, "s_delta_decision"), _ => f_is_delta_decision(xs), _ => lazy_val(String.eq(s, "s_idle_phase"), _ => f_is_idle_phase(xs), _ => Bad{})))
 
-def name_t_n_76(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_78(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "eb"), _ => p_leb(xs), _ => lazy_val(String.eq(s, "tb"), _ => p_ltb(xs), _ => Bad{}))
 
-def name_t_n_77(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_79(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "in"), _ => p_min(xs), _ => lazy_val(String.eq(s, "ax"), _ => p_max(xs), _ => Bad{}))
 
-def name_t_n_80(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "ep_call_ev"), _ => f_step_call_ev(xs), _ => lazy_val(String.eq(s, "ep_call_state"), _ => f_step_call_state(xs), _ => Bad{}))
+def name_t_n_90(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "all_ev"), _ => f_step_call_ev(xs), _ => lazy_val(String.eq(s, "all_state"), _ => f_step_call_state(xs), _ => Bad{}))
 
-def name_t_go_79(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "an_newest_binding"), _ => f_scan_newest_binding(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 117), _ => lazy_val(U32.is_eq(c, 116), _ => name_t_n_80(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 117), _ => lazy_val(String.eq(r, "c"), _ => c_suc(xs), _ => Bad{}), _ => Bad{})))
+def name_t_n_91(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "urn_ev"), _ => f_step_turn_ev(xs), _ => lazy_val(String.eq(s, "urn_phase"), _ => f_step_turn_phase(xs), _ => Bad{}))
 
-def name_t_n_78(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_go_89(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 99), _ => name_t_n_90(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 116), _ => name_t_n_91(xs, r), _ => Bad{}))
+
+def name_t_n_88(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_79(xs, c, r)
+    case SCon{Chr{c}, r}: name_t_go_89(xs, c, r)
+
+def name_t_go_87(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 95), _ => name_t_n_88(xs, r), _ => Bad{})
+
+def name_t_n_86(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_87(xs, c, r)
+
+def name_t_go_85(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 112), _ => name_t_n_86(xs, r), _ => Bad{})
+
+def name_t_n_84(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_85(xs, c, r)
+
+def name_t_go_83(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_84(xs, r), _ => Bad{})
+
+def name_t_n_82(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_83(xs, c, r)
+
+def name_t_go_81(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "an_newest_binding"), _ => f_scan_newest_binding(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 117), _ => lazy_val(U32.is_eq(c, 116), _ => name_t_n_82(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 117), _ => lazy_val(String.eq(r, "c"), _ => c_suc(xs), _ => Bad{}), _ => Bad{})))
+
+def name_t_n_80(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_81(xs, c, r)
+
+def name_t_n_92(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "rue"), _ => c_true(xs), _ => lazy_val(String.eq(s, "urn_transition_allowed"), _ => f_turn_transition_allowed(xs), _ => lazy_val(String.eq(s, "urn_transition_active"), _ => f_turn_transition_active(xs), _ => Bad{})))
 
 def name_t_go_1(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 100), _ => lazy_val(U32.is_lt(c, 80), _ => lazy_val(U32.is_lt(c, 69), _ => lazy_val(U32.is_lt(c, 67), _ => lazy_val(U32.is_eq(c, 66), _ => name_t_n_2(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 67), _ => name_t_n_9(xs, r), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 75), _ => lazy_val(U32.is_eq(c, 69), _ => name_t_n_25(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 77), _ => lazy_val(U32.is_eq(c, 75), _ => lazy_val(String.eq(r, "eepBridge"), _ => c_KeepBridge(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 77), _ => name_t_n_30(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 83), _ => lazy_val(U32.is_lt(c, 82), _ => lazy_val(U32.is_eq(c, 80), _ => name_t_n_37(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 82), _ => name_t_n_49(xs, r), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 98), _ => lazy_val(U32.is_eq(c, 83), _ => lazy_val(String.eq(r, "topBridge"), _ => c_StopBridge(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 99), _ => lazy_val(U32.is_eq(c, 98), _ => name_t_n_56(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 99), _ => name_t_n_59(xs, r), _ => Bad{}))))), _ => lazy_val(U32.is_lt(c, 109), _ => lazy_val(U32.is_lt(c, 102), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 100), _ => name_t_n_60(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 101), _ => lazy_val(String.eq(r, "qb"), _ => p_eqb(xs), _ => Bad{}), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 102), _ => lazy_val(String.eq(r, "alse"), _ => c_false(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 108), _ => lazy_val(U32.is_eq(c, 105), _ => name_t_n_75(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 108), _ => name_t_n_76(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_lt(c, 110), _ => lazy_val(U32.is_eq(c, 109), _ => name_t_n_77(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 110), _ => lazy_val(String.eq(r, "ot"), _ => p_not(xs), _ => Bad{}), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_78(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 122), _ => lazy_val(U32.is_eq(c, 116), _ => lazy_val(String.eq(r, "rue"), _ => c_true(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 122), _ => lazy_val(String.eq(r, "ero"), _ => c_zero(xs), _ => Bad{}), _ => Bad{}))))))
+  lazy_val(U32.is_lt(c, 99), _ => lazy_val(U32.is_lt(c, 80), _ => lazy_val(U32.is_lt(c, 69), _ => lazy_val(U32.is_lt(c, 67), _ => lazy_val(U32.is_eq(c, 66), _ => name_t_n_2(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 67), _ => name_t_n_9(xs, r), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 75), _ => lazy_val(U32.is_eq(c, 69), _ => name_t_n_25(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 77), _ => lazy_val(U32.is_eq(c, 75), _ => lazy_val(String.eq(r, "eepBridge"), _ => c_KeepBridge(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 77), _ => name_t_n_30(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 83), _ => lazy_val(U32.is_lt(c, 82), _ => lazy_val(U32.is_eq(c, 80), _ => name_t_n_38(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 82), _ => name_t_n_50(xs, r), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 84), _ => lazy_val(U32.is_eq(c, 83), _ => lazy_val(String.eq(r, "topBridge"), _ => c_StopBridge(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 98), _ => lazy_val(U32.is_eq(c, 84), _ => name_t_n_57(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 98), _ => name_t_n_58(xs, r), _ => Bad{}))))), _ => lazy_val(U32.is_lt(c, 108), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_lt(c, 100), _ => lazy_val(U32.is_eq(c, 99), _ => name_t_n_61(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 100), _ => name_t_n_62(xs, r), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 102), _ => lazy_val(U32.is_eq(c, 101), _ => lazy_val(String.eq(r, "qb"), _ => p_eqb(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 102), _ => lazy_val(String.eq(r, "alse"), _ => c_false(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 105), _ => name_t_n_77(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_lt(c, 109), _ => lazy_val(U32.is_eq(c, 108), _ => name_t_n_78(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 110), _ => lazy_val(U32.is_eq(c, 109), _ => name_t_n_79(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 110), _ => lazy_val(String.eq(r, "ot"), _ => p_not(xs), _ => Bad{}), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_80(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 122), _ => lazy_val(U32.is_eq(c, 116), _ => name_t_n_92(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 122), _ => lazy_val(String.eq(r, "ero"), _ => c_zero(xs), _ => Bad{}), _ => Bad{}))))))
 
 def name_t(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1455,6 +1549,10 @@ def open(v: Val) -> Maybe<&2, Open>:
     case Ok{T_SessPhase{}, K.PhaseDetaching{}}: Some{Open{"PhaseDetaching", []}}
     case Ok{T_SessPhase{}, K.PhaseDetachedReady{}}: Some{Open{"PhaseDetachedReady", []}}
     case Ok{T_SessPhase{}, K.PhaseClosed{}}: Some{Open{"PhaseClosed", []}}
+    case Ok{T_TurnTransitionResult{}, K.MkTurnTransition{a0, a1, a2}}: Some{Open{"MkTurnTransition", [Ok{Boo{}, a0}, Ok{T_SessPhase{}, a1}, Ok{Boo{}, a2}]}}
+    case Ok{T_TurnTransitionEvent{}, K.TurnBeginDispatch{}}: Some{Open{"TurnBeginDispatch", []}}
+    case Ok{T_TurnTransitionEvent{}, K.TurnResumeParked{}}: Some{Open{"TurnResumeParked", []}}
+    case Ok{T_TurnTransitionEvent{}, K.TurnEndOrCancel{}}: Some{Open{"TurnEndOrCancel", []}}
     case Ok{T_ContDecision{}, K.ContResume{}}: Some{Open{"ContResume", []}}
     case Ok{T_ContDecision{}, K.ContDeltaIdle{}}: Some{Open{"ContDeltaIdle", []}}
     case Ok{T_ContDecision{}, K.ContFreshSpawn{}}: Some{Open{"ContFreshSpawn", []}}
@@ -1622,89 +1720,95 @@ def is_constructor_n_32(+s: String) -> Bool:
     case SNil{}: False{}
     case SCon{Chr{c}, r}: is_constructor_go_33(c, r)
 
+def is_constructor_n_37(+s: String) -> Bool:
+  lazy_bool(String.eq(s, "TurnTransition"), _ => True{}, _ => lazy_bool(String.eq(s, "BridgeState"), _ => True{}, _ => False{}))
+
 def is_constructor_go_31(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_lt(c, 107), _ => lazy_bool(U32.is_eq(c, 105), _ => is_constructor_n_32(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 107), _ => lazy_bool(String.eq(r, "BridgeState"), _ => True{}, _ => False{}), _ => False{}))
+  lazy_bool(U32.is_lt(c, 107), _ => lazy_bool(U32.is_eq(c, 105), _ => is_constructor_n_32(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 107), _ => is_constructor_n_37(r), _ => False{}))
 
 def is_constructor_n_30(+s: String) -> Bool:
   match s:
     case SNil{}: False{}
     case SCon{Chr{c}, r}: is_constructor_go_31(c, r)
 
-def is_constructor_n_47(+s: String) -> Bool:
+def is_constructor_n_48(+s: String) -> Bool:
   lazy_bool(String.eq(s, "etaching"), _ => True{}, _ => lazy_bool(String.eq(s, "etachedReady"), _ => True{}, _ => False{}))
 
-def is_constructor_go_46(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_lt(c, 73), _ => lazy_bool(U32.is_lt(c, 67), _ => lazy_bool(U32.is_eq(c, 65), _ => lazy_bool(String.eq(r, "ctive"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 68), _ => lazy_bool(U32.is_eq(c, 67), _ => lazy_bool(String.eq(r, "losed"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 68), _ => is_constructor_n_47(r), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 80), _ => lazy_bool(U32.is_eq(c, 73), _ => lazy_bool(String.eq(r, "dle"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 83), _ => lazy_bool(U32.is_eq(c, 80), _ => lazy_bool(String.eq(r, "arked"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 83), _ => lazy_bool(String.eq(r, "tarting"), _ => True{}, _ => False{}), _ => False{}))))
+def is_constructor_go_47(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 73), _ => lazy_bool(U32.is_lt(c, 67), _ => lazy_bool(U32.is_eq(c, 65), _ => lazy_bool(String.eq(r, "ctive"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 68), _ => lazy_bool(U32.is_eq(c, 67), _ => lazy_bool(String.eq(r, "losed"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 68), _ => is_constructor_n_48(r), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 80), _ => lazy_bool(U32.is_eq(c, 73), _ => lazy_bool(String.eq(r, "dle"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 83), _ => lazy_bool(U32.is_eq(c, 80), _ => lazy_bool(String.eq(r, "arked"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 83), _ => lazy_bool(String.eq(r, "tarting"), _ => True{}, _ => False{}), _ => False{}))))
 
-def is_constructor_n_45(+s: String) -> Bool:
+def is_constructor_n_46(+s: String) -> Bool:
   match s:
     case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_46(c, r)
+    case SCon{Chr{c}, r}: is_constructor_go_47(c, r)
 
-def is_constructor_go_44(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_eq(c, 101), _ => is_constructor_n_45(r), _ => False{})
+def is_constructor_go_45(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 101), _ => is_constructor_n_46(r), _ => False{})
 
-def is_constructor_n_43(+s: String) -> Bool:
+def is_constructor_n_44(+s: String) -> Bool:
   match s:
     case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_44(c, r)
+    case SCon{Chr{c}, r}: is_constructor_go_45(c, r)
 
-def is_constructor_go_42(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_eq(c, 115), _ => is_constructor_n_43(r), _ => False{})
+def is_constructor_go_43(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 115), _ => is_constructor_n_44(r), _ => False{})
 
-def is_constructor_n_41(+s: String) -> Bool:
+def is_constructor_n_42(+s: String) -> Bool:
   match s:
     case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_42(c, r)
+    case SCon{Chr{c}, r}: is_constructor_go_43(c, r)
 
-def is_constructor_go_40(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_eq(c, 97), _ => is_constructor_n_41(r), _ => False{})
+def is_constructor_go_41(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 97), _ => is_constructor_n_42(r), _ => False{})
 
-def is_constructor_n_39(+s: String) -> Bool:
+def is_constructor_n_40(+s: String) -> Bool:
   match s:
     case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_40(c, r)
-
-def is_constructor_n_48(+s: String) -> Bool:
-  lazy_bool(String.eq(s, "eserveLiveOwner"), _ => True{}, _ => lazy_bool(String.eq(s, "eserveGenMismatch"), _ => True{}, _ => lazy_bool(String.eq(s, "eserveInUse"), _ => True{}, _ => False{})))
-
-def is_constructor_go_38(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_lt(c, 114), _ => lazy_bool(U32.is_eq(c, 104), _ => is_constructor_n_39(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 114), _ => is_constructor_n_48(r), _ => False{}))
-
-def is_constructor_n_37(+s: String) -> Bool:
-  match s:
-    case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_38(c, r)
-
-def is_constructor_n_55(+s: String) -> Bool:
-  lazy_bool(String.eq(s, "eplyParked"), _ => True{}, _ => lazy_bool(String.eq(s, "eplyDetached"), _ => True{}, _ => False{}))
-
-def is_constructor_go_54(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_lt(c, 78), _ => lazy_bool(U32.is_eq(c, 68), _ => lazy_bool(String.eq(r, "etachFirst"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 82), _ => lazy_bool(U32.is_eq(c, 78), _ => lazy_bool(String.eq(r, "oOp"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 82), _ => is_constructor_n_55(r), _ => False{})))
-
-def is_constructor_n_53(+s: String) -> Bool:
-  match s:
-    case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_54(c, r)
-
-def is_constructor_go_52(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_lt(c, 115), _ => lazy_bool(U32.is_eq(c, 109), _ => lazy_bool(String.eq(r, "oveNow"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 115), _ => is_constructor_n_53(r), _ => False{}))
-
-def is_constructor_n_51(+s: String) -> Bool:
-  match s:
-    case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_52(c, r)
-
-def is_constructor_go_50(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_eq(c, 101), _ => is_constructor_n_51(r), _ => False{})
+    case SCon{Chr{c}, r}: is_constructor_go_41(c, r)
 
 def is_constructor_n_49(+s: String) -> Bool:
+  lazy_bool(String.eq(s, "eserveLiveOwner"), _ => True{}, _ => lazy_bool(String.eq(s, "eserveGenMismatch"), _ => True{}, _ => lazy_bool(String.eq(s, "eserveInUse"), _ => True{}, _ => False{})))
+
+def is_constructor_go_39(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 114), _ => lazy_bool(U32.is_eq(c, 104), _ => is_constructor_n_40(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 114), _ => is_constructor_n_49(r), _ => False{}))
+
+def is_constructor_n_38(+s: String) -> Bool:
   match s:
     case SNil{}: False{}
-    case SCon{Chr{c}, r}: is_constructor_go_50(c, r)
+    case SCon{Chr{c}, r}: is_constructor_go_39(c, r)
+
+def is_constructor_n_56(+s: String) -> Bool:
+  lazy_bool(String.eq(s, "eplyParked"), _ => True{}, _ => lazy_bool(String.eq(s, "eplyDetached"), _ => True{}, _ => False{}))
+
+def is_constructor_go_55(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 78), _ => lazy_bool(U32.is_eq(c, 68), _ => lazy_bool(String.eq(r, "etachFirst"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 82), _ => lazy_bool(U32.is_eq(c, 78), _ => lazy_bool(String.eq(r, "oOp"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 82), _ => is_constructor_n_56(r), _ => False{})))
+
+def is_constructor_n_54(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_55(c, r)
+
+def is_constructor_go_53(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 115), _ => lazy_bool(U32.is_eq(c, 109), _ => lazy_bool(String.eq(r, "oveNow"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 115), _ => is_constructor_n_54(r), _ => False{}))
+
+def is_constructor_n_52(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_53(c, r)
+
+def is_constructor_go_51(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 101), _ => is_constructor_n_52(r), _ => False{})
+
+def is_constructor_n_50(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_51(c, r)
+
+def is_constructor_n_57(+s: String) -> Bool:
+  lazy_bool(String.eq(s, "urnBeginDispatch"), _ => True{}, _ => lazy_bool(String.eq(s, "urnResumeParked"), _ => True{}, _ => lazy_bool(String.eq(s, "urnEndOrCancel"), _ => True{}, _ => False{})))
 
 def is_constructor_go_1(+c: U32, +r: String) -> Bool:
-  lazy_bool(U32.is_lt(c, 82), _ => lazy_bool(U32.is_lt(c, 75), _ => lazy_bool(U32.is_lt(c, 67), _ => lazy_bool(U32.is_eq(c, 66), _ => is_constructor_n_2(r), _ => False{}), _ => lazy_bool(U32.is_lt(c, 69), _ => lazy_bool(U32.is_eq(c, 67), _ => is_constructor_n_9(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 69), _ => is_constructor_n_25(r), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 77), _ => lazy_bool(U32.is_eq(c, 75), _ => lazy_bool(String.eq(r, "eepBridge"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 80), _ => lazy_bool(U32.is_eq(c, 77), _ => is_constructor_n_30(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 80), _ => is_constructor_n_37(r), _ => False{})))), _ => lazy_bool(U32.is_lt(c, 115), _ => lazy_bool(U32.is_lt(c, 83), _ => lazy_bool(U32.is_eq(c, 82), _ => is_constructor_n_49(r), _ => False{}), _ => lazy_bool(U32.is_lt(c, 102), _ => lazy_bool(U32.is_eq(c, 83), _ => lazy_bool(String.eq(r, "topBridge"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 102), _ => lazy_bool(String.eq(r, "alse"), _ => True{}, _ => False{}), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 116), _ => lazy_bool(U32.is_eq(c, 115), _ => lazy_bool(String.eq(r, "uc"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 122), _ => lazy_bool(U32.is_eq(c, 116), _ => lazy_bool(String.eq(r, "rue"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 122), _ => lazy_bool(String.eq(r, "ero"), _ => True{}, _ => False{}), _ => False{})))))
+  lazy_bool(U32.is_lt(c, 82), _ => lazy_bool(U32.is_lt(c, 75), _ => lazy_bool(U32.is_lt(c, 67), _ => lazy_bool(U32.is_eq(c, 66), _ => is_constructor_n_2(r), _ => False{}), _ => lazy_bool(U32.is_lt(c, 69), _ => lazy_bool(U32.is_eq(c, 67), _ => is_constructor_n_9(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 69), _ => is_constructor_n_25(r), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 77), _ => lazy_bool(U32.is_eq(c, 75), _ => lazy_bool(String.eq(r, "eepBridge"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_lt(c, 80), _ => lazy_bool(U32.is_eq(c, 77), _ => is_constructor_n_30(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 80), _ => is_constructor_n_38(r), _ => False{})))), _ => lazy_bool(U32.is_lt(c, 102), _ => lazy_bool(U32.is_lt(c, 83), _ => lazy_bool(U32.is_eq(c, 82), _ => is_constructor_n_50(r), _ => False{}), _ => lazy_bool(U32.is_lt(c, 84), _ => lazy_bool(U32.is_eq(c, 83), _ => lazy_bool(String.eq(r, "topBridge"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 84), _ => is_constructor_n_57(r), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 116), _ => lazy_bool(U32.is_lt(c, 115), _ => lazy_bool(U32.is_eq(c, 102), _ => lazy_bool(String.eq(r, "alse"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 115), _ => lazy_bool(String.eq(r, "uc"), _ => True{}, _ => False{}), _ => False{})), _ => lazy_bool(U32.is_lt(c, 122), _ => lazy_bool(U32.is_eq(c, 116), _ => lazy_bool(String.eq(r, "rue"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 122), _ => lazy_bool(String.eq(r, "ero"), _ => True{}, _ => False{}), _ => False{})))))
 
 def is_constructor(+s: String) -> Bool:
   match s:
@@ -2060,6 +2164,134 @@ def back_can_dispatch_prompt_6():
 law back_can_dispatch_prompt_7:
   {K.can_dispatch_prompt(K.PhaseClosed{}) == False{} : Bool}
 def back_can_dispatch_prompt_7():
+  {==}
+
+law back_turn_transition_allowed_1:
+  for v0: Bool
+  for v1: K.SessPhase
+  for v2: Bool
+  {K.turn_transition_allowed(K.MkTurnTransition{v0, v1, v2}) == v0 : Bool}
+def back_turn_transition_allowed_1(v0, v1, v2):
+  {==}
+
+law back_turn_transition_active_1:
+  for v0: Bool
+  for v1: K.SessPhase
+  for v2: Bool
+  {K.turn_transition_active(K.MkTurnTransition{v0, v1, v2}) == v2 : Bool}
+def back_turn_transition_active_1(v0, v1, v2):
+  {==}
+
+law back_step_turn_ev_1:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseIdle{}) == K.MkTurnTransition{True{}, K.PhaseActive{}, True{}} : K.TurnTransitionResult}
+def back_step_turn_ev_1():
+  {==}
+
+law back_step_turn_ev_2:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseDetachedReady{}) == K.MkTurnTransition{True{}, K.PhaseActive{}, True{}} : K.TurnTransitionResult}
+def back_step_turn_ev_2():
+  {==}
+
+law back_step_turn_ev_3:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseStarting{}) == K.MkTurnTransition{False{}, K.PhaseStarting{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_3():
+  {==}
+
+law back_step_turn_ev_4:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseActive{}) == K.MkTurnTransition{False{}, K.PhaseActive{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_4():
+  {==}
+
+law back_step_turn_ev_5:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseParked{}) == K.MkTurnTransition{False{}, K.PhaseParked{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_5():
+  {==}
+
+law back_step_turn_ev_6:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseDetaching{}) == K.MkTurnTransition{False{}, K.PhaseDetaching{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_6():
+  {==}
+
+law back_step_turn_ev_7:
+  {K.step_turn_ev(K.TurnBeginDispatch{}, K.PhaseClosed{}) == K.MkTurnTransition{False{}, K.PhaseClosed{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_7():
+  {==}
+
+law back_step_turn_ev_8:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseParked{}) == K.MkTurnTransition{True{}, K.PhaseParked{}, True{}} : K.TurnTransitionResult}
+def back_step_turn_ev_8():
+  {==}
+
+law back_step_turn_ev_9:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseIdle{}) == K.MkTurnTransition{False{}, K.PhaseIdle{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_9():
+  {==}
+
+law back_step_turn_ev_10:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseStarting{}) == K.MkTurnTransition{False{}, K.PhaseStarting{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_10():
+  {==}
+
+law back_step_turn_ev_11:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseActive{}) == K.MkTurnTransition{False{}, K.PhaseActive{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_11():
+  {==}
+
+law back_step_turn_ev_12:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseDetaching{}) == K.MkTurnTransition{False{}, K.PhaseDetaching{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_12():
+  {==}
+
+law back_step_turn_ev_13:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseDetachedReady{}) == K.MkTurnTransition{False{}, K.PhaseDetachedReady{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_13():
+  {==}
+
+law back_step_turn_ev_14:
+  {K.step_turn_ev(K.TurnResumeParked{}, K.PhaseClosed{}) == K.MkTurnTransition{False{}, K.PhaseClosed{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_14():
+  {==}
+
+law back_step_turn_ev_15:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseActive{}) == K.MkTurnTransition{False{}, K.PhaseIdle{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_15():
+  {==}
+
+law back_step_turn_ev_16:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseParked{}) == K.MkTurnTransition{False{}, K.PhaseIdle{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_16():
+  {==}
+
+law back_step_turn_ev_17:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseIdle{}) == K.MkTurnTransition{False{}, K.PhaseIdle{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_17():
+  {==}
+
+law back_step_turn_ev_18:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseStarting{}) == K.MkTurnTransition{False{}, K.PhaseStarting{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_18():
+  {==}
+
+law back_step_turn_ev_19:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseDetaching{}) == K.MkTurnTransition{False{}, K.PhaseDetaching{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_19():
+  {==}
+
+law back_step_turn_ev_20:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseDetachedReady{}) == K.MkTurnTransition{False{}, K.PhaseDetachedReady{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_20():
+  {==}
+
+law back_step_turn_ev_21:
+  {K.step_turn_ev(K.TurnEndOrCancel{}, K.PhaseClosed{}) == K.MkTurnTransition{False{}, K.PhaseClosed{}, False{}} : K.TurnTransitionResult}
+def back_step_turn_ev_21():
+  {==}
+
+law back_step_turn_phase_1:
+  for phase: K.SessPhase
+  for ev: K.TurnTransitionEvent
+  {K.step_turn_phase(phase, ev) == K.step_turn_ev(ev, phase) : K.TurnTransitionResult}
+def back_step_turn_phase_1(phase, ev):
   {==}
 
 law back_decide_continuity_1:
@@ -2560,14 +2792,26 @@ def d_b2r_size_BranchList() -> List<&2, Eq>:
 def d_can_dispatch_prompt() -> List<&2, Eq>:
   [Eq{Ap{Nm{"can_dispatch_prompt"}, Nm{"phase"}}, Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseIdle", [], Nm{"true"}, Ar{"PhaseDetachedReady", [], Nm{"true"}, Ar{"PhaseStarting", [], Nm{"false"}, Ar{"PhaseActive", [], Nm{"false"}, Ar{"PhaseParked", [], Nm{"false"}, Ar{"PhaseDetaching", [], Nm{"false"}, Ar{"PhaseClosed", [], Nm{"false"}, No{}}}}}}}}}}}]
 
+def d_turn_transition_allowed() -> List<&2, Eq>:
+  [Eq{Ap{Nm{"turn_transition_allowed"}, Nm{"res"}}, Pa{El{Pa{Nm{"res"}}, Ar{"MkTurnTransition", ["b2r_local1", "b2r_local2", "b2r_local3"], Nm{"b2r_local1"}, No{}}}}}]
+
+def d_turn_transition_active() -> List<&2, Eq>:
+  [Eq{Ap{Nm{"turn_transition_active"}, Nm{"res"}}, Pa{El{Pa{Nm{"res"}}, Ar{"MkTurnTransition", ["b2r_local4", "b2r_local5", "b2r_local6"], Nm{"b2r_local6"}, No{}}}}}]
+
+def d_step_turn_ev() -> List<&2, Eq>:
+  [Eq{Ap{Ap{Nm{"step_turn_ev"}, Nm{"ev"}}, Nm{"phase"}}, Pa{El{Pa{Nm{"ev"}}, Ar{"TurnBeginDispatch", [], Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseIdle", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"true"}}}, Pa{Nm{"PhaseActive"}}}, Pa{Nm{"true"}}}}, Ar{"PhaseDetachedReady", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"true"}}}, Pa{Nm{"PhaseActive"}}}, Pa{Nm{"true"}}}}, Ar{"PhaseStarting", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseStarting"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseActive", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseActive"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseParked", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseParked"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseDetaching", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseDetaching"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseClosed", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseClosed"}}}, Pa{Nm{"false"}}}}, No{}}}}}}}}}}, Ar{"TurnResumeParked", [], Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseParked", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"true"}}}, Pa{Nm{"PhaseParked"}}}, Pa{Nm{"true"}}}}, Ar{"PhaseIdle", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseIdle"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseStarting", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseStarting"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseActive", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseActive"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseDetaching", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseDetaching"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseDetachedReady", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseDetachedReady"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseClosed", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseClosed"}}}, Pa{Nm{"false"}}}}, No{}}}}}}}}}}, Ar{"TurnEndOrCancel", [], Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseActive", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseIdle"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseParked", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseIdle"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseIdle", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseIdle"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseStarting", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseStarting"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseDetaching", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseDetaching"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseDetachedReady", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseDetachedReady"}}}, Pa{Nm{"false"}}}}, Ar{"PhaseClosed", [], Pa{Ap{Ap{Ap{Nm{"MkTurnTransition"}, Pa{Nm{"false"}}}, Pa{Nm{"PhaseClosed"}}}, Pa{Nm{"false"}}}}, No{}}}}}}}}}}, No{}}}}}}}]
+
+def d_step_turn_phase() -> List<&2, Eq>:
+  [Eq{Ap{Ap{Nm{"step_turn_phase"}, Nm{"phase"}}, Nm{"ev"}}, Pa{Ap{Ap{Nm{"step_turn_ev"}, Pa{Nm{"ev"}}}, Pa{Nm{"phase"}}}}}]
+
 def d_decide_continuity() -> List<&2, Eq>:
-  [Eq{Ap{Ap{Ap{Ap{Nm{"decide_continuity"}, Nm{"phase"}}, Nm{"has_binding"}}, Nm{"history_matches"}}, Nm{"is_new_branch"}}, Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseIdle", [], Pa{Le{"b2r_local1", None{}, Pa{Op{"&&", Pa{Nm{"has_binding"}}, Pa{Pa{Op{"&&", Pa{Nm{"history_matches"}}, Pa{Pa{Ap{Nm{"not"}, Pa{Nm{"is_new_branch"}}}}}}}}}}, Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"b2r_local1"}}}, Pa{Nm{"ContDeltaIdle"}}}, Pa{Nm{"ContFreshSpawn"}}}}}}, Ar{"PhaseDetachedReady", [], Nm{"ContResume"}, Ar{"PhaseClosed", [], Nm{"ContFreshSpawn"}, Ar{"PhaseStarting", [], Nm{"ContBusyError"}, Ar{"PhaseActive", [], Nm{"ContBusyError"}, Ar{"PhaseParked", [], Nm{"ContBusyError"}, Ar{"PhaseDetaching", [], Nm{"ContBusyError"}, No{}}}}}}}}}}}]
+  [Eq{Ap{Ap{Ap{Ap{Nm{"decide_continuity"}, Nm{"phase"}}, Nm{"has_binding"}}, Nm{"history_matches"}}, Nm{"is_new_branch"}}, Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseIdle", [], Pa{Le{"b2r_local10", None{}, Pa{Op{"&&", Pa{Nm{"has_binding"}}, Pa{Pa{Op{"&&", Pa{Nm{"history_matches"}}, Pa{Pa{Ap{Nm{"not"}, Pa{Nm{"is_new_branch"}}}}}}}}}}, Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"b2r_local10"}}}, Pa{Nm{"ContDeltaIdle"}}}, Pa{Nm{"ContFreshSpawn"}}}}}}, Ar{"PhaseDetachedReady", [], Nm{"ContResume"}, Ar{"PhaseClosed", [], Nm{"ContFreshSpawn"}, Ar{"PhaseStarting", [], Nm{"ContBusyError"}, Ar{"PhaseActive", [], Nm{"ContBusyError"}, Ar{"PhaseParked", [], Nm{"ContBusyError"}, Ar{"PhaseDetaching", [], Nm{"ContBusyError"}, No{}}}}}}}}}}}]
 
 def d_decide_tool_resolution() -> List<&2, Eq>:
   [Eq{Ap{Ap{Ap{Ap{Nm{"decide_tool_resolution"}, Nm{"mix"}}, Nm{"tools_changed"}}, Nm{"controls_changed"}}, Nm{"system_prompt_changed"}}, Pa{El{Pa{Nm{"mix"}}, Ar{"MixNone", [], Nm{"ResNoOp"}, Ar{"MixAllDetached", [], Nm{"ResReplyDetached"}, Ar{"MixPartial", [], Nm{"ResDetachFirst"}, Ar{"MixAllParked", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Op{"||", Pa{Nm{"tools_changed"}}, Pa{Nm{"controls_changed"}}}}}}, Pa{Nm{"ResDetachFirst"}}}, Pa{Nm{"ResReplyParked"}}}}, No{}}}}}}}}]
 
 def d_step_call_ev() -> List<&2, Eq>:
-  [Eq{Ap{Ap{Nm{"step_call_ev"}, Nm{"ev"}}, Nm{"st"}}, Pa{El{Pa{Nm{"ev"}}, Ar{"EvReset", [], Nm{"CallQueued"}, Ar{"EvClaim", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallQueued", [], Nm{"CallActive"}, Ar{"CallActive", [], Nm{"CallActive"}, Ar{"CallParked", [], Nm{"CallParked"}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvPark", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallActive", [], Nm{"CallParked"}, Ar{"CallQueued", [], Nm{"CallQueued"}, Ar{"CallParked", [], Nm{"CallParked"}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvBeginDetach", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallQueued", [], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"false"}}}}, Ar{"CallActive", [], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"false"}}}}, Ar{"CallParked", [], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"false"}}}}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvAbort", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallDetaching", ["b2r_local6"], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"true"}}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallQueued", [], Nm{"CallAborted"}, Ar{"CallActive", [], Nm{"CallAborted"}, Ar{"CallParked", [], Nm{"CallAborted"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvFinishDetach", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallDetaching", ["b2r_local8"], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"b2r_local8"}}}, Pa{Nm{"CallAborted"}}}, Pa{Nm{"CallDetached"}}}}, Ar{"CallQueued", [], Nm{"CallQueued"}, Ar{"CallActive", [], Nm{"CallActive"}, Ar{"CallParked", [], Nm{"CallParked"}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvComplete", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallActive", [], Nm{"CallDetached"}, Ar{"CallParked", [], Nm{"CallDetached"}, Ar{"CallQueued", [], Nm{"CallQueued"}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, No{}}}}}}}}}}}]
+  [Eq{Ap{Ap{Nm{"step_call_ev"}, Nm{"ev"}}, Nm{"st"}}, Pa{El{Pa{Nm{"ev"}}, Ar{"EvReset", [], Nm{"CallQueued"}, Ar{"EvClaim", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallQueued", [], Nm{"CallActive"}, Ar{"CallActive", [], Nm{"CallActive"}, Ar{"CallParked", [], Nm{"CallParked"}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvPark", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallActive", [], Nm{"CallParked"}, Ar{"CallQueued", [], Nm{"CallQueued"}, Ar{"CallParked", [], Nm{"CallParked"}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvBeginDetach", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallQueued", [], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"false"}}}}, Ar{"CallActive", [], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"false"}}}}, Ar{"CallParked", [], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"false"}}}}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvAbort", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallDetaching", ["b2r_local15"], Pa{Ap{Nm{"CallDetaching"}, Pa{Nm{"true"}}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallQueued", [], Nm{"CallAborted"}, Ar{"CallActive", [], Nm{"CallAborted"}, Ar{"CallParked", [], Nm{"CallAborted"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvFinishDetach", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallDetaching", ["b2r_local17"], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"b2r_local17"}}}, Pa{Nm{"CallAborted"}}}, Pa{Nm{"CallDetached"}}}}, Ar{"CallQueued", [], Nm{"CallQueued"}, Ar{"CallActive", [], Nm{"CallActive"}, Ar{"CallParked", [], Nm{"CallParked"}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, Ar{"EvComplete", [], Pa{El{Pa{Nm{"st"}}, Ar{"CallActive", [], Nm{"CallDetached"}, Ar{"CallParked", [], Nm{"CallDetached"}, Ar{"CallQueued", [], Nm{"CallQueued"}, Ar{"CallDetaching", ["aborted_0"], Pa{Ap{Nm{"CallDetaching"}, Nm{"aborted_0"}}}, Ar{"CallDetached", [], Nm{"CallDetached"}, Ar{"CallAborted", [], Nm{"CallAborted"}, No{}}}}}}}}}, No{}}}}}}}}}}}]
 
 def d_step_call_state() -> List<&2, Eq>:
   [Eq{Ap{Ap{Nm{"step_call_state"}, Nm{"st"}}, Nm{"ev"}}, Pa{Ap{Ap{Nm{"step_call_ev"}, Pa{Nm{"ev"}}}, Pa{Nm{"st"}}}}}]
@@ -2576,7 +2820,7 @@ def d_call_is_detached_visible() -> List<&2, Eq>:
   [Eq{Ap{Nm{"call_is_detached_visible"}, Nm{"st"}}, Pa{El{Pa{Nm{"st"}}, Ar{"CallDetached", [], Nm{"true"}, Ar{"CallAborted", [], Nm{"true"}, Ar{"CallQueued", [], Nm{"false"}, Ar{"CallActive", [], Nm{"false"}, Ar{"CallParked", [], Nm{"false"}, Ar{"CallDetaching", ["aborted_0"], Nm{"false"}, No{}}}}}}}}}}]
 
 def d_scan_newest_binding() -> List<&2, Eq>:
-  [Eq{Ap{Nm{"scan_newest_binding"}, Nm{"BranchNil"}}, Nm{"BindNone"}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrNone"}}, Nm{"b2r_local13"}}}}, Pa{Ap{Nm{"scan_newest_binding"}, Pa{Nm{"b2r_local13"}}}}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrBindingValid"}}, Nm{"b2r_local13"}}}}, Nm{"BindFound"}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrBindingCorrupt"}}, Nm{"b2r_local13"}}}}, Nm{"BindNone"}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrCompaction"}}, Nm{"b2r_local13"}}}}, Nm{"BindNone"}}]
+  [Eq{Ap{Nm{"scan_newest_binding"}, Nm{"BranchNil"}}, Nm{"BindNone"}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrNone"}}, Nm{"b2r_local22"}}}}, Pa{Ap{Nm{"scan_newest_binding"}, Pa{Nm{"b2r_local22"}}}}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrBindingValid"}}, Nm{"b2r_local22"}}}}, Nm{"BindFound"}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrBindingCorrupt"}}, Nm{"b2r_local22"}}}}, Nm{"BindNone"}}, Eq{Ap{Nm{"scan_newest_binding"}, Pa{Ap{Ap{Nm{"BranchCons"}, Nm{"BrCompaction"}}, Nm{"b2r_local22"}}}}, Nm{"BindNone"}}]
 
 def d_is_evictable() -> List<&2, Eq>:
   [Eq{Ap{Ap{Nm{"is_evictable"}, Nm{"phase"}}, Nm{"has_pending_tools"}}, Pa{El{Pa{Nm{"phase"}}, Ar{"PhaseIdle", [], Pa{Ap{Nm{"not"}, Pa{Nm{"has_pending_tools"}}}}, Ar{"PhaseStarting", [], Nm{"false"}, Ar{"PhaseActive", [], Nm{"false"}, Ar{"PhaseParked", [], Nm{"false"}, Ar{"PhaseDetaching", [], Nm{"false"}, Ar{"PhaseDetachedReady", [], Nm{"false"}, Ar{"PhaseClosed", [], Nm{"false"}, No{}}}}}}}}}}}]
@@ -2588,10 +2832,10 @@ def d_decide_workspace_prune() -> List<&2, Eq>:
   [Eq{Ap{Ap{Ap{Ap{Nm{"decide_workspace_prune"}, Nm{"expected_gen"}}, Nm{"current_gen"}}, Nm{"has_live_owner"}}, Nm{"is_expired"}}, Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Ap{Ap{Nm{"eqb"}, Pa{Nm{"expected_gen"}}}, Pa{Nm{"current_gen"}}}}}}, Pa{Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"has_live_owner"}}}, Pa{Nm{"PreserveLiveOwner"}}}, Pa{Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"is_expired"}}}, Pa{Nm{"RemoveNow"}}}, Pa{Nm{"PreserveInUse"}}}}}}}}}, Pa{Nm{"PreserveGenMismatch"}}}}}]
 
 def d_bridge_stop_check() -> List<&2, Eq>:
-  [Eq{Ap{Ap{Ap{Nm{"bridge_stop_check"}, Nm{"is_running"}}, Nm{"active_leases"}}, Nm{"has_pending_io"}}, Pa{El{Pa{Nm{"is_running"}}, Ar{"false", [], Nm{"KeepBridge"}, Ar{"true", [], Pa{El{Pa{Nm{"active_leases"}}, Ar{"zero", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"has_pending_io"}}}, Pa{Nm{"KeepBridge"}}}, Pa{Nm{"StopBridge"}}}}, Ar{"suc", ["b2r_local15"], Nm{"KeepBridge"}, No{}}}}}, No{}}}}}}]
+  [Eq{Ap{Ap{Ap{Nm{"bridge_stop_check"}, Nm{"is_running"}}, Nm{"active_leases"}}, Nm{"has_pending_io"}}, Pa{El{Pa{Nm{"is_running"}}, Ar{"false", [], Nm{"KeepBridge"}, Ar{"true", [], Pa{El{Pa{Nm{"active_leases"}}, Ar{"zero", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Nm{"has_pending_io"}}}, Pa{Nm{"KeepBridge"}}}, Pa{Nm{"StopBridge"}}}}, Ar{"suc", ["b2r_local24"], Nm{"KeepBridge"}, No{}}}}}, No{}}}}}}]
 
 def d_decide_bridge_stop_if_idle() -> List<&2, Eq>:
-  [Eq{Ap{Nm{"decide_bridge_stop_if_idle"}, Nm{"st"}}, Pa{El{Pa{Nm{"st"}}, Ar{"MkBridgeState", ["b2r_local16", "b2r_local17", "b2r_local18"], Pa{Ap{Ap{Ap{Nm{"bridge_stop_check"}, Pa{Nm{"b2r_local16"}}}, Pa{Nm{"b2r_local17"}}}, Pa{Nm{"b2r_local18"}}}}, No{}}}}}]
+  [Eq{Ap{Nm{"decide_bridge_stop_if_idle"}, Nm{"st"}}, Pa{El{Pa{Nm{"st"}}, Ar{"MkBridgeState", ["b2r_local25", "b2r_local26", "b2r_local27"], Pa{Ap{Ap{Ap{Nm{"bridge_stop_check"}, Pa{Nm{"b2r_local25"}}}, Pa{Nm{"b2r_local26"}}}, Pa{Nm{"b2r_local27"}}}}, No{}}}}}]
 
 def d_is_delta_decision() -> List<&2, Eq>:
   [Eq{Ap{Nm{"is_delta_decision"}, Nm{"d"}}, Pa{El{Pa{Nm{"d"}}, Ar{"ContDeltaIdle", [], Nm{"true"}, Ar{"ContResume", [], Nm{"false"}, Ar{"ContFreshSpawn", [], Nm{"false"}, Ar{"ContBusyError", [], Nm{"false"}, No{}}}}}}}}]
@@ -2606,6 +2850,8 @@ def spec() -> SpecFile:
     IDef{DefDecl{KAbbrev{}, "str_eq", ["List ℕ", "List ℕ", "Bool"], [Eq{Ap{Ap{Nm{"str_eq"}, Nm{"a"}}, Nm{"b"}}, Ap{Ap{Nm{"text_eq"}, Nm{"a"}}, Nm{"b"}}}]}},
     IDef{DefDecl{KAbbrev{}, "str_is_empty", ["List ℕ", "Bool"], [Eq{Ap{Nm{"str_is_empty"}, Nm{"[]"}}, Nm{"true"}}, Eq{Ap{Nm{"str_is_empty"}, Pa{Op{"∷", Nm{"_"}, Nm{"_"}}}}, Nm{"false"}}]}},
     IData{DataDecl{"SessPhase", [CtorDecl{"PhaseIdle", [], "SessPhase"}, CtorDecl{"PhaseStarting", [], "SessPhase"}, CtorDecl{"PhaseActive", [], "SessPhase"}, CtorDecl{"PhaseParked", [], "SessPhase"}, CtorDecl{"PhaseDetaching", [], "SessPhase"}, CtorDecl{"PhaseDetachedReady", [], "SessPhase"}, CtorDecl{"PhaseClosed", [], "SessPhase"}]}},
+    IData{DataDecl{"TurnTransitionResult", [CtorDecl{"MkTurnTransition", ["Bool", "SessPhase", "Bool"], "TurnTransitionResult"}]}},
+    IData{DataDecl{"TurnTransitionEvent", [CtorDecl{"TurnBeginDispatch", [], "TurnTransitionEvent"}, CtorDecl{"TurnResumeParked", [], "TurnTransitionEvent"}, CtorDecl{"TurnEndOrCancel", [], "TurnTransitionEvent"}]}},
     IData{DataDecl{"ContDecision", [CtorDecl{"ContResume", [], "ContDecision"}, CtorDecl{"ContDeltaIdle", [], "ContDecision"}, CtorDecl{"ContFreshSpawn", [], "ContDecision"}, CtorDecl{"ContBusyError", [], "ContDecision"}]}},
     IData{DataDecl{"PendingMix", [CtorDecl{"MixNone", [], "PendingMix"}, CtorDecl{"MixAllParked", [], "PendingMix"}, CtorDecl{"MixAllDetached", [], "PendingMix"}, CtorDecl{"MixPartial", [], "PendingMix"}]}},
     IData{DataDecl{"ToolResAction", [CtorDecl{"ResNoOp", [], "ToolResAction"}, CtorDecl{"ResReplyParked", [], "ToolResAction"}, CtorDecl{"ResDetachFirst", [], "ToolResAction"}, CtorDecl{"ResReplyDetached", [], "ToolResAction"}]}},
@@ -2619,6 +2865,10 @@ def spec() -> SpecFile:
     IData{DataDecl{"BridgeState", [CtorDecl{"MkBridgeState", ["Bool", "ℕ", "Bool"], "BridgeState"}]}},
     IDef{DefDecl{KAbbrev{}, "b2r_size_BranchList", ["BranchList", "ℕ"], d_b2r_size_BranchList()}},
     IDef{DefDecl{KUnfoldable{}, "can_dispatch_prompt", ["SessPhase", "Bool"], d_can_dispatch_prompt()}},
+    IDef{DefDecl{KUnfoldable{}, "turn_transition_allowed", ["TurnTransitionResult", "Bool"], d_turn_transition_allowed()}},
+    IDef{DefDecl{KUnfoldable{}, "turn_transition_active", ["TurnTransitionResult", "Bool"], d_turn_transition_active()}},
+    IDef{DefDecl{KUnfoldable{}, "step_turn_ev", ["TurnTransitionEvent", "SessPhase", "TurnTransitionResult"], d_step_turn_ev()}},
+    IDef{DefDecl{KUnfoldable{}, "step_turn_phase", ["SessPhase", "TurnTransitionEvent", "TurnTransitionResult"], d_step_turn_phase()}},
     IDef{DefDecl{KUnfoldable{}, "decide_continuity", ["SessPhase", "Bool", "Bool", "Bool", "ContDecision"], d_decide_continuity()}},
     IDef{DefDecl{KUnfoldable{}, "decide_tool_resolution", ["PendingMix", "Bool", "Bool", "Bool", "ToolResAction"], d_decide_tool_resolution()}},
     IDef{DefDecl{KUnfoldable{}, "step_call_ev", ["CallEvent", "CallState", "CallState"], d_step_call_ev()}},
@@ -2635,142 +2885,53 @@ def spec() -> SpecFile:
   ]
 }
 
-def file_text() -> {show_file(spec()) == [
-    "from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌",
-    "from Rattle.core.specs.Traits.Cmp use text_eq",
-    "from Prim.Native.Nat use zero, suc",
-    "",
-    "abbrev pub str_eq : List ℕ → List ℕ → Bool",
-    "str_eq a b = text_eq a b",
-    "",
-    "abbrev pub str_is_empty : List ℕ → Bool",
-    "str_is_empty [] = true",
-    "str_is_empty (_ ∷ _) = false",
-    "",
-    "pub data SessPhase : Type 0 where",
-    "  PhaseIdle : SessPhase",
-    "  PhaseStarting : SessPhase",
-    "  PhaseActive : SessPhase",
-    "  PhaseParked : SessPhase",
-    "  PhaseDetaching : SessPhase",
-    "  PhaseDetachedReady : SessPhase",
-    "  PhaseClosed : SessPhase",
-    "",
-    "pub data ContDecision : Type 0 where",
-    "  ContResume : ContDecision",
-    "  ContDeltaIdle : ContDecision",
-    "  ContFreshSpawn : ContDecision",
-    "  ContBusyError : ContDecision",
-    "",
-    "pub data PendingMix : Type 0 where",
-    "  MixNone : PendingMix",
-    "  MixAllParked : PendingMix",
-    "  MixAllDetached : PendingMix",
-    "  MixPartial : PendingMix",
-    "",
-    "pub data ToolResAction : Type 0 where",
-    "  ResNoOp : ToolResAction",
-    "  ResReplyParked : ToolResAction",
-    "  ResDetachFirst : ToolResAction",
-    "  ResReplyDetached : ToolResAction",
-    "",
-    "pub data CallEvent : Type 0 where",
-    "  EvClaim : CallEvent",
-    "  EvPark : CallEvent",
-    "  EvBeginDetach : CallEvent",
-    "  EvAbort : CallEvent",
-    "  EvFinishDetach : CallEvent",
-    "  EvComplete : CallEvent",
-    "  EvReset : CallEvent",
-    "",
-    "pub data CallState : Type 0 where",
-    "  CallQueued : CallState",
-    "  CallActive : CallState",
-    "  CallParked : CallState",
-    "  CallDetaching : Bool → CallState",
-    "  CallDetached : CallState",
-    "  CallAborted : CallState",
-    "",
-    "pub data BranchEntryKind : Type 0 where",
-    "  BrNone : BranchEntryKind",
-    "  BrBindingValid : BranchEntryKind",
-    "  BrBindingCorrupt : BranchEntryKind",
-    "  BrCompaction : BranchEntryKind",
-    "",
-    "pub data BranchList : Type 0 where",
-    "  BranchNil : BranchList",
-    "  BranchCons : BranchEntryKind → BranchList → BranchList",
-    "",
-    "pub data BindLookup : Type 0 where",
-    "  BindNone : BindLookup",
-    "  BindFound : BindLookup",
-    "",
-    "pub data CleanupDecision : Type 0 where",
-    "  RemoveNow : CleanupDecision",
-    "  PreserveLiveOwner : CleanupDecision",
-    "  PreserveGenMismatch : CleanupDecision",
-    "  PreserveInUse : CleanupDecision",
-    "",
-    "pub data BridgeStopDecision : Type 0 where",
-    "  KeepBridge : BridgeStopDecision",
-    "  StopBridge : BridgeStopDecision",
-    "",
-    "pub data BridgeState : Type 0 where",
-    "  MkBridgeState : Bool → ℕ → Bool → BridgeState",
-    "",
-    "abbrev pub b2r_size_BranchList : BranchList → ℕ",
-    "b2r_size_BranchList BranchNil = 1",
-    "b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)",
-    "",
-    "unfoldable pub can_dispatch_prompt : SessPhase → Bool",
-    "can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])",
-    "",
-    "unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision",
-    "decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local1 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local1) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])",
-    "",
-    "unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction",
-    "decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])",
-    "",
-    "unfoldable pub step_call_ev : CallEvent → CallState → CallState",
-    "step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local6 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local8 ↦ (cond (b2r_local8) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])",
-    "",
-    "unfoldable pub step_call_state : CallState → CallEvent → CallState",
-    "step_call_state st ev = (step_call_ev (ev) (st))",
-    "",
-    "unfoldable pub call_is_detached_visible : CallState → Bool",
-    "call_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])",
-    "",
-    "unfoldable pub scan_newest_binding : BranchList → BindLookup",
-    "scan_newest_binding BranchNil = BindNone",
-    "scan_newest_binding (BranchCons BrNone b2r_local13) = (scan_newest_binding (b2r_local13))",
-    "scan_newest_binding (BranchCons BrBindingValid b2r_local13) = BindFound",
-    "scan_newest_binding (BranchCons BrBindingCorrupt b2r_local13) = BindNone",
-    "scan_newest_binding (BranchCons BrCompaction b2r_local13) = BindNone",
-    "",
-    "unfoldable pub is_evictable : SessPhase → Bool → Bool",
-    "is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])",
-    "",
-    "unfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision",
-    "decide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))",
-    "",
-    "unfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision",
-    "decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))",
-    "",
-    "unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision",
-    "bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local15 ↦ KeepBridge ]) ])",
-    "",
-    "unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision",
-    "decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local16 b2r_local17 b2r_local18 ↦ (bridge_stop_check (b2r_local16) (b2r_local17) (b2r_local18)) ])",
-    "",
-    "unfoldable pub is_delta_decision : ContDecision → Bool",
-    "is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])",
-    "",
-    "unfoldable pub is_idle_phase : SessPhase → Bool",
-    "is_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])"
-  ] : List<&2, String>}:
+law str_app_assoc:
+  for a: String
+  for b: String
+  for c: String
+  {String.append(a, String.append(b, c)) == String.append(String.append(a, b), c) : String}
+def str_app_assoc(a, b, c):
+  match a:
+    case SNil{}: {==}
+    case SCon{ch, r}:
+      %str_app_assoc(r, b, c) : {SCon{ch, String.append(r, String.append(b, c))} == SCon{ch, _} : String}
+      {==}
+
+law unlines_append:
+  for a: List<&2, String>
+  for +b: List<&2, String>
+  {unlines(List.append(&2, String, a, b)) == String.append(unlines(a), unlines(b)) : String}
+def unlines_append(a, b):
+  match a:
+    case Nil{}: {==}
+    case +l <> +r:
+      %str_app_assoc(l, String.append("\n", unlines(r)), unlines(b)) : {String.append(l, String.append("\n", unlines(List.append(&2, String, r, b)))) == _ : String}
+      %unlines_append(r, b) : {String.append(l, String.append("\n", unlines(List.append(&2, String, r, b)))) == String.append(l, String.append("\n", _)) : String}
+      {==}
+
+law unlines_flatten:
+  for cs: List<&2, List<&2, String>>
+  {unlines(List.concat(&2, String, cs)) == String.concat(map_unlines(cs)) : String}
+def unlines_flatten(cs):
+  match cs:
+    case Nil{}: {==}
+    case +c <> +r:
+      %unlines_flatten(r) : {unlines(List.append(&2, String, c, List.concat(&2, String, r))) == String.append(unlines(c), _) : String}
+      unlines_append(c, List.concat(&2, String, r))
+
+def file_chunks() -> List<&2, List<&2, String>>:
+  [
+    ["from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌", "from Rattle.core.specs.Traits.Cmp use text_eq", "from Prim.Native.Nat use zero, suc", "", "abbrev pub str_eq : List ℕ → List ℕ → Bool", "str_eq a b = text_eq a b", "", "abbrev pub str_is_empty : List ℕ → Bool", "str_is_empty [] = true", "str_is_empty (_ ∷ _) = false", "", "pub data SessPhase : Type 0 where", "  PhaseIdle : SessPhase", "  PhaseStarting : SessPhase", "  PhaseActive : SessPhase", "  PhaseParked : SessPhase", "  PhaseDetaching : SessPhase", "  PhaseDetachedReady : SessPhase", "  PhaseClosed : SessPhase", "", "pub data TurnTransitionResult : Type 0 where", "  MkTurnTransition : Bool → SessPhase → Bool → TurnTransitionResult", "", "pub data TurnTransitionEvent : Type 0 where", "  TurnBeginDispatch : TurnTransitionEvent", "  TurnResumeParked : TurnTransitionEvent", "  TurnEndOrCancel : TurnTransitionEvent", "", "pub data ContDecision : Type 0 where", "  ContResume : ContDecision", "  ContDeltaIdle : ContDecision", "  ContFreshSpawn : ContDecision", "  ContBusyError : ContDecision", "", "pub data PendingMix : Type 0 where", "  MixNone : PendingMix", "  MixAllParked : PendingMix", "  MixAllDetached : PendingMix", "  MixPartial : PendingMix", "", "pub data ToolResAction : Type 0 where", "  ResNoOp : ToolResAction", "  ResReplyParked : ToolResAction", "  ResDetachFirst : ToolResAction", "  ResReplyDetached : ToolResAction", "", "pub data CallEvent : Type 0 where", "  EvClaim : CallEvent", "  EvPark : CallEvent", "  EvBeginDetach : CallEvent", "  EvAbort : CallEvent", "  EvFinishDetach : CallEvent", "  EvComplete : CallEvent", "  EvReset : CallEvent", "", "pub data CallState : Type 0 where", "  CallQueued : CallState", "  CallActive : CallState", "  CallParked : CallState", "  CallDetaching : Bool → CallState", "  CallDetached : CallState", "  CallAborted : CallState", "", "pub data BranchEntryKind : Type 0 where", "  BrNone : BranchEntryKind", "  BrBindingValid : BranchEntryKind", "  BrBindingCorrupt : BranchEntryKind", "  BrCompaction : BranchEntryKind", "", "pub data BranchList : Type 0 where", "  BranchNil : BranchList", "  BranchCons : BranchEntryKind → BranchList → BranchList", "", "pub data BindLookup : Type 0 where", "  BindNone : BindLookup", "  BindFound : BindLookup", "", "pub data CleanupDecision : Type 0 where", "  RemoveNow : CleanupDecision", "  PreserveLiveOwner : CleanupDecision", "  PreserveGenMismatch : CleanupDecision", "  PreserveInUse : CleanupDecision", "", "pub data BridgeStopDecision : Type 0 where", "  KeepBridge : BridgeStopDecision", "  StopBridge : BridgeStopDecision", "", "pub data BridgeState : Type 0 where", "  MkBridgeState : Bool → ℕ → Bool → BridgeState", "", "abbrev pub b2r_size_BranchList : BranchList → ℕ", "b2r_size_BranchList BranchNil = 1", "b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)", "", "unfoldable pub can_dispatch_prompt : SessPhase → Bool", "can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])", "", "unfoldable pub turn_transition_allowed : TurnTransitionResult → Bool", "turn_transition_allowed res = (elim (res) [ MkTurnTransition b2r_local1 b2r_local2 b2r_local3 ↦ b2r_local1 ])", "", "unfoldable pub turn_transition_active : TurnTransitionResult → Bool", "turn_transition_active res = (elim (res) [ MkTurnTransition b2r_local4 b2r_local5 b2r_local6 ↦ b2r_local6 ])", "", "unfoldable pub step_turn_ev : TurnTransitionEvent → SessPhase → TurnTransitionResult", "step_turn_ev ev phase = (elim (ev) [ TurnBeginDispatch ↦ (elim (phase) [ PhaseIdle ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseDetachedReady ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseParked) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnResumeParked ↦ (elim (phase) [ PhaseParked ↦ (MkTurnTransition (true) (PhaseParked) (true)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnEndOrCancel ↦ (elim (phase) [ PhaseActive ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) ])", "", "unfoldable pub step_turn_phase : SessPhase → TurnTransitionEvent → TurnTransitionResult", "step_turn_phase phase ev = (step_turn_ev (ev) (phase))", "", "unfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision", "decide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local10 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local10) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])", "", "unfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction", "decide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])", "", "unfoldable pub step_call_ev : CallEvent → CallState → CallState", "step_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local15 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local17 ↦ (cond (b2r_local17) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])", "", "unfoldable pub step_call_state : CallState → CallEvent → CallState", "step_call_state st ev = (step_call_ev (ev) (st))", "", "unfoldable pub call_is_detached_visible : CallState → Bool", "call_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])", "", "unfoldable pub scan_newest_binding : BranchList → BindLookup", "scan_newest_binding BranchNil = BindNone"],
+    ["scan_newest_binding (BranchCons BrNone b2r_local22) = (scan_newest_binding (b2r_local22))", "scan_newest_binding (BranchCons BrBindingValid b2r_local22) = BindFound", "scan_newest_binding (BranchCons BrBindingCorrupt b2r_local22) = BindNone", "scan_newest_binding (BranchCons BrCompaction b2r_local22) = BindNone", "", "unfoldable pub is_evictable : SessPhase → Bool → Bool", "is_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])", "", "unfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision", "decide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))", "", "unfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision", "decide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))", "", "unfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision", "bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local24 ↦ KeepBridge ]) ])", "", "unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision", "decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local25 b2r_local26 b2r_local27 ↦ (bridge_stop_check (b2r_local25) (b2r_local26) (b2r_local27)) ])", "", "unfoldable pub is_delta_decision : ContDecision → Bool", "is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])", "", "unfoldable pub is_idle_phase : SessPhase → Bool", "is_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])"]
+  ]
+
+def file_text() -> {show_file(spec()) == List.concat(&2, String, file_chunks()) : List<&2, String>}:
   {==}
 
-def file_text_exact() -> {unlines(show_file(spec())) == "from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌\nfrom Rattle.core.specs.Traits.Cmp use text_eq\nfrom Prim.Native.Nat use zero, suc\n\nabbrev pub str_eq : List ℕ → List ℕ → Bool\nstr_eq a b = text_eq a b\n\nabbrev pub str_is_empty : List ℕ → Bool\nstr_is_empty [] = true\nstr_is_empty (_ ∷ _) = false\n\npub data SessPhase : Type 0 where\n  PhaseIdle : SessPhase\n  PhaseStarting : SessPhase\n  PhaseActive : SessPhase\n  PhaseParked : SessPhase\n  PhaseDetaching : SessPhase\n  PhaseDetachedReady : SessPhase\n  PhaseClosed : SessPhase\n\npub data ContDecision : Type 0 where\n  ContResume : ContDecision\n  ContDeltaIdle : ContDecision\n  ContFreshSpawn : ContDecision\n  ContBusyError : ContDecision\n\npub data PendingMix : Type 0 where\n  MixNone : PendingMix\n  MixAllParked : PendingMix\n  MixAllDetached : PendingMix\n  MixPartial : PendingMix\n\npub data ToolResAction : Type 0 where\n  ResNoOp : ToolResAction\n  ResReplyParked : ToolResAction\n  ResDetachFirst : ToolResAction\n  ResReplyDetached : ToolResAction\n\npub data CallEvent : Type 0 where\n  EvClaim : CallEvent\n  EvPark : CallEvent\n  EvBeginDetach : CallEvent\n  EvAbort : CallEvent\n  EvFinishDetach : CallEvent\n  EvComplete : CallEvent\n  EvReset : CallEvent\n\npub data CallState : Type 0 where\n  CallQueued : CallState\n  CallActive : CallState\n  CallParked : CallState\n  CallDetaching : Bool → CallState\n  CallDetached : CallState\n  CallAborted : CallState\n\npub data BranchEntryKind : Type 0 where\n  BrNone : BranchEntryKind\n  BrBindingValid : BranchEntryKind\n  BrBindingCorrupt : BranchEntryKind\n  BrCompaction : BranchEntryKind\n\npub data BranchList : Type 0 where\n  BranchNil : BranchList\n  BranchCons : BranchEntryKind → BranchList → BranchList\n\npub data BindLookup : Type 0 where\n  BindNone : BindLookup\n  BindFound : BindLookup\n\npub data CleanupDecision : Type 0 where\n  RemoveNow : CleanupDecision\n  PreserveLiveOwner : CleanupDecision\n  PreserveGenMismatch : CleanupDecision\n  PreserveInUse : CleanupDecision\n\npub data BridgeStopDecision : Type 0 where\n  KeepBridge : BridgeStopDecision\n  StopBridge : BridgeStopDecision\n\npub data BridgeState : Type 0 where\n  MkBridgeState : Bool → ℕ → Bool → BridgeState\n\nabbrev pub b2r_size_BranchList : BranchList → ℕ\nb2r_size_BranchList BranchNil = 1\nb2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)\n\nunfoldable pub can_dispatch_prompt : SessPhase → Bool\ncan_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])\n\nunfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision\ndecide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local1 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local1) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])\n\nunfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction\ndecide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])\n\nunfoldable pub step_call_ev : CallEvent → CallState → CallState\nstep_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local6 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local8 ↦ (cond (b2r_local8) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])\n\nunfoldable pub step_call_state : CallState → CallEvent → CallState\nstep_call_state st ev = (step_call_ev (ev) (st))\n\nunfoldable pub call_is_detached_visible : CallState → Bool\ncall_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])\n\nunfoldable pub scan_newest_binding : BranchList → BindLookup\nscan_newest_binding BranchNil = BindNone\nscan_newest_binding (BranchCons BrNone b2r_local13) = (scan_newest_binding (b2r_local13))\nscan_newest_binding (BranchCons BrBindingValid b2r_local13) = BindFound\nscan_newest_binding (BranchCons BrBindingCorrupt b2r_local13) = BindNone\nscan_newest_binding (BranchCons BrCompaction b2r_local13) = BindNone\n\nunfoldable pub is_evictable : SessPhase → Bool → Bool\nis_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])\n\nunfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision\ndecide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))\n\nunfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision\ndecide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))\n\nunfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision\nbridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local15 ↦ KeepBridge ]) ])\n\nunfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision\ndecide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local16 b2r_local17 b2r_local18 ↦ (bridge_stop_check (b2r_local16) (b2r_local17) (b2r_local18)) ])\n\nunfoldable pub is_delta_decision : ContDecision → Bool\nis_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])\n\nunfoldable pub is_idle_phase : SessPhase → Bool\nis_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])\n" : String}:
+def file_text_chunks() -> {map_unlines(file_chunks()) == [
+    "from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌\nfrom Rattle.core.specs.Traits.Cmp use text_eq\nfrom Prim.Native.Nat use zero, suc\n\nabbrev pub str_eq : List ℕ → List ℕ → Bool\nstr_eq a b = text_eq a b\n\nabbrev pub str_is_empty : List ℕ → Bool\nstr_is_empty [] = true\nstr_is_empty (_ ∷ _) = false\n\npub data SessPhase : Type 0 where\n  PhaseIdle : SessPhase\n  PhaseStarting : SessPhase\n  PhaseActive : SessPhase\n  PhaseParked : SessPhase\n  PhaseDetaching : SessPhase\n  PhaseDetachedReady : SessPhase\n  PhaseClosed : SessPhase\n\npub data TurnTransitionResult : Type 0 where\n  MkTurnTransition : Bool → SessPhase → Bool → TurnTransitionResult\n\npub data TurnTransitionEvent : Type 0 where\n  TurnBeginDispatch : TurnTransitionEvent\n  TurnResumeParked : TurnTransitionEvent\n  TurnEndOrCancel : TurnTransitionEvent\n\npub data ContDecision : Type 0 where\n  ContResume : ContDecision\n  ContDeltaIdle : ContDecision\n  ContFreshSpawn : ContDecision\n  ContBusyError : ContDecision\n\npub data PendingMix : Type 0 where\n  MixNone : PendingMix\n  MixAllParked : PendingMix\n  MixAllDetached : PendingMix\n  MixPartial : PendingMix\n\npub data ToolResAction : Type 0 where\n  ResNoOp : ToolResAction\n  ResReplyParked : ToolResAction\n  ResDetachFirst : ToolResAction\n  ResReplyDetached : ToolResAction\n\npub data CallEvent : Type 0 where\n  EvClaim : CallEvent\n  EvPark : CallEvent\n  EvBeginDetach : CallEvent\n  EvAbort : CallEvent\n  EvFinishDetach : CallEvent\n  EvComplete : CallEvent\n  EvReset : CallEvent\n\npub data CallState : Type 0 where\n  CallQueued : CallState\n  CallActive : CallState\n  CallParked : CallState\n  CallDetaching : Bool → CallState\n  CallDetached : CallState\n  CallAborted : CallState\n\npub data BranchEntryKind : Type 0 where\n  BrNone : BranchEntryKind\n  BrBindingValid : BranchEntryKind\n  BrBindingCorrupt : BranchEntryKind\n  BrCompaction : BranchEntryKind\n\npub data BranchList : Type 0 where\n  BranchNil : BranchList\n  BranchCons : BranchEntryKind → BranchList → BranchList\n\npub data BindLookup : Type 0 where\n  BindNone : BindLookup\n  BindFound : BindLookup\n\npub data CleanupDecision : Type 0 where\n  RemoveNow : CleanupDecision\n  PreserveLiveOwner : CleanupDecision\n  PreserveGenMismatch : CleanupDecision\n  PreserveInUse : CleanupDecision\n\npub data BridgeStopDecision : Type 0 where\n  KeepBridge : BridgeStopDecision\n  StopBridge : BridgeStopDecision\n\npub data BridgeState : Type 0 where\n  MkBridgeState : Bool → ℕ → Bool → BridgeState\n\nabbrev pub b2r_size_BranchList : BranchList → ℕ\nb2r_size_BranchList BranchNil = 1\nb2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)\n\nunfoldable pub can_dispatch_prompt : SessPhase → Bool\ncan_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])\n\nunfoldable pub turn_transition_allowed : TurnTransitionResult → Bool\nturn_transition_allowed res = (elim (res) [ MkTurnTransition b2r_local1 b2r_local2 b2r_local3 ↦ b2r_local1 ])\n\nunfoldable pub turn_transition_active : TurnTransitionResult → Bool\nturn_transition_active res = (elim (res) [ MkTurnTransition b2r_local4 b2r_local5 b2r_local6 ↦ b2r_local6 ])\n\nunfoldable pub step_turn_ev : TurnTransitionEvent → SessPhase → TurnTransitionResult\nstep_turn_ev ev phase = (elim (ev) [ TurnBeginDispatch ↦ (elim (phase) [ PhaseIdle ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseDetachedReady ↦ (MkTurnTransition (true) (PhaseActive) (true)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseParked) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnResumeParked ↦ (elim (phase) [ PhaseParked ↦ (MkTurnTransition (true) (PhaseParked) (true)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseActive ↦ (MkTurnTransition (false) (PhaseActive) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) | TurnEndOrCancel ↦ (elim (phase) [ PhaseActive ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseParked ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseIdle ↦ (MkTurnTransition (false) (PhaseIdle) (false)) | PhaseStarting ↦ (MkTurnTransition (false) (PhaseStarting) (false)) | PhaseDetaching ↦ (MkTurnTransition (false) (PhaseDetaching) (false)) | PhaseDetachedReady ↦ (MkTurnTransition (false) (PhaseDetachedReady) (false)) | PhaseClosed ↦ (MkTurnTransition (false) (PhaseClosed) (false)) ]) ])\n\nunfoldable pub step_turn_phase : SessPhase → TurnTransitionEvent → TurnTransitionResult\nstep_turn_phase phase ev = (step_turn_ev (ev) (phase))\n\nunfoldable pub decide_continuity : SessPhase → Bool → Bool → Bool → ContDecision\ndecide_continuity phase has_binding history_matches is_new_branch = (elim (phase) [ PhaseIdle ↦ (let b2r_local10 = ((has_binding) && (((history_matches) && ((not (is_new_branch)))))) in (cond (b2r_local10) (ContDeltaIdle) (ContFreshSpawn))) | PhaseDetachedReady ↦ ContResume | PhaseClosed ↦ ContFreshSpawn | PhaseStarting ↦ ContBusyError | PhaseActive ↦ ContBusyError | PhaseParked ↦ ContBusyError | PhaseDetaching ↦ ContBusyError ])\n\nunfoldable pub decide_tool_resolution : PendingMix → Bool → Bool → Bool → ToolResAction\ndecide_tool_resolution mix tools_changed controls_changed system_prompt_changed = (elim (mix) [ MixNone ↦ ResNoOp | MixAllDetached ↦ ResReplyDetached | MixPartial ↦ ResDetachFirst | MixAllParked ↦ (cond (((tools_changed) || (controls_changed))) (ResDetachFirst) (ResReplyParked)) ])\n\nunfoldable pub step_call_ev : CallEvent → CallState → CallState\nstep_call_ev ev st = (elim (ev) [ EvReset ↦ CallQueued | EvClaim ↦ (elim (st) [ CallQueued ↦ CallActive | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvPark ↦ (elim (st) [ CallActive ↦ CallParked | CallQueued ↦ CallQueued | CallParked ↦ CallParked | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvBeginDetach ↦ (elim (st) [ CallQueued ↦ (CallDetaching (false)) | CallActive ↦ (CallDetaching (false)) | CallParked ↦ (CallDetaching (false)) | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvAbort ↦ (elim (st) [ CallDetaching b2r_local15 ↦ (CallDetaching (true)) | CallDetached ↦ CallDetached | CallQueued ↦ CallAborted | CallActive ↦ CallAborted | CallParked ↦ CallAborted | CallAborted ↦ CallAborted ]) | EvFinishDetach ↦ (elim (st) [ CallDetaching b2r_local17 ↦ (cond (b2r_local17) (CallAborted) (CallDetached)) | CallQueued ↦ CallQueued | CallActive ↦ CallActive | CallParked ↦ CallParked | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) | EvComplete ↦ (elim (st) [ CallActive ↦ CallDetached | CallParked ↦ CallDetached | CallQueued ↦ CallQueued | CallDetaching aborted_0 ↦ (CallDetaching aborted_0) | CallDetached ↦ CallDetached | CallAborted ↦ CallAborted ]) ])\n\nunfoldable pub step_call_state : CallState → CallEvent → CallState\nstep_call_state st ev = (step_call_ev (ev) (st))\n\nunfoldable pub call_is_detached_visible : CallState → Bool\ncall_is_detached_visible st = (elim (st) [ CallDetached ↦ true | CallAborted ↦ true | CallQueued ↦ false | CallActive ↦ false | CallParked ↦ false | CallDetaching aborted_0 ↦ false ])\n\nunfoldable pub scan_newest_binding : BranchList → BindLookup\nscan_newest_binding BranchNil = BindNone\n",
+    "scan_newest_binding (BranchCons BrNone b2r_local22) = (scan_newest_binding (b2r_local22))\nscan_newest_binding (BranchCons BrBindingValid b2r_local22) = BindFound\nscan_newest_binding (BranchCons BrBindingCorrupt b2r_local22) = BindNone\nscan_newest_binding (BranchCons BrCompaction b2r_local22) = BindNone\n\nunfoldable pub is_evictable : SessPhase → Bool → Bool\nis_evictable phase has_pending_tools = (elim (phase) [ PhaseIdle ↦ (not (has_pending_tools)) | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])\n\nunfoldable pub decide_workspace_remove : ℕ → ℕ → Bool → Bool → CleanupDecision\ndecide_workspace_remove expected_gen current_gen has_live_owner in_use = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (in_use) (PreserveInUse) (RemoveNow))))) (PreserveGenMismatch))\n\nunfoldable pub decide_workspace_prune : ℕ → ℕ → Bool → Bool → CleanupDecision\ndecide_workspace_prune expected_gen current_gen has_live_owner is_expired = (cond ((eqb (expected_gen) (current_gen))) ((cond (has_live_owner) (PreserveLiveOwner) ((cond (is_expired) (RemoveNow) (PreserveInUse))))) (PreserveGenMismatch))\n\nunfoldable pub bridge_stop_check : Bool → ℕ → Bool → BridgeStopDecision\nbridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [ false ↦ KeepBridge | true ↦ (elim (active_leases) [ zero ↦ (cond (has_pending_io) (KeepBridge) (StopBridge)) | suc b2r_local24 ↦ KeepBridge ]) ])\n\nunfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision\ndecide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local25 b2r_local26 b2r_local27 ↦ (bridge_stop_check (b2r_local25) (b2r_local26) (b2r_local27)) ])\n\nunfoldable pub is_delta_decision : ContDecision → Bool\nis_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])\n\nunfoldable pub is_idle_phase : SessPhase → Bool\nis_idle_phase p = (elim (p) [ PhaseIdle ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseDetachedReady ↦ false | PhaseClosed ↦ false ])\n"
+  ] : List<&2, String>}:
   {==}
 
 def file_imports_ok() -> {imports_ok(spec()) == True{} : Bool}:
@@ -2949,98 +3110,112 @@ def rg_of_n_32(+s: String) -> Maybe<&2, Rgs>:
     case SNil{}: None{}
     case SCon{Chr{c}, r}: rg_of_go_33(c, r)
 
+def rg_of_n_37(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "TurnTransition"), _ => Some{Rgs{[Free{}, Free{}, Free{}], [Free{}, Free{}, Free{}], Free{}}}, _ => lazy_rgs(String.eq(s, "BridgeState"), _ => Some{Rgs{[Free{}, Whole{}, Free{}], [Free{}, Whole{}, Free{}], Free{}}}, _ => None{}))
+
 def rg_of_go_31(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 107), _ => lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_32(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 107), _ => lazy_rgs(String.eq(r, "BridgeState"), _ => Some{Rgs{[Free{}, Whole{}, Free{}], [Free{}, Whole{}, Free{}], Free{}}}, _ => None{}), _ => None{}))
+  lazy_rgs(U32.is_lt(c, 107), _ => lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_32(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 107), _ => rg_of_n_37(r), _ => None{}))
 
 def rg_of_n_30(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
     case SCon{Chr{c}, r}: rg_of_go_31(c, r)
 
-def rg_of_n_47(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_48(+s: String) -> Maybe<&2, Rgs>:
   lazy_rgs(String.eq(s, "etaching"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "etachedReady"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}))
 
-def rg_of_go_46(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 73), _ => lazy_rgs(U32.is_lt(c, 67), _ => lazy_rgs(U32.is_eq(c, 65), _ => lazy_rgs(String.eq(r, "ctive"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 68), _ => lazy_rgs(U32.is_eq(c, 67), _ => lazy_rgs(String.eq(r, "losed"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 68), _ => rg_of_n_47(r), _ => None{}))), _ => lazy_rgs(U32.is_lt(c, 80), _ => lazy_rgs(U32.is_eq(c, 73), _ => lazy_rgs(String.eq(r, "dle"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 83), _ => lazy_rgs(U32.is_eq(c, 80), _ => lazy_rgs(String.eq(r, "arked"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 83), _ => lazy_rgs(String.eq(r, "tarting"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))))
+def rg_of_go_47(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 73), _ => lazy_rgs(U32.is_lt(c, 67), _ => lazy_rgs(U32.is_eq(c, 65), _ => lazy_rgs(String.eq(r, "ctive"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 68), _ => lazy_rgs(U32.is_eq(c, 67), _ => lazy_rgs(String.eq(r, "losed"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 68), _ => rg_of_n_48(r), _ => None{}))), _ => lazy_rgs(U32.is_lt(c, 80), _ => lazy_rgs(U32.is_eq(c, 73), _ => lazy_rgs(String.eq(r, "dle"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 83), _ => lazy_rgs(U32.is_eq(c, 80), _ => lazy_rgs(String.eq(r, "arked"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 83), _ => lazy_rgs(String.eq(r, "tarting"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))))
 
-def rg_of_n_45(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_46(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_46(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_47(c, r)
 
-def rg_of_go_44(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_45(r), _ => None{})
+def rg_of_go_45(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_46(r), _ => None{})
 
-def rg_of_n_43(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_44(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_44(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_45(c, r)
 
-def rg_of_go_42(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_43(r), _ => None{})
+def rg_of_go_43(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_44(r), _ => None{})
 
-def rg_of_n_41(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_42(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_42(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_43(c, r)
 
-def rg_of_go_40(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 97), _ => rg_of_n_41(r), _ => None{})
+def rg_of_go_41(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 97), _ => rg_of_n_42(r), _ => None{})
 
-def rg_of_n_39(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_40(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_40(c, r)
-
-def rg_of_n_48(+s: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(String.eq(s, "eserveLiveOwner"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "eserveGenMismatch"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "eserveInUse"), _ => Some{Rgs{[], [], Free{}}}, _ => None{})))
-
-def rg_of_go_38(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 114), _ => lazy_rgs(U32.is_eq(c, 104), _ => rg_of_n_39(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 114), _ => rg_of_n_48(r), _ => None{}))
-
-def rg_of_n_37(+s: String) -> Maybe<&2, Rgs>:
-  match s:
-    case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_38(c, r)
-
-def rg_of_n_55(+s: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(String.eq(s, "eplyParked"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "eplyDetached"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}))
-
-def rg_of_go_54(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 78), _ => lazy_rgs(U32.is_eq(c, 68), _ => lazy_rgs(String.eq(r, "etachFirst"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 82), _ => lazy_rgs(U32.is_eq(c, 78), _ => lazy_rgs(String.eq(r, "oOp"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 82), _ => rg_of_n_55(r), _ => None{})))
-
-def rg_of_n_53(+s: String) -> Maybe<&2, Rgs>:
-  match s:
-    case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_54(c, r)
-
-def rg_of_go_52(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_eq(c, 109), _ => lazy_rgs(String.eq(r, "oveNow"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_53(r), _ => None{}))
-
-def rg_of_n_51(+s: String) -> Maybe<&2, Rgs>:
-  match s:
-    case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_52(c, r)
-
-def rg_of_go_50(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_51(r), _ => None{})
+    case SCon{Chr{c}, r}: rg_of_go_41(c, r)
 
 def rg_of_n_49(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "eserveLiveOwner"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "eserveGenMismatch"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "eserveInUse"), _ => Some{Rgs{[], [], Free{}}}, _ => None{})))
+
+def rg_of_go_39(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 114), _ => lazy_rgs(U32.is_eq(c, 104), _ => rg_of_n_40(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 114), _ => rg_of_n_49(r), _ => None{}))
+
+def rg_of_n_38(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_50(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_39(c, r)
 
 def rg_of_n_56(+s: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(String.eq(s, "ridge_stop_check"), _ => Some{Rgs{[Free{}, Whole{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "2r_size_BranchList"), _ => Some{Rgs{[Free{}], [], Whole{}}}, _ => None{}))
+  lazy_rgs(String.eq(s, "eplyParked"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "eplyDetached"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}))
+
+def rg_of_go_55(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 78), _ => lazy_rgs(U32.is_eq(c, 68), _ => lazy_rgs(String.eq(r, "etachFirst"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 82), _ => lazy_rgs(U32.is_eq(c, 78), _ => lazy_rgs(String.eq(r, "oOp"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 82), _ => rg_of_n_56(r), _ => None{})))
+
+def rg_of_n_54(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_55(c, r)
+
+def rg_of_go_53(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_eq(c, 109), _ => lazy_rgs(String.eq(r, "oveNow"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_54(r), _ => None{}))
+
+def rg_of_n_52(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_53(c, r)
+
+def rg_of_go_51(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_52(r), _ => None{})
+
+def rg_of_n_50(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_51(c, r)
 
 def rg_of_n_57(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "urnBeginDispatch"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "urnResumeParked"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "urnEndOrCancel"), _ => Some{Rgs{[], [], Free{}}}, _ => None{})))
+
+def rg_of_n_58(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "ridge_stop_check"), _ => Some{Rgs{[Free{}, Whole{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "2r_size_BranchList"), _ => Some{Rgs{[Free{}], [], Whole{}}}, _ => None{}))
+
+def rg_of_n_59(+s: String) -> Maybe<&2, Rgs>:
   lazy_rgs(String.eq(s, "an_dispatch_prompt"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "all_is_detached_visible"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}))
 
-def rg_of_n_72(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_74(+s: String) -> Maybe<&2, Rgs>:
   lazy_rgs(String.eq(s, "orkspace_remove"), _ => Some{Rgs{[Whole{}, Whole{}, Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "orkspace_prune"), _ => Some{Rgs{[Whole{}, Whole{}, Free{}, Free{}], [], Free{}}}, _ => None{}))
 
+def rg_of_go_73(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_lt(c, 99), _ => lazy_rgs(U32.is_eq(c, 98), _ => lazy_rgs(String.eq(r, "ridge_stop_if_idle"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 99), _ => lazy_rgs(String.eq(r, "ontinuity"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 119), _ => lazy_rgs(U32.is_eq(c, 116), _ => lazy_rgs(String.eq(r, "ool_resolution"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 119), _ => rg_of_n_74(r), _ => None{})))
+
+def rg_of_n_72(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_73(c, r)
+
 def rg_of_go_71(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_lt(c, 99), _ => lazy_rgs(U32.is_eq(c, 98), _ => lazy_rgs(String.eq(r, "ridge_stop_if_idle"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 99), _ => lazy_rgs(String.eq(r, "ontinuity"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 119), _ => lazy_rgs(U32.is_eq(c, 116), _ => lazy_rgs(String.eq(r, "ool_resolution"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 119), _ => rg_of_n_72(r), _ => None{})))
+  lazy_rgs(U32.is_eq(c, 95), _ => rg_of_n_72(r), _ => None{})
 
 def rg_of_n_70(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3048,7 +3223,7 @@ def rg_of_n_70(+s: String) -> Maybe<&2, Rgs>:
     case SCon{Chr{c}, r}: rg_of_go_71(c, r)
 
 def rg_of_go_69(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 95), _ => rg_of_n_70(r), _ => None{})
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_70(r), _ => None{})
 
 def rg_of_n_68(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3056,7 +3231,7 @@ def rg_of_n_68(+s: String) -> Maybe<&2, Rgs>:
     case SCon{Chr{c}, r}: rg_of_go_69(c, r)
 
 def rg_of_go_67(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_68(r), _ => None{})
+  lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_68(r), _ => None{})
 
 def rg_of_n_66(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3064,7 +3239,7 @@ def rg_of_n_66(+s: String) -> Maybe<&2, Rgs>:
     case SCon{Chr{c}, r}: rg_of_go_67(c, r)
 
 def rg_of_go_65(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_66(r), _ => None{})
+  lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_66(r), _ => None{})
 
 def rg_of_n_64(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3072,7 +3247,7 @@ def rg_of_n_64(+s: String) -> Maybe<&2, Rgs>:
     case SCon{Chr{c}, r}: rg_of_go_65(c, r)
 
 def rg_of_go_63(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_64(r), _ => None{})
+  lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_64(r), _ => None{})
 
 def rg_of_n_62(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3080,37 +3255,67 @@ def rg_of_n_62(+s: String) -> Maybe<&2, Rgs>:
     case SCon{Chr{c}, r}: rg_of_go_63(c, r)
 
 def rg_of_go_61(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_62(r), _ => None{})
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_62(r), _ => None{})
 
 def rg_of_n_60(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
     case SCon{Chr{c}, r}: rg_of_go_61(c, r)
 
-def rg_of_go_59(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_60(r), _ => None{})
-
-def rg_of_n_58(+s: String) -> Maybe<&2, Rgs>:
-  match s:
-    case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_59(c, r)
-
-def rg_of_n_73(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_75(+s: String) -> Maybe<&2, Rgs>:
   lazy_rgs(String.eq(s, "s_evictable"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "s_delta_decision"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "s_idle_phase"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{})))
 
-def rg_of_n_76(+s: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(String.eq(s, "ep_call_ev"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "ep_call_state"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}))
+def rg_of_n_86(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "all_ev"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "all_state"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}))
 
-def rg_of_go_75(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_eq(c, 99), _ => lazy_rgs(String.eq(r, "an_newest_binding"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 117), _ => lazy_rgs(U32.is_eq(c, 116), _ => rg_of_n_76(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 117), _ => lazy_rgs(String.eq(r, "c"), _ => Some{Rgs{[Whole{}], [Whole{}], Whole{}}}, _ => None{}), _ => None{})))
+def rg_of_n_87(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "urn_ev"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "urn_phase"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}))
 
-def rg_of_n_74(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_go_85(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_86(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 116), _ => rg_of_n_87(r), _ => None{}))
+
+def rg_of_n_84(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_75(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_85(c, r)
+
+def rg_of_go_83(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 95), _ => rg_of_n_84(r), _ => None{})
+
+def rg_of_n_82(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_83(c, r)
+
+def rg_of_go_81(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 112), _ => rg_of_n_82(r), _ => None{})
+
+def rg_of_n_80(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_81(c, r)
+
+def rg_of_go_79(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_80(r), _ => None{})
+
+def rg_of_n_78(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_79(c, r)
+
+def rg_of_go_77(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_eq(c, 99), _ => lazy_rgs(String.eq(r, "an_newest_binding"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 117), _ => lazy_rgs(U32.is_eq(c, 116), _ => rg_of_n_78(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 117), _ => lazy_rgs(String.eq(r, "c"), _ => Some{Rgs{[Whole{}], [Whole{}], Whole{}}}, _ => None{}), _ => None{})))
+
+def rg_of_n_76(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_77(c, r)
+
+def rg_of_n_88(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "rue"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "urn_transition_allowed"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "urn_transition_active"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{})))
 
 def rg_of_go_1(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 98), _ => lazy_rgs(U32.is_lt(c, 77), _ => lazy_rgs(U32.is_lt(c, 69), _ => lazy_rgs(U32.is_lt(c, 67), _ => lazy_rgs(U32.is_eq(c, 66), _ => rg_of_n_2(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 67), _ => rg_of_n_9(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 75), _ => lazy_rgs(U32.is_eq(c, 69), _ => rg_of_n_25(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 75), _ => lazy_rgs(String.eq(r, "eepBridge"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))), _ => lazy_rgs(U32.is_lt(c, 82), _ => lazy_rgs(U32.is_lt(c, 80), _ => lazy_rgs(U32.is_eq(c, 77), _ => rg_of_n_30(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 80), _ => rg_of_n_37(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 83), _ => lazy_rgs(U32.is_eq(c, 82), _ => rg_of_n_49(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 83), _ => lazy_rgs(String.eq(r, "topBridge"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{})))), _ => lazy_rgs(U32.is_lt(c, 105), _ => lazy_rgs(U32.is_lt(c, 100), _ => lazy_rgs(U32.is_lt(c, 99), _ => lazy_rgs(U32.is_eq(c, 98), _ => rg_of_n_56(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_57(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 102), _ => lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_58(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 102), _ => lazy_rgs(String.eq(r, "alse"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))), _ => lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_73(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_74(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 122), _ => lazy_rgs(U32.is_eq(c, 116), _ => lazy_rgs(String.eq(r, "rue"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 122), _ => lazy_rgs(String.eq(r, "ero"), _ => Some{Rgs{[], [], Low{}}}, _ => None{}), _ => None{})))))
+  lazy_rgs(U32.is_lt(c, 84), _ => lazy_rgs(U32.is_lt(c, 77), _ => lazy_rgs(U32.is_lt(c, 69), _ => lazy_rgs(U32.is_lt(c, 67), _ => lazy_rgs(U32.is_eq(c, 66), _ => rg_of_n_2(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 67), _ => rg_of_n_9(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 75), _ => lazy_rgs(U32.is_eq(c, 69), _ => rg_of_n_25(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 75), _ => lazy_rgs(String.eq(r, "eepBridge"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))), _ => lazy_rgs(U32.is_lt(c, 82), _ => lazy_rgs(U32.is_lt(c, 80), _ => lazy_rgs(U32.is_eq(c, 77), _ => rg_of_n_30(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 80), _ => rg_of_n_38(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 83), _ => lazy_rgs(U32.is_eq(c, 82), _ => rg_of_n_50(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 83), _ => lazy_rgs(String.eq(r, "topBridge"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{})))), _ => lazy_rgs(U32.is_lt(c, 102), _ => lazy_rgs(U32.is_lt(c, 99), _ => lazy_rgs(U32.is_lt(c, 98), _ => lazy_rgs(U32.is_eq(c, 84), _ => rg_of_n_57(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 98), _ => rg_of_n_58(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 100), _ => lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_59(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_60(r), _ => None{}))), _ => lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_lt(c, 105), _ => lazy_rgs(U32.is_eq(c, 102), _ => lazy_rgs(String.eq(r, "alse"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_75(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_76(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 122), _ => lazy_rgs(U32.is_eq(c, 116), _ => rg_of_n_88(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 122), _ => lazy_rgs(String.eq(r, "ero"), _ => Some{Rgs{[], [], Low{}}}, _ => None{}), _ => None{}))))))
 
 def rg_of(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3930,6 +4135,91 @@ def data_closed_SessPhase(x):
     case K.PhaseDetachedReady{}: {==}
     case K.PhaseClosed{}: {==}
 
+law data_count_TurnTransitionResult:
+  {data_ctor_count(spec(), "TurnTransitionResult") == Some{1n} : Maybe<&2, Nat>}
+def data_count_TurnTransitionResult():
+  {==}
+
+law ctor_sig_MkTurnTransition:
+  {find_ctor(spec(), "TurnTransitionResult", "MkTurnTransition") == Some{CtorDecl{"MkTurnTransition", map_antt([Boo{}, T_SessPhase{}, Boo{}]), antt_type(T_TurnTransitionResult{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_MkTurnTransition():
+  {==}
+
+law ctor_open_MkTurnTransition:
+  for +a0: Bool
+  for +a1: K.SessPhase
+  for +a2: Bool
+  {open(name("MkTurnTransition", [Ok{Boo{}, a0}, Ok{T_SessPhase{}, a1}, Ok{Boo{}, a2}])) == Some{Open{"MkTurnTransition", [Ok{Boo{}, a0}, Ok{T_SessPhase{}, a1}, Ok{Boo{}, a2}]}} : Maybe<&2, Open>}
+def ctor_open_MkTurnTransition(a0, a1, a2):
+  {==}
+
+law data_roundtrip_TurnTransitionResult:
+  for +x: K.TurnTransitionResult
+  {apply_open(open(Ok{T_TurnTransitionResult{}, x})) == Ok{T_TurnTransitionResult{}, x} : Val}
+def data_roundtrip_TurnTransitionResult(x):
+  match x:
+    case K.MkTurnTransition{a0, a1, a2}: {==}
+
+law data_closed_TurnTransitionResult:
+  for +x: K.TurnTransitionResult
+  {ctor_in_data(spec(), "TurnTransitionResult", open_name(open(Ok{T_TurnTransitionResult{}, x}))) == True{} : Bool}
+def data_closed_TurnTransitionResult(x):
+  match x:
+    case K.MkTurnTransition{a0, a1, a2}: {==}
+
+law data_count_TurnTransitionEvent:
+  {data_ctor_count(spec(), "TurnTransitionEvent") == Some{3n} : Maybe<&2, Nat>}
+def data_count_TurnTransitionEvent():
+  {==}
+
+law ctor_sig_TurnBeginDispatch:
+  {find_ctor(spec(), "TurnTransitionEvent", "TurnBeginDispatch") == Some{CtorDecl{"TurnBeginDispatch", map_antt([]), antt_type(T_TurnTransitionEvent{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_TurnBeginDispatch():
+  {==}
+
+law ctor_open_TurnBeginDispatch:
+  {open(name("TurnBeginDispatch", [])) == Some{Open{"TurnBeginDispatch", []}} : Maybe<&2, Open>}
+def ctor_open_TurnBeginDispatch():
+  {==}
+
+law ctor_sig_TurnResumeParked:
+  {find_ctor(spec(), "TurnTransitionEvent", "TurnResumeParked") == Some{CtorDecl{"TurnResumeParked", map_antt([]), antt_type(T_TurnTransitionEvent{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_TurnResumeParked():
+  {==}
+
+law ctor_open_TurnResumeParked:
+  {open(name("TurnResumeParked", [])) == Some{Open{"TurnResumeParked", []}} : Maybe<&2, Open>}
+def ctor_open_TurnResumeParked():
+  {==}
+
+law ctor_sig_TurnEndOrCancel:
+  {find_ctor(spec(), "TurnTransitionEvent", "TurnEndOrCancel") == Some{CtorDecl{"TurnEndOrCancel", map_antt([]), antt_type(T_TurnTransitionEvent{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_TurnEndOrCancel():
+  {==}
+
+law ctor_open_TurnEndOrCancel:
+  {open(name("TurnEndOrCancel", [])) == Some{Open{"TurnEndOrCancel", []}} : Maybe<&2, Open>}
+def ctor_open_TurnEndOrCancel():
+  {==}
+
+law data_roundtrip_TurnTransitionEvent:
+  for +x: K.TurnTransitionEvent
+  {apply_open(open(Ok{T_TurnTransitionEvent{}, x})) == Ok{T_TurnTransitionEvent{}, x} : Val}
+def data_roundtrip_TurnTransitionEvent(x):
+  match x:
+    case K.TurnBeginDispatch{}: {==}
+    case K.TurnResumeParked{}: {==}
+    case K.TurnEndOrCancel{}: {==}
+
+law data_closed_TurnTransitionEvent:
+  for +x: K.TurnTransitionEvent
+  {ctor_in_data(spec(), "TurnTransitionEvent", open_name(open(Ok{T_TurnTransitionEvent{}, x}))) == True{} : Bool}
+def data_closed_TurnTransitionEvent(x):
+  match x:
+    case K.TurnBeginDispatch{}: {==}
+    case K.TurnResumeParked{}: {==}
+    case K.TurnEndOrCancel{}: {==}
+
 law data_count_ContDecision:
   {data_ctor_count(spec(), "ContDecision") == Some{4n} : Maybe<&2, Nat>}
 def data_count_ContDecision():
@@ -4669,6 +4959,144 @@ def mean_can_dispatch_prompt(a0):
     case K.PhaseDetaching{}:
       {==}
     case K.PhaseClosed{}:
+      {==}
+
+def sig_turn_transition_allowed() -> SigTy:
+  SigTy{[T_TurnTransitionResult{}], Boo{}}
+
+law sig_match_turn_transition_allowed:
+  {def_sig(spec(), "turn_transition_allowed") == Some{antt_sig(sig_turn_transition_allowed())} : Maybe<&2, List<&2, String>>}
+def sig_match_turn_transition_allowed():
+  {==}
+
+law def_eqs_turn_transition_allowed:
+  {def_eqs(spec(), "turn_transition_allowed") == d_turn_transition_allowed() : List<&2, Eq>}
+def def_eqs_turn_transition_allowed():
+  {==}
+
+def sig_type_turn_transition_allowed() -> fn_type(sig_turn_transition_allowed()):
+  a0 => K.turn_transition_allowed(a0)
+
+law mean_turn_transition_allowed:
+  for +a0: K.TurnTransitionResult
+  {run(d_turn_transition_allowed(), "turn_transition_allowed", [Ok{T_TurnTransitionResult{}, a0}]) == Ok{Boo{}, K.turn_transition_allowed(a0)} : Val}
+def mean_turn_transition_allowed(a0):
+  match a0:
+    case K.MkTurnTransition{+v0, +v1, +v2}:
+      {==}
+
+def sig_turn_transition_active() -> SigTy:
+  SigTy{[T_TurnTransitionResult{}], Boo{}}
+
+law sig_match_turn_transition_active:
+  {def_sig(spec(), "turn_transition_active") == Some{antt_sig(sig_turn_transition_active())} : Maybe<&2, List<&2, String>>}
+def sig_match_turn_transition_active():
+  {==}
+
+law def_eqs_turn_transition_active:
+  {def_eqs(spec(), "turn_transition_active") == d_turn_transition_active() : List<&2, Eq>}
+def def_eqs_turn_transition_active():
+  {==}
+
+def sig_type_turn_transition_active() -> fn_type(sig_turn_transition_active()):
+  a0 => K.turn_transition_active(a0)
+
+law mean_turn_transition_active:
+  for +a0: K.TurnTransitionResult
+  {run(d_turn_transition_active(), "turn_transition_active", [Ok{T_TurnTransitionResult{}, a0}]) == Ok{Boo{}, K.turn_transition_active(a0)} : Val}
+def mean_turn_transition_active(a0):
+  match a0:
+    case K.MkTurnTransition{+v0, +v1, +v2}:
+      {==}
+
+def sig_step_turn_ev() -> SigTy:
+  SigTy{[T_TurnTransitionEvent{}, T_SessPhase{}], T_TurnTransitionResult{}}
+
+law sig_match_step_turn_ev:
+  {def_sig(spec(), "step_turn_ev") == Some{antt_sig(sig_step_turn_ev())} : Maybe<&2, List<&2, String>>}
+def sig_match_step_turn_ev():
+  {==}
+
+law def_eqs_step_turn_ev:
+  {def_eqs(spec(), "step_turn_ev") == d_step_turn_ev() : List<&2, Eq>}
+def def_eqs_step_turn_ev():
+  {==}
+
+def sig_type_step_turn_ev() -> fn_type(sig_step_turn_ev()):
+  a0 => a1 => K.step_turn_ev(a0, a1)
+
+law mean_step_turn_ev:
+  for +a0: K.TurnTransitionEvent
+  for +a1: K.SessPhase
+  {run(d_step_turn_ev(), "step_turn_ev", [Ok{T_SessPhase{}, a1}, Ok{T_TurnTransitionEvent{}, a0}]) == Ok{T_TurnTransitionResult{}, K.step_turn_ev(a0, a1)} : Val}
+def mean_step_turn_ev(a0, a1):
+  match a0 a1:
+    case K.TurnBeginDispatch{} K.PhaseIdle{}:
+      {==}
+    case K.TurnBeginDispatch{} K.PhaseDetachedReady{}:
+      {==}
+    case K.TurnBeginDispatch{} K.PhaseStarting{}:
+      {==}
+    case K.TurnBeginDispatch{} K.PhaseActive{}:
+      {==}
+    case K.TurnBeginDispatch{} K.PhaseParked{}:
+      {==}
+    case K.TurnBeginDispatch{} K.PhaseDetaching{}:
+      {==}
+    case K.TurnBeginDispatch{} K.PhaseClosed{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseParked{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseIdle{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseStarting{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseActive{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseDetaching{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseDetachedReady{}:
+      {==}
+    case K.TurnResumeParked{} K.PhaseClosed{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseActive{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseParked{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseIdle{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseStarting{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseDetaching{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseDetachedReady{}:
+      {==}
+    case K.TurnEndOrCancel{} K.PhaseClosed{}:
+      {==}
+
+def sig_step_turn_phase() -> SigTy:
+  SigTy{[T_SessPhase{}, T_TurnTransitionEvent{}], T_TurnTransitionResult{}}
+
+law sig_match_step_turn_phase:
+  {def_sig(spec(), "step_turn_phase") == Some{antt_sig(sig_step_turn_phase())} : Maybe<&2, List<&2, String>>}
+def sig_match_step_turn_phase():
+  {==}
+
+law def_eqs_step_turn_phase:
+  {def_eqs(spec(), "step_turn_phase") == d_step_turn_phase() : List<&2, Eq>}
+def def_eqs_step_turn_phase():
+  {==}
+
+def sig_type_step_turn_phase() -> fn_type(sig_step_turn_phase()):
+  a0 => a1 => K.step_turn_phase(a0, a1)
+
+law mean_step_turn_phase:
+  for +a0: K.SessPhase
+  for +a1: K.TurnTransitionEvent
+  {run(d_step_turn_phase(), "step_turn_phase", [Ok{T_TurnTransitionEvent{}, a1}, Ok{T_SessPhase{}, a0}]) == Ok{T_TurnTransitionResult{}, K.step_turn_phase(a0, a1)} : Val}
+def mean_step_turn_phase(a0, a1):
+  match a0 a1:
+    case +phase +ev:
       {==}
 
 def sig_decide_continuity() -> SigTy:
@@ -5537,6 +5965,8 @@ def kernel_0() -> List<&2, KItem>:
     KLine{"use core::marker::Model;"},
     KLine{""},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "SessPhase", [Member{"PhaseIdle", [], [], "PhaseIdle"}, Member{"PhaseStarting", [], [], "PhaseStarting"}, Member{"PhaseActive", [], [], "PhaseActive"}, Member{"PhaseParked", [], [], "PhaseParked"}, Member{"PhaseDetaching", [], [], "PhaseDetaching"}, Member{"PhaseDetachedReady", [], [], "PhaseDetachedReady"}, Member{"PhaseClosed", [], [], "PhaseClosed"}], False{}},
+    KType{["#[derive(Clone, Copy)]"], Struct{}, "TurnTransitionResult", [Member{"TurnTransitionResult", ["allowed", "next_phase", "turn_active"], ["bool", "SessPhase", "bool"], "MkTurnTransition"}], False{}},
+    KType{["#[derive(Clone, Copy)]"], Enum{}, "TurnTransitionEvent", [Member{"TurnBeginDispatch", [], [], "TurnBeginDispatch"}, Member{"TurnResumeParked", [], [], "TurnResumeParked"}, Member{"TurnEndOrCancel", [], [], "TurnEndOrCancel"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "ContDecision", [Member{"ContResume", [], [], "ContResume"}, Member{"ContDeltaIdle", [], [], "ContDeltaIdle"}, Member{"ContFreshSpawn", [], [], "ContFreshSpawn"}, Member{"ContBusyError", [], [], "ContBusyError"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "PendingMix", [Member{"MixNone", [], [], "MixNone"}, Member{"MixAllParked", [], [], "MixAllParked"}, Member{"MixAllDetached", [], [], "MixAllDetached"}, Member{"MixPartial", [], [], "MixPartial"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "ToolResAction", [Member{"ResNoOp", [], [], "ResNoOp"}, Member{"ResReplyParked", [], [], "ResReplyParked"}, Member{"ResDetachFirst", [], [], "ResDetachFirst"}, Member{"ResReplyDetached", [], [], "ResReplyDetached"}], False{}},
@@ -5549,29 +5979,33 @@ def kernel_0() -> List<&2, KItem>:
     KType{["#[derive(Clone, Copy)]"], Enum{}, "BridgeStopDecision", [Member{"KeepBridge", [], [], "KeepBridge"}, Member{"StopBridge", [], [], "StopBridge"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Struct{}, "BridgeState", [Member{"BridgeState", ["is_running", "active_leases", "has_pending_io"], ["bool", "u64", "bool"], "MkBridgeState"}], False{}},
     KFn{True{}, [], "can_dispatch_prompt", [Member{"phase", [], ["SessPhase"], ""}], "bool", None{}, "can_dispatch_prompt", ["    match phase {", "        SessPhase::PhaseIdle => true,", "        SessPhase::PhaseDetachedReady => true,", "        b2r_local0 => false,", "    }"]},
-    KFn{True{}, [], "decide_continuity", [Member{"phase", [], ["SessPhase"], ""}, Member{"has_binding", [], ["bool"], ""}, Member{"history_matches", [], ["bool"], ""}, Member{"is_new_branch", [], ["bool"], ""}], "ContDecision", None{}, "decide_continuity", ["    match phase {", "        SessPhase::PhaseIdle => {", "                let b2r_local1 = has_binding && (history_matches && (!is_new_branch));", "                if b2r_local1 {", "                    ContDecision::ContDeltaIdle", "                } else {", "                    ContDecision::ContFreshSpawn", "                }", "            },", "        SessPhase::PhaseDetachedReady => ContDecision::ContResume,", "        SessPhase::PhaseClosed => ContDecision::ContFreshSpawn,", "        b2r_local2 => ContDecision::ContBusyError,", "    }"]},
-    KFn{True{}, [], "decide_tool_resolution", [Member{"mix", [], ["PendingMix"], ""}, Member{"tools_changed", [], ["bool"], ""}, Member{"controls_changed", [], ["bool"], ""}, Member{"system_prompt_changed", [], ["bool"], ""}], "ToolResAction", None{}, "decide_tool_resolution", ["    match mix {", "        PendingMix::MixNone => ToolResAction::ResNoOp,", "        PendingMix::MixAllDetached => ToolResAction::ResReplyDetached,", "        PendingMix::MixPartial => ToolResAction::ResDetachFirst,", "        PendingMix::MixAllParked => if tools_changed || controls_changed {", "                ToolResAction::ResDetachFirst", "            } else {", "                ToolResAction::ResReplyParked", "            },", "    }"]},
-    KFn{True{}, [], "step_call_ev", [Member{"ev", [], ["CallEvent"], ""}, Member{"st", [], ["CallState"], ""}], "CallState", None{}, "step_call_ev", ["    match ev {", "        CallEvent::EvReset => CallState::CallQueued,", "        CallEvent::EvClaim => match st {", "                CallState::CallQueued => CallState::CallActive,", "                b2r_local3 => b2r_local3,", "            },", "        CallEvent::EvPark => match st {", "                CallState::CallActive => CallState::CallParked,", "                b2r_local4 => b2r_local4,", "            },", "        CallEvent::EvBeginDetach => match st {", "                CallState::CallQueued => CallState::CallDetaching(false),", "                CallState::CallActive => CallState::CallDetaching(false),", "                CallState::CallParked => CallState::CallDetaching(false),", "                b2r_local5 => b2r_local5,", "            },", "        CallEvent::EvAbort => match st {", "                CallState::CallDetaching(b2r_local6) => CallState::CallDetaching(true),", "                CallState::CallDetached => CallState::CallDetached,", "                b2r_local7 => CallState::CallAborted,", "            },", "        CallEvent::EvFinishDetach => match st {", "                CallState::CallDetaching(b2r_local8) => if b2r_local8 {", "                        CallState::CallAborted", "                    } else {", "                        CallState::CallDetached", "                    },", "                b2r_local9 => b2r_local9,", "            },", "        CallEvent::EvComplete => match st {", "                CallState::CallActive => CallState::CallDetached,", "                CallState::CallParked => CallState::CallDetached,", "                b2r_local10 => b2r_local10,", "            },", "    }"]}
+    KFn{True{}, [], "turn_transition_allowed", [Member{"res", [], ["TurnTransitionResult"], ""}], "bool", None{}, "turn_transition_allowed", ["    match res {", "        TurnTransitionResult { allowed: b2r_local1, next_phase: b2r_local2, turn_active: b2r_local3 } => b2r_local1,", "    }"]},
+    KFn{True{}, [], "turn_transition_active", [Member{"res", [], ["TurnTransitionResult"], ""}], "bool", None{}, "turn_transition_active", ["    match res {", "        TurnTransitionResult { allowed: b2r_local4, next_phase: b2r_local5, turn_active: b2r_local6 } => b2r_local6,", "    }"]},
+    KFn{True{}, [], "step_turn_ev", [Member{"ev", [], ["TurnTransitionEvent"], ""}, Member{"phase", [], ["SessPhase"], ""}], "TurnTransitionResult", None{}, "step_turn_ev", ["    match ev {", "        TurnTransitionEvent::TurnBeginDispatch => match phase {", "                SessPhase::PhaseIdle => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseActive, turn_active: true },", "                SessPhase::PhaseDetachedReady => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseActive, turn_active: true },", "                b2r_local7 => TurnTransitionResult { allowed: false, next_phase: b2r_local7, turn_active: false },", "            },", "        TurnTransitionEvent::TurnResumeParked => match phase {", "                SessPhase::PhaseParked => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseParked, turn_active: true },", "                b2r_local8 => TurnTransitionResult { allowed: false, next_phase: b2r_local8, turn_active: false },", "            },", "        TurnTransitionEvent::TurnEndOrCancel => match phase {", "                SessPhase::PhaseActive => TurnTransitionResult { allowed: false, next_phase: SessPhase::PhaseIdle, turn_active: false },", "                SessPhase::PhaseParked => TurnTransitionResult { allowed: false, next_phase: SessPhase::PhaseIdle, turn_active: false },", "                b2r_local9 => TurnTransitionResult { allowed: false, next_phase: b2r_local9, turn_active: false },", "            },", "    }"]},
+    KFn{True{}, [], "step_turn_phase", [Member{"phase", [], ["SessPhase"], ""}, Member{"ev", [], ["TurnTransitionEvent"], ""}], "TurnTransitionResult", None{}, "step_turn_phase", ["    step_turn_ev(ev, phase)"]}
   ]
 
-def kernel_text_0() -> {show_kernel(kernel_0()) == ["use core::marker::Model;", "", "#[derive(Clone, Copy)]", "pub enum SessPhase {", "    PhaseIdle,", "    PhaseStarting,", "    PhaseActive,", "    PhaseParked,", "    PhaseDetaching,", "    PhaseDetachedReady,", "    PhaseClosed,", "}", "", "impl Model for SessPhase {", "    ghost Value = { specs.SessPhase };", "    ghost PhaseIdle = { specs.PhaseIdle };", "    ghost PhaseStarting = { specs.PhaseStarting };", "    ghost PhaseActive = { specs.PhaseActive };", "    ghost PhaseParked = { specs.PhaseParked };", "    ghost PhaseDetaching = { specs.PhaseDetaching };", "    ghost PhaseDetachedReady = { specs.PhaseDetachedReady };", "    ghost PhaseClosed = { specs.PhaseClosed };", "}", "", "#[derive(Clone, Copy)]", "pub enum ContDecision {", "    ContResume,", "    ContDeltaIdle,", "    ContFreshSpawn,", "    ContBusyError,", "}", "", "impl Model for ContDecision {", "    ghost Value = { specs.ContDecision };", "    ghost ContResume = { specs.ContResume };", "    ghost ContDeltaIdle = { specs.ContDeltaIdle };", "    ghost ContFreshSpawn = { specs.ContFreshSpawn };", "    ghost ContBusyError = { specs.ContBusyError };", "}", "", "#[derive(Clone, Copy)]", "pub enum PendingMix {", "    MixNone,", "    MixAllParked,", "    MixAllDetached,", "    MixPartial,", "}", "", "impl Model for PendingMix {", "    ghost Value = { specs.PendingMix };", "    ghost MixNone = { specs.MixNone };", "    ghost MixAllParked = { specs.MixAllParked };", "    ghost MixAllDetached = { specs.MixAllDetached };", "    ghost MixPartial = { specs.MixPartial };", "}", "", "#[derive(Clone, Copy)]", "pub enum ToolResAction {", "    ResNoOp,", "    ResReplyParked,", "    ResDetachFirst,", "    ResReplyDetached,", "}", "", "impl Model for ToolResAction {", "    ghost Value = { specs.ToolResAction };", "    ghost ResNoOp = { specs.ResNoOp };", "    ghost ResReplyParked = { specs.ResReplyParked };", "    ghost ResDetachFirst = { specs.ResDetachFirst };", "    ghost ResReplyDetached = { specs.ResReplyDetached };", "}", "", "#[derive(Clone, Copy)]", "pub enum CallEvent {", "    EvClaim,", "    EvPark,", "    EvBeginDetach,", "    EvAbort,", "    EvFinishDetach,", "    EvComplete,", "    EvReset,", "}", "", "impl Model for CallEvent {", "    ghost Value = { specs.CallEvent };", "    ghost EvClaim = { specs.EvClaim };", "    ghost EvPark = { specs.EvPark };", "    ghost EvBeginDetach = { specs.EvBeginDetach };", "    ghost EvAbort = { specs.EvAbort };", "    ghost EvFinishDetach = { specs.EvFinishDetach };", "    ghost EvComplete = { specs.EvComplete };", "    ghost EvReset = { specs.EvReset };", "}", "", "#[derive(Clone, Copy)]", "pub enum CallState {", "    CallQueued,", "    CallActive,", "    CallParked,", "    CallDetaching(bool),", "    CallDetached,", "    CallAborted,", "}", "", "impl Model for CallState {", "    ghost Value = { specs.CallState };", "    ghost CallQueued = { specs.CallQueued };", "    ghost CallActive = { specs.CallActive };", "    ghost CallParked = { specs.CallParked };", "    ghost CallDetaching = { λ aborted. specs.CallDetaching aborted };", "    ghost CallDetached = { specs.CallDetached };", "    ghost CallAborted = { specs.CallAborted };", "}", "", "#[derive(Clone, Copy)]", "pub enum BranchEntryKind {", "    BrNone,", "    BrBindingValid,", "    BrBindingCorrupt,", "    BrCompaction,", "}", "", "impl Model for BranchEntryKind {", "    ghost Value = { specs.BranchEntryKind };", "    ghost BrNone = { specs.BrNone };", "    ghost BrBindingValid = { specs.BrBindingValid };", "    ghost BrBindingCorrupt = { specs.BrBindingCorrupt };", "    ghost BrCompaction = { specs.BrCompaction };", "}", "", "#[derive(Clone, Drop)]", "#[total]", "pub enum BranchList {", "    BranchNil,", "    BranchCons(BranchEntryKind, Box<BranchList>),", "}", "", "impl Model for BranchList {", "    ghost Value = { specs.BranchList };", "    ghost BranchNil = { specs.BranchNil };", "    ghost BranchCons = { λ head tail. specs.BranchCons head tail };", "}", "", "#[derive(Clone, Copy)]", "pub enum BindLookup {", "    BindNone,", "    BindFound,", "}", "", "impl Model for BindLookup {", "    ghost Value = { specs.BindLookup };", "    ghost BindNone = { specs.BindNone };", "    ghost BindFound = { specs.BindFound };", "}", "", "#[derive(Clone, Copy)]", "pub enum CleanupDecision {", "    RemoveNow,", "    PreserveLiveOwner,", "    PreserveGenMismatch,", "    PreserveInUse,", "}", "", "impl Model for CleanupDecision {", "    ghost Value = { specs.CleanupDecision };", "    ghost RemoveNow = { specs.RemoveNow };", "    ghost PreserveLiveOwner = { specs.PreserveLiveOwner };", "    ghost PreserveGenMismatch = { specs.PreserveGenMismatch };", "    ghost PreserveInUse = { specs.PreserveInUse };", "}", "", "#[derive(Clone, Copy)]", "pub enum BridgeStopDecision {", "    KeepBridge,", "    StopBridge,", "}", "", "impl Model for BridgeStopDecision {", "    ghost Value = { specs.BridgeStopDecision };", "    ghost KeepBridge = { specs.KeepBridge };", "    ghost StopBridge = { specs.StopBridge };", "}", "", "#[derive(Clone, Copy)]", "pub struct BridgeState {", "    pub is_running: bool,", "    pub active_leases: u64,", "    pub has_pending_io: bool,", "}", "", "impl Model for BridgeState {", "    ghost Value = { specs.BridgeState };", "    ghost BridgeState = { λ is_running active_leases has_pending_io. specs.MkBridgeState is_running active_leases has_pending_io };", "}", "", "#[total]", "pub fn can_dispatch_prompt(phase: SessPhase) -> bool", "    ensures def_eq { result ≡ specs.can_dispatch_prompt (phase) }", "{", "    match phase {", "        SessPhase::PhaseIdle => true,", "        SessPhase::PhaseDetachedReady => true,", "        b2r_local0 => false,", "    }", "}", "", "#[total]", "pub fn decide_continuity(phase: SessPhase, has_binding: bool, history_matches: bool, is_new_branch: bool) -> ContDecision", "    ensures def_eq { result ≡ specs.decide_continuity (phase) (has_binding) (history_matches) (is_new_branch) }", "{", "    match phase {", "        SessPhase::PhaseIdle => {", "                let b2r_local1 = has_binding && (history_matches && (!is_new_branch));", "                if b2r_local1 {", "                    ContDecision::ContDeltaIdle", "                } else {", "                    ContDecision::ContFreshSpawn", "                }", "            },", "        SessPhase::PhaseDetachedReady => ContDecision::ContResume,", "        SessPhase::PhaseClosed => ContDecision::ContFreshSpawn,", "        b2r_local2 => ContDecision::ContBusyError,", "    }", "}", "", "#[total]", "pub fn decide_tool_resolution(mix: PendingMix, tools_changed: bool, controls_changed: bool, system_prompt_changed: bool) -> ToolResAction", "    ensures def_eq { result ≡ specs.decide_tool_resolution (mix) (tools_changed) (controls_changed) (system_prompt_changed) }", "{", "    match mix {", "        PendingMix::MixNone => ToolResAction::ResNoOp,", "        PendingMix::MixAllDetached => ToolResAction::ResReplyDetached,", "        PendingMix::MixPartial => ToolResAction::ResDetachFirst,", "        PendingMix::MixAllParked => if tools_changed || controls_changed {", "                ToolResAction::ResDetachFirst", "            } else {", "                ToolResAction::ResReplyParked", "            },", "    }", "}", "", "#[total]", "pub fn step_call_ev(ev: CallEvent, st: CallState) -> CallState", "    ensures def_eq { result ≡ specs.step_call_ev (ev) (st) }", "{", "    match ev {", "        CallEvent::EvReset => CallState::CallQueued,", "        CallEvent::EvClaim => match st {", "                CallState::CallQueued => CallState::CallActive,", "                b2r_local3 => b2r_local3,", "            },", "        CallEvent::EvPark => match st {", "                CallState::CallActive => CallState::CallParked,", "                b2r_local4 => b2r_local4,", "            },", "        CallEvent::EvBeginDetach => match st {", "                CallState::CallQueued => CallState::CallDetaching(false),", "                CallState::CallActive => CallState::CallDetaching(false),", "                CallState::CallParked => CallState::CallDetaching(false),", "                b2r_local5 => b2r_local5,", "            },", "        CallEvent::EvAbort => match st {", "                CallState::CallDetaching(b2r_local6) => CallState::CallDetaching(true),", "                CallState::CallDetached => CallState::CallDetached,", "                b2r_local7 => CallState::CallAborted,", "            },", "        CallEvent::EvFinishDetach => match st {", "                CallState::CallDetaching(b2r_local8) => if b2r_local8 {", "                        CallState::CallAborted", "                    } else {", "                        CallState::CallDetached", "                    },", "                b2r_local9 => b2r_local9,", "            },", "        CallEvent::EvComplete => match st {", "                CallState::CallActive => CallState::CallDetached,", "                CallState::CallParked => CallState::CallDetached,", "                b2r_local10 => b2r_local10,", "            },", "    }", "}", ""] : List<&2, String>}:
+def kernel_text_0() -> {show_kernel(kernel_0()) == ["use core::marker::Model;", "", "#[derive(Clone, Copy)]", "pub enum SessPhase {", "    PhaseIdle,", "    PhaseStarting,", "    PhaseActive,", "    PhaseParked,", "    PhaseDetaching,", "    PhaseDetachedReady,", "    PhaseClosed,", "}", "", "impl Model for SessPhase {", "    ghost Value = { specs.SessPhase };", "    ghost PhaseIdle = { specs.PhaseIdle };", "    ghost PhaseStarting = { specs.PhaseStarting };", "    ghost PhaseActive = { specs.PhaseActive };", "    ghost PhaseParked = { specs.PhaseParked };", "    ghost PhaseDetaching = { specs.PhaseDetaching };", "    ghost PhaseDetachedReady = { specs.PhaseDetachedReady };", "    ghost PhaseClosed = { specs.PhaseClosed };", "}", "", "#[derive(Clone, Copy)]", "pub struct TurnTransitionResult {", "    pub allowed: bool,", "    pub next_phase: SessPhase,", "    pub turn_active: bool,", "}", "", "impl Model for TurnTransitionResult {", "    ghost Value = { specs.TurnTransitionResult };", "    ghost TurnTransitionResult = { λ allowed next_phase turn_active. specs.MkTurnTransition allowed next_phase turn_active };", "}", "", "#[derive(Clone, Copy)]", "pub enum TurnTransitionEvent {", "    TurnBeginDispatch,", "    TurnResumeParked,", "    TurnEndOrCancel,", "}", "", "impl Model for TurnTransitionEvent {", "    ghost Value = { specs.TurnTransitionEvent };", "    ghost TurnBeginDispatch = { specs.TurnBeginDispatch };", "    ghost TurnResumeParked = { specs.TurnResumeParked };", "    ghost TurnEndOrCancel = { specs.TurnEndOrCancel };", "}", "", "#[derive(Clone, Copy)]", "pub enum ContDecision {", "    ContResume,", "    ContDeltaIdle,", "    ContFreshSpawn,", "    ContBusyError,", "}", "", "impl Model for ContDecision {", "    ghost Value = { specs.ContDecision };", "    ghost ContResume = { specs.ContResume };", "    ghost ContDeltaIdle = { specs.ContDeltaIdle };", "    ghost ContFreshSpawn = { specs.ContFreshSpawn };", "    ghost ContBusyError = { specs.ContBusyError };", "}", "", "#[derive(Clone, Copy)]", "pub enum PendingMix {", "    MixNone,", "    MixAllParked,", "    MixAllDetached,", "    MixPartial,", "}", "", "impl Model for PendingMix {", "    ghost Value = { specs.PendingMix };", "    ghost MixNone = { specs.MixNone };", "    ghost MixAllParked = { specs.MixAllParked };", "    ghost MixAllDetached = { specs.MixAllDetached };", "    ghost MixPartial = { specs.MixPartial };", "}", "", "#[derive(Clone, Copy)]", "pub enum ToolResAction {", "    ResNoOp,", "    ResReplyParked,", "    ResDetachFirst,", "    ResReplyDetached,", "}", "", "impl Model for ToolResAction {", "    ghost Value = { specs.ToolResAction };", "    ghost ResNoOp = { specs.ResNoOp };", "    ghost ResReplyParked = { specs.ResReplyParked };", "    ghost ResDetachFirst = { specs.ResDetachFirst };", "    ghost ResReplyDetached = { specs.ResReplyDetached };", "}", "", "#[derive(Clone, Copy)]", "pub enum CallEvent {", "    EvClaim,", "    EvPark,", "    EvBeginDetach,", "    EvAbort,", "    EvFinishDetach,", "    EvComplete,", "    EvReset,", "}", "", "impl Model for CallEvent {", "    ghost Value = { specs.CallEvent };", "    ghost EvClaim = { specs.EvClaim };", "    ghost EvPark = { specs.EvPark };", "    ghost EvBeginDetach = { specs.EvBeginDetach };", "    ghost EvAbort = { specs.EvAbort };", "    ghost EvFinishDetach = { specs.EvFinishDetach };", "    ghost EvComplete = { specs.EvComplete };", "    ghost EvReset = { specs.EvReset };", "}", "", "#[derive(Clone, Copy)]", "pub enum CallState {", "    CallQueued,", "    CallActive,", "    CallParked,", "    CallDetaching(bool),", "    CallDetached,", "    CallAborted,", "}", "", "impl Model for CallState {", "    ghost Value = { specs.CallState };", "    ghost CallQueued = { specs.CallQueued };", "    ghost CallActive = { specs.CallActive };", "    ghost CallParked = { specs.CallParked };", "    ghost CallDetaching = { λ aborted. specs.CallDetaching aborted };", "    ghost CallDetached = { specs.CallDetached };", "    ghost CallAborted = { specs.CallAborted };", "}", "", "#[derive(Clone, Copy)]", "pub enum BranchEntryKind {", "    BrNone,", "    BrBindingValid,", "    BrBindingCorrupt,", "    BrCompaction,", "}", "", "impl Model for BranchEntryKind {", "    ghost Value = { specs.BranchEntryKind };", "    ghost BrNone = { specs.BrNone };", "    ghost BrBindingValid = { specs.BrBindingValid };", "    ghost BrBindingCorrupt = { specs.BrBindingCorrupt };", "    ghost BrCompaction = { specs.BrCompaction };", "}", "", "#[derive(Clone, Drop)]", "#[total]", "pub enum BranchList {", "    BranchNil,", "    BranchCons(BranchEntryKind, Box<BranchList>),", "}", "", "impl Model for BranchList {", "    ghost Value = { specs.BranchList };", "    ghost BranchNil = { specs.BranchNil };", "    ghost BranchCons = { λ head tail. specs.BranchCons head tail };", "}", "", "#[derive(Clone, Copy)]", "pub enum BindLookup {", "    BindNone,", "    BindFound,", "}", "", "impl Model for BindLookup {", "    ghost Value = { specs.BindLookup };", "    ghost BindNone = { specs.BindNone };", "    ghost BindFound = { specs.BindFound };", "}", "", "#[derive(Clone, Copy)]", "pub enum CleanupDecision {", "    RemoveNow,", "    PreserveLiveOwner,", "    PreserveGenMismatch,", "    PreserveInUse,", "}", "", "impl Model for CleanupDecision {", "    ghost Value = { specs.CleanupDecision };", "    ghost RemoveNow = { specs.RemoveNow };", "    ghost PreserveLiveOwner = { specs.PreserveLiveOwner };", "    ghost PreserveGenMismatch = { specs.PreserveGenMismatch };", "    ghost PreserveInUse = { specs.PreserveInUse };", "}", "", "#[derive(Clone, Copy)]", "pub enum BridgeStopDecision {", "    KeepBridge,", "    StopBridge,", "}", "", "impl Model for BridgeStopDecision {", "    ghost Value = { specs.BridgeStopDecision };", "    ghost KeepBridge = { specs.KeepBridge };", "    ghost StopBridge = { specs.StopBridge };", "}", "", "#[derive(Clone, Copy)]", "pub struct BridgeState {", "    pub is_running: bool,", "    pub active_leases: u64,", "    pub has_pending_io: bool,", "}", "", "impl Model for BridgeState {", "    ghost Value = { specs.BridgeState };", "    ghost BridgeState = { λ is_running active_leases has_pending_io. specs.MkBridgeState is_running active_leases has_pending_io };", "}", "", "#[total]", "pub fn can_dispatch_prompt(phase: SessPhase) -> bool", "    ensures def_eq { result ≡ specs.can_dispatch_prompt (phase) }", "{", "    match phase {", "        SessPhase::PhaseIdle => true,", "        SessPhase::PhaseDetachedReady => true,", "        b2r_local0 => false,", "    }", "}", "", "#[total]", "pub fn turn_transition_allowed(res: TurnTransitionResult) -> bool", "    ensures def_eq { result ≡ specs.turn_transition_allowed (res) }", "{", "    match res {", "        TurnTransitionResult { allowed: b2r_local1, next_phase: b2r_local2, turn_active: b2r_local3 } => b2r_local1,", "    }", "}", "", "#[total]", "pub fn turn_transition_active(res: TurnTransitionResult) -> bool", "    ensures def_eq { result ≡ specs.turn_transition_active (res) }", "{", "    match res {", "        TurnTransitionResult { allowed: b2r_local4, next_phase: b2r_local5, turn_active: b2r_local6 } => b2r_local6,", "    }", "}", "", "#[total]", "pub fn step_turn_ev(ev: TurnTransitionEvent, phase: SessPhase) -> TurnTransitionResult", "    ensures def_eq { result ≡ specs.step_turn_ev (ev) (phase) }", "{", "    match ev {", "        TurnTransitionEvent::TurnBeginDispatch => match phase {", "                SessPhase::PhaseIdle => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseActive, turn_active: true },", "                SessPhase::PhaseDetachedReady => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseActive, turn_active: true },", "                b2r_local7 => TurnTransitionResult { allowed: false, next_phase: b2r_local7, turn_active: false },", "            },", "        TurnTransitionEvent::TurnResumeParked => match phase {", "                SessPhase::PhaseParked => TurnTransitionResult { allowed: true, next_phase: SessPhase::PhaseParked, turn_active: true },", "                b2r_local8 => TurnTransitionResult { allowed: false, next_phase: b2r_local8, turn_active: false },", "            },", "        TurnTransitionEvent::TurnEndOrCancel => match phase {", "                SessPhase::PhaseActive => TurnTransitionResult { allowed: false, next_phase: SessPhase::PhaseIdle, turn_active: false },", "                SessPhase::PhaseParked => TurnTransitionResult { allowed: false, next_phase: SessPhase::PhaseIdle, turn_active: false },", "                b2r_local9 => TurnTransitionResult { allowed: false, next_phase: b2r_local9, turn_active: false },", "            },", "    }", "}", "", "#[total]", "pub fn step_turn_phase(phase: SessPhase, ev: TurnTransitionEvent) -> TurnTransitionResult", "    ensures def_eq { result ≡ specs.step_turn_phase (phase) (ev) }", "{", "    step_turn_ev(ev, phase)", "}", ""] : List<&2, String>}:
   {==}
 
 def kernel_1() -> List<&2, KItem>:
   [
+    KFn{True{}, [], "decide_continuity", [Member{"phase", [], ["SessPhase"], ""}, Member{"has_binding", [], ["bool"], ""}, Member{"history_matches", [], ["bool"], ""}, Member{"is_new_branch", [], ["bool"], ""}], "ContDecision", None{}, "decide_continuity", ["    match phase {", "        SessPhase::PhaseIdle => {", "                let b2r_local10 = has_binding && (history_matches && (!is_new_branch));", "                if b2r_local10 {", "                    ContDecision::ContDeltaIdle", "                } else {", "                    ContDecision::ContFreshSpawn", "                }", "            },", "        SessPhase::PhaseDetachedReady => ContDecision::ContResume,", "        SessPhase::PhaseClosed => ContDecision::ContFreshSpawn,", "        b2r_local11 => ContDecision::ContBusyError,", "    }"]},
+    KFn{True{}, [], "decide_tool_resolution", [Member{"mix", [], ["PendingMix"], ""}, Member{"tools_changed", [], ["bool"], ""}, Member{"controls_changed", [], ["bool"], ""}, Member{"system_prompt_changed", [], ["bool"], ""}], "ToolResAction", None{}, "decide_tool_resolution", ["    match mix {", "        PendingMix::MixNone => ToolResAction::ResNoOp,", "        PendingMix::MixAllDetached => ToolResAction::ResReplyDetached,", "        PendingMix::MixPartial => ToolResAction::ResDetachFirst,", "        PendingMix::MixAllParked => if tools_changed || controls_changed {", "                ToolResAction::ResDetachFirst", "            } else {", "                ToolResAction::ResReplyParked", "            },", "    }"]},
+    KFn{True{}, [], "step_call_ev", [Member{"ev", [], ["CallEvent"], ""}, Member{"st", [], ["CallState"], ""}], "CallState", None{}, "step_call_ev", ["    match ev {", "        CallEvent::EvReset => CallState::CallQueued,", "        CallEvent::EvClaim => match st {", "                CallState::CallQueued => CallState::CallActive,", "                b2r_local12 => b2r_local12,", "            },", "        CallEvent::EvPark => match st {", "                CallState::CallActive => CallState::CallParked,", "                b2r_local13 => b2r_local13,", "            },", "        CallEvent::EvBeginDetach => match st {", "                CallState::CallQueued => CallState::CallDetaching(false),", "                CallState::CallActive => CallState::CallDetaching(false),", "                CallState::CallParked => CallState::CallDetaching(false),", "                b2r_local14 => b2r_local14,", "            },", "        CallEvent::EvAbort => match st {", "                CallState::CallDetaching(b2r_local15) => CallState::CallDetaching(true),", "                CallState::CallDetached => CallState::CallDetached,", "                b2r_local16 => CallState::CallAborted,", "            },", "        CallEvent::EvFinishDetach => match st {", "                CallState::CallDetaching(b2r_local17) => if b2r_local17 {", "                        CallState::CallAborted", "                    } else {", "                        CallState::CallDetached", "                    },", "                b2r_local18 => b2r_local18,", "            },", "        CallEvent::EvComplete => match st {", "                CallState::CallActive => CallState::CallDetached,", "                CallState::CallParked => CallState::CallDetached,", "                b2r_local19 => b2r_local19,", "            },", "    }"]},
     KFn{True{}, [], "step_call_state", [Member{"st", [], ["CallState"], ""}, Member{"ev", [], ["CallEvent"], ""}], "CallState", None{}, "step_call_state", ["    step_call_ev(ev, st)"]},
-    KFn{True{}, [], "call_is_detached_visible", [Member{"st", [], ["CallState"], ""}], "bool", None{}, "call_is_detached_visible", ["    match st {", "        CallState::CallDetached => true,", "        CallState::CallAborted => true,", "        b2r_local11 => false,", "    }"]},
-    KFn{True{}, [], "scan_newest_binding", [Member{"entries", [], ["BranchList"], ""}], "BindLookup", None{}, "scan_newest_binding", ["    match entries {", "        BranchList::BranchNil => BindLookup::BindNone,", "        BranchList::BranchCons(b2r_local12, b2r_local13) => {", "            let b2r_local13 = *b2r_local13;", "            match b2r_local12 {", "                BranchEntryKind::BrBindingValid => BindLookup::BindFound,", "                BranchEntryKind::BrBindingCorrupt => BindLookup::BindNone,", "                BranchEntryKind::BrCompaction => BindLookup::BindNone,", "                BranchEntryKind::BrNone => scan_newest_binding(b2r_local13),", "            }", "        },", "    }"]},
-    KFn{True{}, [], "is_evictable", [Member{"phase", [], ["SessPhase"], ""}, Member{"has_pending_tools", [], ["bool"], ""}], "bool", None{}, "is_evictable", ["    match phase {", "        SessPhase::PhaseIdle => !has_pending_tools,", "        b2r_local14 => false,", "    }"]},
+    KFn{True{}, [], "call_is_detached_visible", [Member{"st", [], ["CallState"], ""}], "bool", None{}, "call_is_detached_visible", ["    match st {", "        CallState::CallDetached => true,", "        CallState::CallAborted => true,", "        b2r_local20 => false,", "    }"]},
+    KFn{True{}, [], "scan_newest_binding", [Member{"entries", [], ["BranchList"], ""}], "BindLookup", None{}, "scan_newest_binding", ["    match entries {", "        BranchList::BranchNil => BindLookup::BindNone,", "        BranchList::BranchCons(b2r_local21, b2r_local22) => {", "            let b2r_local22 = *b2r_local22;", "            match b2r_local21 {", "                BranchEntryKind::BrBindingValid => BindLookup::BindFound,", "                BranchEntryKind::BrBindingCorrupt => BindLookup::BindNone,", "                BranchEntryKind::BrCompaction => BindLookup::BindNone,", "                BranchEntryKind::BrNone => scan_newest_binding(b2r_local22),", "            }", "        },", "    }"]},
+    KFn{True{}, [], "is_evictable", [Member{"phase", [], ["SessPhase"], ""}, Member{"has_pending_tools", [], ["bool"], ""}], "bool", None{}, "is_evictable", ["    match phase {", "        SessPhase::PhaseIdle => !has_pending_tools,", "        b2r_local23 => false,", "    }"]},
     KFn{True{}, [], "decide_workspace_remove", [Member{"expected_gen", [], ["u64"], ""}, Member{"current_gen", [], ["u64"], ""}, Member{"has_live_owner", [], ["bool"], ""}, Member{"in_use", [], ["bool"], ""}], "CleanupDecision", None{}, "decide_workspace_remove", ["    if expected_gen == current_gen {", "        if has_live_owner {", "            CleanupDecision::PreserveLiveOwner", "        } else {", "            if in_use {", "                CleanupDecision::PreserveInUse", "            } else {", "                CleanupDecision::RemoveNow", "            }", "        }", "    } else {", "        CleanupDecision::PreserveGenMismatch", "    }"]},
     KFn{True{}, [], "decide_workspace_prune", [Member{"expected_gen", [], ["u64"], ""}, Member{"current_gen", [], ["u64"], ""}, Member{"has_live_owner", [], ["bool"], ""}, Member{"is_expired", [], ["bool"], ""}], "CleanupDecision", None{}, "decide_workspace_prune", ["    if expected_gen == current_gen {", "        if has_live_owner {", "            CleanupDecision::PreserveLiveOwner", "        } else {", "            if is_expired {", "                CleanupDecision::RemoveNow", "            } else {", "                CleanupDecision::PreserveInUse", "            }", "        }", "    } else {", "        CleanupDecision::PreserveGenMismatch", "    }"]},
-    KFn{True{}, [], "bridge_stop_check", [Member{"is_running", [], ["bool"], ""}, Member{"active_leases", [], ["u64"], ""}, Member{"has_pending_io", [], ["bool"], ""}], "BridgeStopDecision", None{}, "bridge_stop_check", ["    match is_running {", "        false => BridgeStopDecision::KeepBridge,", "        true => if active_leases == 0 {", "                if has_pending_io {", "                        BridgeStopDecision::KeepBridge", "                    } else {", "                        BridgeStopDecision::StopBridge", "                    }", "            } else {", "                let b2r_local15 = active_leases - 1;", "                BridgeStopDecision::KeepBridge", "            },", "    }"]},
-    KFn{True{}, [], "decide_bridge_stop_if_idle", [Member{"st", [], ["BridgeState"], ""}], "BridgeStopDecision", None{}, "decide_bridge_stop_if_idle", ["    match st {", "        BridgeState { is_running: b2r_local16, active_leases: b2r_local17, has_pending_io: b2r_local18 } => bridge_stop_check(b2r_local16, b2r_local17, b2r_local18),", "    }"]},
-    KFn{True{}, [], "is_delta_decision", [Member{"d", [], ["ContDecision"], ""}], "bool", None{}, "is_delta_decision", ["    match d {", "        ContDecision::ContDeltaIdle => true,", "        b2r_local59 => false,", "    }"]},
-    KFn{True{}, [], "is_idle_phase", [Member{"p", [], ["SessPhase"], ""}], "bool", None{}, "is_idle_phase", ["    match p {", "        SessPhase::PhaseIdle => true,", "        b2r_local60 => false,", "    }"]}
+    KFn{True{}, [], "bridge_stop_check", [Member{"is_running", [], ["bool"], ""}, Member{"active_leases", [], ["u64"], ""}, Member{"has_pending_io", [], ["bool"], ""}], "BridgeStopDecision", None{}, "bridge_stop_check", ["    match is_running {", "        false => BridgeStopDecision::KeepBridge,", "        true => if active_leases == 0 {", "                if has_pending_io {", "                        BridgeStopDecision::KeepBridge", "                    } else {", "                        BridgeStopDecision::StopBridge", "                    }", "            } else {", "                let b2r_local24 = active_leases - 1;", "                BridgeStopDecision::KeepBridge", "            },", "    }"]},
+    KFn{True{}, [], "decide_bridge_stop_if_idle", [Member{"st", [], ["BridgeState"], ""}], "BridgeStopDecision", None{}, "decide_bridge_stop_if_idle", ["    match st {", "        BridgeState { is_running: b2r_local25, active_leases: b2r_local26, has_pending_io: b2r_local27 } => bridge_stop_check(b2r_local25, b2r_local26, b2r_local27),", "    }"]},
+    KFn{True{}, [], "is_delta_decision", [Member{"d", [], ["ContDecision"], ""}], "bool", None{}, "is_delta_decision", ["    match d {", "        ContDecision::ContDeltaIdle => true,", "        b2r_local72 => false,", "    }"]},
+    KFn{True{}, [], "is_idle_phase", [Member{"p", [], ["SessPhase"], ""}], "bool", None{}, "is_idle_phase", ["    match p {", "        SessPhase::PhaseIdle => true,", "        b2r_local73 => false,", "    }"]}
   ]
 
-def kernel_text_1() -> {show_kernel(kernel_1()) == ["#[total]", "pub fn step_call_state(st: CallState, ev: CallEvent) -> CallState", "    ensures def_eq { result ≡ specs.step_call_state (st) (ev) }", "{", "    step_call_ev(ev, st)", "}", "", "#[total]", "pub fn call_is_detached_visible(st: CallState) -> bool", "    ensures def_eq { result ≡ specs.call_is_detached_visible (st) }", "{", "    match st {", "        CallState::CallDetached => true,", "        CallState::CallAborted => true,", "        b2r_local11 => false,", "    }", "}", "", "#[total]", "pub fn scan_newest_binding(entries: BranchList) -> BindLookup", "    ensures def_eq { result ≡ specs.scan_newest_binding (entries) }", "{", "    match entries {", "        BranchList::BranchNil => BindLookup::BindNone,", "        BranchList::BranchCons(b2r_local12, b2r_local13) => {", "            let b2r_local13 = *b2r_local13;", "            match b2r_local12 {", "                BranchEntryKind::BrBindingValid => BindLookup::BindFound,", "                BranchEntryKind::BrBindingCorrupt => BindLookup::BindNone,", "                BranchEntryKind::BrCompaction => BindLookup::BindNone,", "                BranchEntryKind::BrNone => scan_newest_binding(b2r_local13),", "            }", "        },", "    }", "}", "", "#[total]", "pub fn is_evictable(phase: SessPhase, has_pending_tools: bool) -> bool", "    ensures def_eq { result ≡ specs.is_evictable (phase) (has_pending_tools) }", "{", "    match phase {", "        SessPhase::PhaseIdle => !has_pending_tools,", "        b2r_local14 => false,", "    }", "}", "", "#[total]", "pub fn decide_workspace_remove(expected_gen: u64, current_gen: u64, has_live_owner: bool, in_use: bool) -> CleanupDecision", "    ensures def_eq { result ≡ specs.decide_workspace_remove (expected_gen) (current_gen) (has_live_owner) (in_use) }", "{", "    if expected_gen == current_gen {", "        if has_live_owner {", "            CleanupDecision::PreserveLiveOwner", "        } else {", "            if in_use {", "                CleanupDecision::PreserveInUse", "            } else {", "                CleanupDecision::RemoveNow", "            }", "        }", "    } else {", "        CleanupDecision::PreserveGenMismatch", "    }", "}", "", "#[total]", "pub fn decide_workspace_prune(expected_gen: u64, current_gen: u64, has_live_owner: bool, is_expired: bool) -> CleanupDecision", "    ensures def_eq { result ≡ specs.decide_workspace_prune (expected_gen) (current_gen) (has_live_owner) (is_expired) }", "{", "    if expected_gen == current_gen {", "        if has_live_owner {", "            CleanupDecision::PreserveLiveOwner", "        } else {", "            if is_expired {", "                CleanupDecision::RemoveNow", "            } else {", "                CleanupDecision::PreserveInUse", "            }", "        }", "    } else {", "        CleanupDecision::PreserveGenMismatch", "    }", "}", "", "#[total]", "pub fn bridge_stop_check(is_running: bool, active_leases: u64, has_pending_io: bool) -> BridgeStopDecision", "    ensures def_eq { result ≡ specs.bridge_stop_check (is_running) (active_leases) (has_pending_io) }", "{", "    match is_running {", "        false => BridgeStopDecision::KeepBridge,", "        true => if active_leases == 0 {", "                if has_pending_io {", "                        BridgeStopDecision::KeepBridge", "                    } else {", "                        BridgeStopDecision::StopBridge", "                    }", "            } else {", "                let b2r_local15 = active_leases - 1;", "                BridgeStopDecision::KeepBridge", "            },", "    }", "}", "", "#[total]", "pub fn decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision", "    ensures def_eq { result ≡ specs.decide_bridge_stop_if_idle (st) }", "{", "    match st {", "        BridgeState { is_running: b2r_local16, active_leases: b2r_local17, has_pending_io: b2r_local18 } => bridge_stop_check(b2r_local16, b2r_local17, b2r_local18),", "    }", "}", "", "#[total]", "pub fn is_delta_decision(d: ContDecision) -> bool", "    ensures def_eq { result ≡ specs.is_delta_decision (d) }", "{", "    match d {", "        ContDecision::ContDeltaIdle => true,", "        b2r_local59 => false,", "    }", "}", "", "#[total]", "pub fn is_idle_phase(p: SessPhase) -> bool", "    ensures def_eq { result ≡ specs.is_idle_phase (p) }", "{", "    match p {", "        SessPhase::PhaseIdle => true,", "        b2r_local60 => false,", "    }", "}", ""] : List<&2, String>}:
+def kernel_text_1() -> {show_kernel(kernel_1()) == ["#[total]", "pub fn decide_continuity(phase: SessPhase, has_binding: bool, history_matches: bool, is_new_branch: bool) -> ContDecision", "    ensures def_eq { result ≡ specs.decide_continuity (phase) (has_binding) (history_matches) (is_new_branch) }", "{", "    match phase {", "        SessPhase::PhaseIdle => {", "                let b2r_local10 = has_binding && (history_matches && (!is_new_branch));", "                if b2r_local10 {", "                    ContDecision::ContDeltaIdle", "                } else {", "                    ContDecision::ContFreshSpawn", "                }", "            },", "        SessPhase::PhaseDetachedReady => ContDecision::ContResume,", "        SessPhase::PhaseClosed => ContDecision::ContFreshSpawn,", "        b2r_local11 => ContDecision::ContBusyError,", "    }", "}", "", "#[total]", "pub fn decide_tool_resolution(mix: PendingMix, tools_changed: bool, controls_changed: bool, system_prompt_changed: bool) -> ToolResAction", "    ensures def_eq { result ≡ specs.decide_tool_resolution (mix) (tools_changed) (controls_changed) (system_prompt_changed) }", "{", "    match mix {", "        PendingMix::MixNone => ToolResAction::ResNoOp,", "        PendingMix::MixAllDetached => ToolResAction::ResReplyDetached,", "        PendingMix::MixPartial => ToolResAction::ResDetachFirst,", "        PendingMix::MixAllParked => if tools_changed || controls_changed {", "                ToolResAction::ResDetachFirst", "            } else {", "                ToolResAction::ResReplyParked", "            },", "    }", "}", "", "#[total]", "pub fn step_call_ev(ev: CallEvent, st: CallState) -> CallState", "    ensures def_eq { result ≡ specs.step_call_ev (ev) (st) }", "{", "    match ev {", "        CallEvent::EvReset => CallState::CallQueued,", "        CallEvent::EvClaim => match st {", "                CallState::CallQueued => CallState::CallActive,", "                b2r_local12 => b2r_local12,", "            },", "        CallEvent::EvPark => match st {", "                CallState::CallActive => CallState::CallParked,", "                b2r_local13 => b2r_local13,", "            },", "        CallEvent::EvBeginDetach => match st {", "                CallState::CallQueued => CallState::CallDetaching(false),", "                CallState::CallActive => CallState::CallDetaching(false),", "                CallState::CallParked => CallState::CallDetaching(false),", "                b2r_local14 => b2r_local14,", "            },", "        CallEvent::EvAbort => match st {", "                CallState::CallDetaching(b2r_local15) => CallState::CallDetaching(true),", "                CallState::CallDetached => CallState::CallDetached,", "                b2r_local16 => CallState::CallAborted,", "            },", "        CallEvent::EvFinishDetach => match st {", "                CallState::CallDetaching(b2r_local17) => if b2r_local17 {", "                        CallState::CallAborted", "                    } else {", "                        CallState::CallDetached", "                    },", "                b2r_local18 => b2r_local18,", "            },", "        CallEvent::EvComplete => match st {", "                CallState::CallActive => CallState::CallDetached,", "                CallState::CallParked => CallState::CallDetached,", "                b2r_local19 => b2r_local19,", "            },", "    }", "}", "", "#[total]", "pub fn step_call_state(st: CallState, ev: CallEvent) -> CallState", "    ensures def_eq { result ≡ specs.step_call_state (st) (ev) }", "{", "    step_call_ev(ev, st)", "}", "", "#[total]", "pub fn call_is_detached_visible(st: CallState) -> bool", "    ensures def_eq { result ≡ specs.call_is_detached_visible (st) }", "{", "    match st {", "        CallState::CallDetached => true,", "        CallState::CallAborted => true,", "        b2r_local20 => false,", "    }", "}", "", "#[total]", "pub fn scan_newest_binding(entries: BranchList) -> BindLookup", "    ensures def_eq { result ≡ specs.scan_newest_binding (entries) }", "{", "    match entries {", "        BranchList::BranchNil => BindLookup::BindNone,", "        BranchList::BranchCons(b2r_local21, b2r_local22) => {", "            let b2r_local22 = *b2r_local22;", "            match b2r_local21 {", "                BranchEntryKind::BrBindingValid => BindLookup::BindFound,", "                BranchEntryKind::BrBindingCorrupt => BindLookup::BindNone,", "                BranchEntryKind::BrCompaction => BindLookup::BindNone,", "                BranchEntryKind::BrNone => scan_newest_binding(b2r_local22),", "            }", "        },", "    }", "}", "", "#[total]", "pub fn is_evictable(phase: SessPhase, has_pending_tools: bool) -> bool", "    ensures def_eq { result ≡ specs.is_evictable (phase) (has_pending_tools) }", "{", "    match phase {", "        SessPhase::PhaseIdle => !has_pending_tools,", "        b2r_local23 => false,", "    }", "}", "", "#[total]", "pub fn decide_workspace_remove(expected_gen: u64, current_gen: u64, has_live_owner: bool, in_use: bool) -> CleanupDecision", "    ensures def_eq { result ≡ specs.decide_workspace_remove (expected_gen) (current_gen) (has_live_owner) (in_use) }", "{", "    if expected_gen == current_gen {", "        if has_live_owner {", "            CleanupDecision::PreserveLiveOwner", "        } else {", "            if in_use {", "                CleanupDecision::PreserveInUse", "            } else {", "                CleanupDecision::RemoveNow", "            }", "        }", "    } else {", "        CleanupDecision::PreserveGenMismatch", "    }", "}", "", "#[total]", "pub fn decide_workspace_prune(expected_gen: u64, current_gen: u64, has_live_owner: bool, is_expired: bool) -> CleanupDecision", "    ensures def_eq { result ≡ specs.decide_workspace_prune (expected_gen) (current_gen) (has_live_owner) (is_expired) }", "{", "    if expected_gen == current_gen {", "        if has_live_owner {", "            CleanupDecision::PreserveLiveOwner", "        } else {", "            if is_expired {", "                CleanupDecision::RemoveNow", "            } else {", "                CleanupDecision::PreserveInUse", "            }", "        }", "    } else {", "        CleanupDecision::PreserveGenMismatch", "    }", "}", "", "#[total]", "pub fn bridge_stop_check(is_running: bool, active_leases: u64, has_pending_io: bool) -> BridgeStopDecision", "    ensures def_eq { result ≡ specs.bridge_stop_check (is_running) (active_leases) (has_pending_io) }", "{", "    match is_running {", "        false => BridgeStopDecision::KeepBridge,", "        true => if active_leases == 0 {", "                if has_pending_io {", "                        BridgeStopDecision::KeepBridge", "                    } else {", "                        BridgeStopDecision::StopBridge", "                    }", "            } else {", "                let b2r_local24 = active_leases - 1;", "                BridgeStopDecision::KeepBridge", "            },", "    }", "}", "", "#[total]", "pub fn decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision", "    ensures def_eq { result ≡ specs.decide_bridge_stop_if_idle (st) }", "{", "    match st {", "        BridgeState { is_running: b2r_local25, active_leases: b2r_local26, has_pending_io: b2r_local27 } => bridge_stop_check(b2r_local25, b2r_local26, b2r_local27),", "    }", "}", "", "#[total]", "pub fn is_delta_decision(d: ContDecision) -> bool", "    ensures def_eq { result ≡ specs.is_delta_decision (d) }", "{", "    match d {", "        ContDecision::ContDeltaIdle => true,", "        b2r_local72 => false,", "    }", "}", "", "#[total]", "pub fn is_idle_phase(p: SessPhase) -> bool", "    ensures def_eq { result ≡ specs.is_idle_phase (p) }", "{", "    match p {", "        SessPhase::PhaseIdle => true,", "        b2r_local73 => false,", "    }", "}", ""] : List<&2, String>}:
   {==}
 
 def kernel() -> List<&2, KItem>:
@@ -5580,7 +6014,7 @@ def kernel() -> List<&2, KItem>:
 def kernel_fits() -> {kernel_ok(kernel(), spec()) == True{} : Bool}:
   {==}
 
-def kernel_functions() -> {functions(kernel()) == ["can_dispatch_prompt", "decide_continuity", "decide_tool_resolution", "step_call_ev", "step_call_state", "call_is_detached_visible", "scan_newest_binding", "is_evictable", "decide_workspace_remove", "decide_workspace_prune", "bridge_stop_check", "decide_bridge_stop_if_idle", "is_delta_decision", "is_idle_phase"] : List<&2, String>}:
+def kernel_functions() -> {functions(kernel()) == ["can_dispatch_prompt", "turn_transition_allowed", "turn_transition_active", "step_turn_ev", "step_turn_phase", "decide_continuity", "decide_tool_resolution", "step_call_ev", "step_call_state", "call_is_detached_visible", "scan_newest_binding", "is_evictable", "decide_workspace_remove", "decide_workspace_prune", "bridge_stop_check", "decide_bridge_stop_if_idle", "is_delta_decision", "is_idle_phase"] : List<&2, String>}:
   {==}
 
 def file_guards_ok() -> {guards_ok(spec(), functions(kernel()), required(kernel())) == True{} : Bool}:

@@ -80,6 +80,60 @@ def L.parked_never_dispatches():
 def L.detaching_never_dispatches():
   {==}
 
+def L.dispatch_begin_matches_can_dispatch(p):
+  match p:
+    case K.PhaseIdle{}:
+      {==}
+    case K.PhaseStarting{}:
+      {==}
+    case K.PhaseActive{}:
+      {==}
+    case K.PhaseParked{}:
+      {==}
+    case K.PhaseDetaching{}:
+      {==}
+    case K.PhaseDetachedReady{}:
+      {==}
+    case K.PhaseClosed{}:
+      {==}
+
+def L.dispatch_begin_sets_turn_active(p, h):
+  match p:
+    case K.PhaseIdle{}:
+      {==}
+    case K.PhaseStarting{}:
+      Empty.absurd({False{} == True{} : Bool}, clash(h))
+    case K.PhaseActive{}:
+      Empty.absurd({False{} == True{} : Bool}, clash(h))
+    case K.PhaseParked{}:
+      Empty.absurd({False{} == True{} : Bool}, clash(h))
+    case K.PhaseDetaching{}:
+      Empty.absurd({False{} == True{} : Bool}, clash(h))
+    case K.PhaseDetachedReady{}:
+      {==}
+    case K.PhaseClosed{}:
+      Empty.absurd({False{} == True{} : Bool}, clash(h))
+
+def L.dispatch_begin_active_refused():
+  {==}
+
+def L.cancel_always_clears_turn_active(p):
+  match p:
+    case K.PhaseIdle{}:
+      {==}
+    case K.PhaseStarting{}:
+      {==}
+    case K.PhaseActive{}:
+      {==}
+    case K.PhaseParked{}:
+      {==}
+    case K.PhaseDetaching{}:
+      {==}
+    case K.PhaseDetachedReady{}:
+      {==}
+    case K.PhaseClosed{}:
+      {==}
+
 def L.mixed_results_always_detach_first(tc, cc, sc):
   {==}
 
