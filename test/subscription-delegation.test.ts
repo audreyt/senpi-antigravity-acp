@@ -380,6 +380,30 @@ describe("subscription session security & SUB1/SUB2/SUB3 regressions", () => {
     ).rejects.toThrow(
       "antigravityAcpProvider.subscription.timeoutMinutes must be a number of minutes from 1 to 120 (got 0)",
     );
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        runSubscriptionSession({
+          executable: "/missing",
+          settings: { enabled: true, timeoutMinutes: bad },
+          task: { task: "task", model: "eligible" },
+        }),
+      ).rejects.toThrow(/timeoutMinutes must be a number of minutes from 1 to 120/);
+    }
+  });
+
+  test("clears the task timeout timer when a subscription session completes", async () => {
+    const clearSpy = vi.spyOn(globalThis, "clearTimeout");
+    try {
+      const res = await runSubscriptionSession({
+        executable: makeFakeAgy("ok"),
+        settings: { enabled: true, timeoutMinutes: 30 },
+        task: { task: "task", model: "eligible", thought_level: "medium" },
+      });
+      expect(res.stopReason).toBe("end_turn");
+      expect(clearSpy).toHaveBeenCalled();
+    } finally {
+      clearSpy.mockRestore();
+    }
   });
 
   test("rejects unadvertised model/thought, reports signed-out hint, and handles pre-abort", async () => {

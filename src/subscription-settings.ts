@@ -32,19 +32,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export const SUBSCRIPTION_TIMEOUT_MINUTES = { default: 10, min: 1, max: 120 } as const;
 
 /** A present but invalid value is kept as text so the session refuses to start instead of ignoring it. */
-function loadTimeoutSetting(
-  agentDir: string,
+function parseTimeoutSetting(
+  sub: unknown,
 ): Pick<SubscriptionSettings, "timeoutMinutes" | "invalidTimeoutMinutes"> {
-  let value: unknown;
-  try {
-    const root = readGlobalSettingsRecord(agentDir)?.[SETTINGS_KEY];
-    if (!isRecord(root) || !isRecord(root.subscription) || !("timeoutMinutes" in root.subscription)) {
-      return {};
-    }
-    value = root.subscription.timeoutMinutes;
-  } catch {
+  if (!isRecord(sub) || !("timeoutMinutes" in sub)) {
     return {};
   }
+  const value = sub.timeoutMinutes;
   const { min, max } = SUBSCRIPTION_TIMEOUT_MINUTES;
   if (typeof value === "number" && Number.isFinite(value) && value >= min && value <= max) {
     return { timeoutMinutes: value };
@@ -71,6 +65,7 @@ export function loadSubscriptionSettings(
 ): SubscriptionSettings {
   let fileEnabled: boolean | undefined;
   let invalidEnabledSetting: string | undefined;
+  let timeoutSetting: Pick<SubscriptionSettings, "timeoutMinutes" | "invalidTimeoutMinutes"> = {};
   try {
     const raw = readGlobalSettingsRecord(agentDir);
     if (raw !== undefined) {
@@ -82,6 +77,7 @@ export function loadSubscriptionSettings(
         } else if (isRecord(sub) && "enabled" in sub) {
           invalidEnabledSetting = JSON.stringify(sub.enabled);
         }
+        timeoutSetting = parseTimeoutSetting(sub);
       }
     }
   } catch {
@@ -104,7 +100,7 @@ export function loadSubscriptionSettings(
     return { enabled: false, invalidEnabledEnv: envRaw ?? "" };
   }
   if (allowed) {
-    return { enabled: true, ...loadTimeoutSetting(agentDir) };
+    return { enabled: true, ...timeoutSetting };
   }
   if (fileEnabled === false || envParsed === "false") {
     return { enabled: false };

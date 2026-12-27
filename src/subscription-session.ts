@@ -369,21 +369,24 @@ export async function runSubscriptionSession(
     );
   }
   const timeoutMinutes = input.settings.timeoutMinutes ?? SUBSCRIPTION_TIMEOUT_MINUTES.default;
+  if (!Number.isFinite(timeoutMinutes) || timeoutMinutes <= 0) {
+    throw new SubscriptionDelegationError(
+      `${timeoutSetting} must be a number of minutes from ${min} to ${max} (got ${String(timeoutMinutes)})`,
+    );
+  }
+  input.signal?.throwIfAborted();
   let text = "";
   const limit = new AbortController();
-  AbortSignal.timeout(timeoutMinutes * 60_000).addEventListener(
-    "abort",
-    () =>
-      limit.abort(
-        new SubscriptionDelegationError(
-          `time limit of ${timeoutMinutes} minute${timeoutMinutes === 1 ? "" : "s"} reached; ${text.length} characters of output had arrived and were discarded. Raise ${timeoutSetting} (${min}-${max}, default ${SUBSCRIPTION_TIMEOUT_MINUTES.default}) to allow longer tasks`,
-        ),
+  const timeoutTimer = setTimeout(() => {
+    limit.abort(
+      new SubscriptionDelegationError(
+        `time limit of ${timeoutMinutes} minute${timeoutMinutes === 1 ? "" : "s"} reached; ${text.length} characters of output had arrived and were discarded. Raise ${timeoutSetting} (${min}-${max}, default ${SUBSCRIPTION_TIMEOUT_MINUTES.default}) to allow longer tasks`,
       ),
-    { once: true },
-  );
+    );
+  }, timeoutMinutes * 60_000);
+  timeoutTimer.unref?.();
   const signal = input.signal ? AbortSignal.any([input.signal, limit.signal]) : limit.signal;
-  signal.throwIfAborted();
-  const root = await mkdtemp(join(tmpdir(), "senpi-agy-delegation-"));
+  let root: string | undefined;
   let child: ChildProcessWithoutNullStreams | undefined;
   let closed = false;
   let failed = false;
@@ -402,6 +405,7 @@ export async function runSubscriptionSession(
     mapTierToken(thought) ?? "TierMed";
 
   try {
+    root = await mkdtemp(join(tmpdir(), "senpi-agy-delegation-"));
     const workspace = prepareSessionWorkspace({
       rootDir: root,
       sessionKey: "delegation",
@@ -710,6 +714,7 @@ export async function runSubscriptionSession(
     failed = true;
     throw error;
   } finally {
+    clearTimeout(timeoutTimer);
     // Every step runs even when an earlier one throws; the original error always wins.
     const cleanupErrors: unknown[] = [];
     if (sessionId !== undefined && client !== undefined && !client.closed) {
@@ -723,10 +728,12 @@ export async function runSubscriptionSession(
       const cleanupTimeoutMs = Math.max(100, input.cleanupTimeoutMs ?? DEFAULT_CLEANUP_TIMEOUT_MS);
       await stopChildGroup(child, () => closed, exited, cleanupTimeoutMs, cleanupErrors);
     }
-    try {
-      await rm(root, { recursive: true, force: true });
-    } catch (error) {
-      cleanupErrors.push(error);
+    if (root !== undefined) {
+      try {
+        await rm(root, { recursive: true, force: true });
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
     }
     if (!failed && cleanupErrors.length > 0) {
       throw cleanupErrors[0];
