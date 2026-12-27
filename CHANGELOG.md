@@ -11,7 +11,7 @@ All notable changes to `senpi-antigravity-acp` are documented in this file.
   - Converged both `refreshed` and `!refreshed` detached follow-up prompt paths onto `beginSessionPromptTurn`, fixing spurious ACP permission denials after `tool_search -> refreshSessionConfig` and premature `PhaseActive` errors on respawn.
   - Cleared `turnActive` via `endSessionPromptTurn` in `cancelTurn`, `closeSession`, and `stream.ts` `finally`.
 - **Multi-session RPC host isolation (`core/lifecycle`, `src/core/lifecycle.ts`, `src/index.ts`):**
-  - Modeled `HostReg`, `HostEvent`, and `HostHistory` ownership, binding log routing, and shutdown isolation in `core/lifecycle` (35/35 laws verified in Bend 2.0.41, AnTT `0 axioms / 0 holes`, and Lean 4.37.1 Std, plus arbitrary-history trace theorems in `PROOF.bend` and Lean 4 Mathlib `LifecycleTrace.lean`).
+  - Modeled `HostReg`, `HostEvent`, and `HostHistory` ownership, binding log routing, and shutdown isolation in `core/lifecycle` (35/35 laws verified in Bend 2.0.41, AnTT `0 axioms / 0 holes`, Lean 4.37.1 Std, and upstream `anthropics/rattle` `x86-64-v3` ELF receipt with `axioms=0` / `qemu=0`, plus arbitrary-history trace theorems in `PROOF.bend` and Lean 4 Mathlib `LifecycleTrace.lean`).
   - Added kernel mutants `M1`–`M3` and adapter mutants `A1`–`A2` in `scripts/core-faults.mjs`.
   - Hoisted per-session discovery and overlay maps to module scope keyed by session ID and routed ownership claims, binding log writes, discovered-tool lookups, and `session_shutdown` closures through the verified lifecycle adapter, preventing a closing session from terminating sibling sessions or hijacking their transcript bindings.
 - **Subscription process-group cleanup (#4, thanks `@copycatcode`):**
