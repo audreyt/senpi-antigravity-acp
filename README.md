@@ -40,7 +40,8 @@ To prevent untrusted project directories from enabling the provider or overridin
     "resumeMode": "auto",           // "auto" | "off"
     "executablePath": "/abs/path/to/agy",
     "subscription": {
-      "enabled": false              // Separate opt-in for antigravity_acp_models / antigravity_acp_task
+      "enabled": false,             // Separate opt-in for antigravity_acp_models / antigravity_acp_task
+      "timeoutMinutes": 10          // Time limit per delegated session, 1-120 (an invalid value refuses to run)
     }
   }
 }
