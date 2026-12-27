@@ -8,7 +8,7 @@ import { Type } from "typebox";
 import { resolveAgyExecutable } from "./executable.ts";
 import { loadAntigravityAcpSettingsFromDisk } from "./settings.ts";
 import { runSubscriptionSession, validateSubscriptionTask } from "./subscription-session.ts";
-import { loadSubscriptionSettings } from "./subscription-settings.ts";
+import { loadSubscriptionSettings, subscriptionOptInWarning } from "./subscription-settings.ts";
 
 const taskParameters = Type.Object(
   {
@@ -31,12 +31,13 @@ const taskParameters = Type.Object(
   { additionalProperties: false },
 );
 
+/** Registers the tools on opt-in; otherwise returns a warning when the opt-in value was invalid. */
 export function registerSubscriptionTools(
   pi: Pick<ExtensionAPI, "registerTool">,
   agentDir: string,
-): void {
+): string | undefined {
   const settings = loadSubscriptionSettings(agentDir);
-  if (settings.enabled !== true) return;
+  if (settings.enabled !== true) return subscriptionOptInWarning(settings);
   const sessionInput = (cwd: string, signal?: AbortSignal) => ({
     settings: loadSubscriptionSettings(agentDir),
     executable: resolveAgyExecutable(loadAntigravityAcpSettingsFromDisk(cwd, agentDir)),
@@ -68,4 +69,5 @@ export function registerSubscriptionTools(
       };
     },
   });
+  return undefined;
 }

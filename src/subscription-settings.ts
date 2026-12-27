@@ -17,6 +17,7 @@ import { authSettingFromSettings, loadAntigravityAcpSettingsFromDisk } from "./s
 export interface SubscriptionSettings {
   readonly enabled?: boolean;
   readonly invalidEnabledEnv?: string;
+  readonly invalidEnabledSetting?: string;
 }
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -43,6 +44,7 @@ export function loadSubscriptionSettings(
   environment: Environment = process.env,
 ): SubscriptionSettings {
   let fileEnabled: boolean | undefined;
+  let invalidEnabledSetting: string | undefined;
   try {
     const raw = readGlobalSettingsRecord(agentDir);
     if (raw !== undefined) {
@@ -51,6 +53,8 @@ export function loadSubscriptionSettings(
         const sub = root.subscription;
         if (isRecord(sub) && typeof sub.enabled === "boolean") {
           fileEnabled = sub.enabled;
+        } else if (isRecord(sub) && "enabled" in sub) {
+          invalidEnabledSetting = JSON.stringify(sub.enabled);
         }
       }
     }
@@ -79,5 +83,17 @@ export function loadSubscriptionSettings(
   if (fileEnabled === false || envParsed === "false") {
     return { enabled: false };
   }
-  return {};
+  return invalidEnabledSetting !== undefined ? { invalidEnabledSetting } : {};
+}
+
+/** Explains why an attempted opt-in left the delegation tools unregistered; undefined when opt-in is simply unset. */
+export function subscriptionOptInWarning(settings: SubscriptionSettings): string | undefined {
+  const disabled = "so antigravity_acp_models and antigravity_acp_task are disabled.";
+  if (settings.invalidEnabledEnv !== undefined) {
+    return `antigravity-acp: ${ENV_SUBSCRIPTION_ENABLED}=${JSON.stringify(settings.invalidEnabledEnv)} is not true/false/1/0, ${disabled}`;
+  }
+  if (settings.invalidEnabledSetting !== undefined) {
+    return `antigravity-acp: ${SETTINGS_KEY}.subscription.enabled must be true or false (got ${settings.invalidEnabledSetting}), ${disabled}`;
+  }
+  return undefined;
 }

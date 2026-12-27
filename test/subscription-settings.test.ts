@@ -121,6 +121,17 @@ describe("subscription delegation opt-in & global-only isolation", () => {
     expect(loadSubscriptionSettings(root, {})).toEqual({ enabled: true });
   });
 
+  test.each(["true", 1, null])("reports non-boolean subscription.enabled %j instead of ignoring it", (value) => {
+    const root = directory();
+    writeFileSync(
+      join(root, "settings.json"),
+      JSON.stringify({ antigravityAcpProvider: { subscription: { enabled: value } } }),
+    );
+    expect(loadSubscriptionSettings(root, {})).toEqual({
+      invalidEnabledSetting: JSON.stringify(value),
+    });
+  });
+
   test("unreadable or invalid global settings cannot opt in", () => {
     const root = directory();
     writeFileSync(join(root, "settings.jsonc"), "{ \"antigravityAcpProvider\": { /* unterminated");

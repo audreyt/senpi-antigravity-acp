@@ -930,6 +930,44 @@ describe("stream error precedence (M8), notice cap (N2), P1.3, and E2E bridge lo
 });
 
 describe("extension entrypoint (localOnly, A5 gate, H3/I1 newestBinding, bounded overlays)", () => {
+  test("notifies once on session_start when subscription opt-in is invalid", async () => {
+    const agentDir = makeDir("agy-idx-warn-");
+    writeFileSync(
+      join(agentDir, "settings.json"),
+      JSON.stringify({ antigravityAcpProvider: { subscription: { enabled: "true" } } }),
+    );
+    const prevDir = process.env.SENPI_CODING_AGENT_DIR;
+    process.env.SENPI_CODING_AGENT_DIR = agentDir;
+    try {
+      const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
+      antigravityAcpExtension({
+        registerProvider() {},
+        registerTool() {},
+        getAllTools: () => [],
+        appendEntry() {},
+        on(event, handler) {
+          handlers.set(event, handler as (event: unknown, ctx: unknown) => unknown);
+          return () => {};
+        },
+      });
+      const notices: [string, string | undefined][] = [];
+      const ctx = {
+        cwd: agentDir,
+        agentDir,
+        ui: { notify: (message: string, type?: string) => notices.push([message, type]) },
+        sessionManager: { getSessionId: () => "sess-warn", getBranch: async () => [] },
+      };
+      await handlers.get("session_start")!({ reason: "new" }, ctx);
+      await handlers.get("session_start")!({ reason: "new" }, ctx);
+      expect(notices).toHaveLength(1);
+      expect(notices[0]![1]).toBe("warning");
+      expect(notices[0]![0]).toMatch(/antigravity_acp_models and antigravity_acp_task are disabled/);
+    } finally {
+      if (prevDir === undefined) delete process.env.SENPI_CODING_AGENT_DIR;
+      else process.env.SENPI_CODING_AGENT_DIR = prevDir;
+    }
+  });
+
   test("registers localOnly provider, gates fallbackEligible/refreshModels (A5), and honors compaction barrier (H3/I1)", async () => {
     const agentDir = makeDir("agy-idx-");
     const prevDir = process.env.SENPI_CODING_AGENT_DIR;

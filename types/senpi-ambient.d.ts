@@ -295,6 +295,7 @@ declare module "@code-yeongyu/senpi" {
     agentDir: string;
     model?: { provider: string; id: string };
     sessionManager: ReadonlySessionManager;
+    ui?: { notify(message: string, type?: "info" | "warning" | "error"): void };
   }
 
   export interface ToolDefinition {
