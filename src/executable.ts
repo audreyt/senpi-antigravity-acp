@@ -52,7 +52,7 @@ function probeSlot(
   tried: string[],
 ): ExeSlotTag {
   if (!candidate) return "ExeMissing";
-  tried.push(candidate);
+  if (!tried.includes(candidate)) tried.push(candidate);
   try {
     return deps.pathExists(candidate) && deps.isExecutable(candidate)
       ? "ExePresent"
