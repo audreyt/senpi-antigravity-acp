@@ -23,6 +23,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { availableParallelism, homedir, tmpdir } from "node:os";
@@ -197,12 +198,56 @@ const FAULTS = [
     "    case True{} 1n+rest:\n      StopBridge{}",
   ],
   [
+    "lifecycle",
+    "M1: host_session_closes_on_shutdown closes sibling sessions owned by another owner",
+    "host_shutdown_never_closes_other_owner_gt",
+    { reg: "K.RegCons{1n, 1n, K.RegNil{}}", sid: "1n", owner: "1n", gap: "0n" },
+    "    case OwnerSome{owner}:\n      Bool.pick(ShutdownAction, Nat.is_eq(owner, closing_owner), CloseSession{}, KeepSession{})",
+    "    case OwnerSome{owner}:\n      CloseSession{}",
+  ],
+  [
+    "lifecycle",
+    "M2: decide_host_binding_target writes sibling binding to caller log instead of owner log",
+    "host_binding_never_writes_other_log",
+    { reg: "K.RegCons{1n, 1n, K.RegNil{}}", sid: "1n", owner: "1n", caller: "2n" },
+    "    case OwnerSome{owner}:\n      BindToOwner{owner}",
+    "    case OwnerSome{owner}:\n      BindToOwner{caller}",
+  ],
+  [
+    "lifecycle",
+    "M3: host_allows_claim permits another owner to hijack an already-owned session",
+    "host_claim_never_hijacks_owner_gt",
+    { reg: "K.RegCons{1n, 1n, K.RegNil{}}", sid: "1n", owner: "1n", gap: "0n" },
+    "    case OwnerSome{owner}:\n      Bool.pick(ClaimDecision, Nat.is_eq(owner, caller), ClaimAllow{}, ClaimDeny{})",
+    "    case OwnerSome{owner}:\n      ClaimAllow{}",
+  ],
+  [
     "budget",
     "M6: schema compaction drops verbatim preservation for literal keywords",
     "literal_keywords_always_verbatim",
     {},
     "    case KwLiteral{}:\n      True{}",
     "    case KwLiteral{}:\n      False{}",
+  ],
+];
+
+/** [lane, fault description, relative adapter file, test file, exact unique from, replacement to] */
+const ADAPTER_FAULTS = [
+  [
+    "lifecycle",
+    "A1 (adapter): decideHostBindingTarget passes constant empty registry instead of reg",
+    "src/core/lifecycle.ts",
+    "test/multi-session-isolation.test.ts",
+    "  const raw = rawKernel.decide_host_binding_target(\n    toBendHostReg(reg),\n    nat(sessionId),\n    nat(callerOwner),\n  );",
+    "  const raw = rawKernel.decide_host_binding_target(\n    toBendHostReg([]),\n    nat(sessionId),\n    nat(callerOwner),\n  );",
+  ],
+  [
+    "lifecycle",
+    "A2 (adapter): hostSessionClosesOnShutdown passes constant 1n instead of closingOwner",
+    "src/core/lifecycle.ts",
+    "test/multi-session-isolation.test.ts",
+    "    rawKernel.host_session_closes_on_shutdown(toBendHostReg(reg), nat(closingOwner), nat(sessionId)),",
+    "    rawKernel.host_session_closes_on_shutdown(toBendHostReg(reg), nat(1), nat(sessionId)),",
   ],
 ];
 
@@ -360,6 +405,53 @@ async function plant([lane, fault, law, example, from, to], scratch, index) {
   return `CAUGHT ${lane.padEnd(11)} ${fault}\n                  by ${law} (Bend rejected + AnTT ${anttStatus})`;
 }
 
+const verifiedCleanAdapterTests = new Set();
+
+function plantAdapter([lane, fault, relFile, testFile, from, to], scratch, index) {
+  const source = readFileSync(join(root, relFile), "utf8");
+  if (source.split(from).length !== 2) {
+    throw new Error(`${lane}/${relFile}: adapter mutant target must occur exactly once (found ${source.split(from).length - 1})`);
+  }
+  const env = { ...process.env, BEND_NO_TELEMETRY: "1" };
+  if (!verifiedCleanAdapterTests.has(testFile)) {
+    const clean = spawnSync("bunx", ["vitest", "run", testFile], {
+      cwd: root,
+      encoding: "utf8",
+      env,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    if (clean.status !== 0) {
+      throw new Error(`${lane}/${relFile}: baseline ${testFile} failed before adapter mutation:\n${clean.stdout}\n${clean.stderr}`);
+    }
+    verifiedCleanAdapterTests.add(testFile);
+  }
+  const work = join(scratch, `adapter-${index}`);
+  mkdirSync(work, { recursive: true });
+  for (const name of ["src", "test", "types", "core", "package.json", "tsconfig.json", "vitest.config.ts"]) {
+    const srcPath = join(root, name);
+    if (existsSync(srcPath)) {
+      cpSync(srcPath, join(work, name), { recursive: true });
+    }
+  }
+  symlinkSync(join(root, "node_modules"), join(work, "node_modules"));
+  writeFileSync(join(work, relFile), source.replace(from, () => to));
+
+  const tsc = spawnSync("bun", ["run", "typecheck"], { cwd: work, encoding: "utf8", env });
+  if (tsc.status !== 0) {
+    throw new Error(`${lane}/${relFile}: mutated adapter failed typecheck:\n${tsc.stdout}\n${tsc.stderr}`);
+  }
+  const vitest = spawnSync("bunx", ["vitest", "run", testFile], {
+    cwd: work,
+    encoding: "utf8",
+    env,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (vitest.status === 0) {
+    throw new Error(`${lane}/${relFile}: ${testFile} STILL PASSED on mutated adapter (${fault})`);
+  }
+  return `CAUGHT ${lane.padEnd(11)} ${fault}\n                  by ${testFile} (baseline ok + tsc ok + vitest rejected)`;
+}
+
 if (!existsSync(b2rCli)) {
   console.error(`Missing ${b2rCli}. Run \`vp install\` first.`);
   process.exit(1);
@@ -367,7 +459,10 @@ if (!existsSync(b2rCli)) {
 
 const only = process.argv.slice(2);
 const todo = FAULTS.filter(([lane]) => only.length === 0 || only.includes(lane));
-if (todo.length === 0) {
+const todoAdapter = ADAPTER_FAULTS.filter(
+  ([lane]) => only.length === 0 || only.includes(lane) || only.includes("adapter"),
+);
+if (todo.length === 0 && todoAdapter.length === 0) {
   console.error(`no faults configured for: ${only.join(", ")}`);
   process.exit(2);
 }
@@ -384,12 +479,22 @@ try {
   };
   const concurrency = Math.max(1, Math.min(4, availableParallelism() >> 1));
   await Promise.all(Array.from({ length: concurrency }, worker));
-  const failures = results.filter((result) => result instanceof Error);
-  for (const result of results) {
+  const adapterResults = todoAdapter.map((spec, i) => {
+    try {
+      return plantAdapter(spec, scratch, i);
+    } catch (error) {
+      return error;
+    }
+  });
+  const allResults = [...results, ...adapterResults];
+  const failures = allResults.filter((result) => result instanceof Error);
+  for (const result of allResults) {
     console.log(result instanceof Error ? `MISSED ${result.message}` : result);
   }
-  const lanes = new Set(todo.map(([lane]) => lane)).size;
-  console.log(`${todo.length - failures.length} of ${todo.length} planted faults caught, in ${lanes} kernels`);
+  const lanes = new Set([...todo, ...todoAdapter].map(([lane]) => lane)).size;
+  console.log(
+    `${allResults.length - failures.length} of ${allResults.length} planted faults caught (${todo.length} kernel, ${todoAdapter.length} adapter), in ${lanes} lanes`,
+  );
   if (failures.length > 0) process.exitCode = 1;
 } finally {
   rmSync(scratch, { recursive: true, force: true });

@@ -219,6 +219,94 @@ impl Model for BridgeState {
     ghost BridgeState = { λ is_running active_leases has_pending_io. specs.MkBridgeState is_running active_leases has_pending_io };
 }
 
+#[derive(Clone, Drop)]
+#[total]
+pub enum HostReg {
+    RegNil,
+    RegCons(u64, u64, Box<HostReg>),
+}
+
+impl Model for HostReg {
+    ghost Value = { specs.HostReg };
+    ghost RegNil = { specs.RegNil };
+    ghost RegCons = { λ session owner tail. specs.RegCons session owner tail };
+}
+
+#[derive(Clone, Copy)]
+pub enum OwnerLookup {
+    OwnerNone,
+    OwnerSome(u64),
+}
+
+impl Model for OwnerLookup {
+    ghost Value = { specs.OwnerLookup };
+    ghost OwnerNone = { specs.OwnerNone };
+    ghost OwnerSome = { λ owner. specs.OwnerSome owner };
+}
+
+#[derive(Clone, Copy)]
+pub enum HostEvent {
+    HostRegister(u64, u64),
+    HostClaim(u64, u64),
+    HostShutdown(u64),
+}
+
+impl Model for HostEvent {
+    ghost Value = { specs.HostEvent };
+    ghost HostRegister = { λ session owner. specs.HostRegister session owner };
+    ghost HostClaim = { λ session owner. specs.HostClaim session owner };
+    ghost HostShutdown = { λ owner. specs.HostShutdown owner };
+}
+
+#[derive(Clone, Drop)]
+#[total]
+pub enum HostHistory {
+    HistNil,
+    HistCons(HostEvent, Box<HostHistory>),
+}
+
+impl Model for HostHistory {
+    ghost Value = { specs.HostHistory };
+    ghost HistNil = { specs.HistNil };
+    ghost HistCons = { λ ev tail. specs.HistCons ev tail };
+}
+
+#[derive(Clone, Copy)]
+pub enum ClaimDecision {
+    ClaimAllow,
+    ClaimDeny,
+}
+
+impl Model for ClaimDecision {
+    ghost Value = { specs.ClaimDecision };
+    ghost ClaimAllow = { specs.ClaimAllow };
+    ghost ClaimDeny = { specs.ClaimDeny };
+}
+
+#[derive(Clone, Copy)]
+pub enum ShutdownAction {
+    KeepSession,
+    CloseSession,
+}
+
+impl Model for ShutdownAction {
+    ghost Value = { specs.ShutdownAction };
+    ghost KeepSession = { specs.KeepSession };
+    ghost CloseSession = { specs.CloseSession };
+}
+
+#[derive(Clone, Copy)]
+pub enum BindingTarget {
+    BindDrop,
+    BindToOwner(u64),
+}
+
+impl Model for BindingTarget {
+    ghost Value = { specs.BindingTarget };
+    ghost BindDrop = { specs.BindDrop };
+    ghost BindToOwner = { λ owner. specs.BindToOwner owner };
+}
+
 #[total]
 pub fn can_dispatch_prompt(phase: SessPhase) -> bool
     ensures def_eq { result ≡ specs.can_dispatch_prompt (phase) }
@@ -466,12 +554,196 @@ pub fn decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision
 }
 
 #[total]
+pub fn lookup_session_owner(reg: HostReg, sid: u64) -> OwnerLookup
+    ensures def_eq { result ≡ specs.lookup_session_owner (reg) (sid) }
+{
+    match reg {
+        HostReg::RegNil => OwnerLookup::OwnerNone,
+        HostReg::RegCons(b2r_local28, b2r_local29, b2r_local30) => {
+            let b2r_local30 = *b2r_local30;
+            if b2r_local28 == sid {
+                OwnerLookup::OwnerSome(b2r_local29)
+            } else {
+                lookup_session_owner(b2r_local30, sid)
+            }
+        },
+    }
+}
+
+#[total]
+pub fn remove_owner_step(eq: bool, session: u64, owner: u64, rest: HostReg) -> HostReg
+    ensures def_eq { result ≡ specs.remove_owner_step (eq) (session) (owner) (rest) }
+{
+    match eq {
+        true => rest,
+        false => HostReg::RegCons(session, owner, Box::new(rest)),
+    }
+}
+
+#[total]
+pub fn remove_owner_sessions(reg: HostReg, closing_owner: u64) -> HostReg
+    ensures def_eq { result ≡ specs.remove_owner_sessions (reg) (closing_owner) }
+{
+    match reg {
+        HostReg::RegNil => HostReg::RegNil,
+        HostReg::RegCons(b2r_local31, b2r_local32, b2r_local33) => {
+            let b2r_local33 = *b2r_local33;
+            remove_owner_step(b2r_local32 == closing_owner, b2r_local31, b2r_local32, remove_owner_sessions(b2r_local33, closing_owner))
+        },
+    }
+}
+
+#[total]
+pub fn register_with_lookup(lk: OwnerLookup, reg: HostReg, sid: u64, owner: u64) -> HostReg
+    ensures def_eq { result ≡ specs.register_with_lookup (lk) (reg) (sid) (owner) }
+{
+    match lk {
+        OwnerLookup::OwnerNone => HostReg::RegCons(sid, owner, Box::new(reg)),
+        OwnerLookup::OwnerSome(b2r_local34) => reg,
+    }
+}
+
+#[total]
+pub fn register_if_unowned(reg: HostReg, sid: u64, owner: u64) -> HostReg
+    ensures def_eq { result ≡ specs.register_if_unowned (reg) (sid) (owner) }
+{
+    register_with_lookup(lookup_session_owner(reg.clone(), sid), reg, sid, owner)
+}
+
+#[total]
+pub fn step_host_event(reg: HostReg, ev: HostEvent) -> HostReg
+    ensures def_eq { result ≡ specs.step_host_event (reg) (ev) }
+{
+    match ev {
+        HostEvent::HostRegister(b2r_local35, b2r_local36) => register_if_unowned(reg, b2r_local35, b2r_local36),
+        HostEvent::HostClaim(b2r_local37, b2r_local38) => register_if_unowned(reg, b2r_local37, b2r_local38),
+        HostEvent::HostShutdown(b2r_local39) => remove_owner_sessions(reg, b2r_local39),
+    }
+}
+
+#[total]
+pub fn replay_host_history_on(hist: HostHistory, base: HostReg) -> HostReg
+    ensures def_eq { result ≡ specs.replay_host_history_on (hist) (base) }
+{
+    match hist {
+        HostHistory::HistNil => base,
+        HostHistory::HistCons(b2r_local40, b2r_local41) => {
+            let b2r_local41 = *b2r_local41;
+            step_host_event(replay_host_history_on(b2r_local41, base), b2r_local40)
+        },
+    }
+}
+
+#[total]
+pub fn replay_host_history(hist: HostHistory) -> HostReg
+    ensures def_eq { result ≡ specs.replay_host_history (hist) }
+{
+    replay_host_history_on(hist, HostReg::RegNil)
+}
+
+#[total]
+pub fn allows_claim_for_lookup(lk: OwnerLookup, caller: u64) -> ClaimDecision
+    ensures def_eq { result ≡ specs.allows_claim_for_lookup (lk) (caller) }
+{
+    match lk {
+        OwnerLookup::OwnerNone => ClaimDecision::ClaimAllow,
+        OwnerLookup::OwnerSome(b2r_local42) => if b2r_local42 == caller {
+                ClaimDecision::ClaimAllow
+            } else {
+                ClaimDecision::ClaimDeny
+            },
+    }
+}
+
+#[total]
+pub fn host_allows_claim(reg: HostReg, sid: u64, caller: u64) -> ClaimDecision
+    ensures def_eq { result ≡ specs.host_allows_claim (reg) (sid) (caller) }
+{
+    allows_claim_for_lookup(lookup_session_owner(reg, sid), caller)
+}
+
+#[total]
+pub fn closes_for_lookup(lk: OwnerLookup, closing_owner: u64) -> ShutdownAction
+    ensures def_eq { result ≡ specs.closes_for_lookup (lk) (closing_owner) }
+{
+    match lk {
+        OwnerLookup::OwnerNone => ShutdownAction::KeepSession,
+        OwnerLookup::OwnerSome(b2r_local43) => if b2r_local43 == closing_owner {
+                ShutdownAction::CloseSession
+            } else {
+                ShutdownAction::KeepSession
+            },
+    }
+}
+
+#[total]
+pub fn host_session_closes_on_shutdown(reg: HostReg, closing_owner: u64, sid: u64) -> ShutdownAction
+    ensures def_eq { result ≡ specs.host_session_closes_on_shutdown (reg) (closing_owner) (sid) }
+{
+    closes_for_lookup(lookup_session_owner(reg, sid), closing_owner)
+}
+
+#[total]
+pub fn binding_target_for_unowned(reg: HostReg, caller: u64) -> BindingTarget
+    ensures def_eq { result ≡ specs.binding_target_for_unowned (reg) (caller) }
+{
+    match reg {
+        HostReg::RegNil => BindingTarget::BindToOwner(caller),
+        HostReg::RegCons(b2r_local44, b2r_local45, b2r_local46) => {
+            let b2r_local46 = *b2r_local46;
+            BindingTarget::BindDrop
+        },
+    }
+}
+
+#[total]
+pub fn binding_target_for_lookup(lk: OwnerLookup, reg: HostReg, caller: u64) -> BindingTarget
+    ensures def_eq { result ≡ specs.binding_target_for_lookup (lk) (reg) (caller) }
+{
+    match lk {
+        OwnerLookup::OwnerSome(b2r_local47) => BindingTarget::BindToOwner(b2r_local47),
+        OwnerLookup::OwnerNone => binding_target_for_unowned(reg, caller),
+    }
+}
+
+#[total]
+pub fn decide_host_binding_target(reg: HostReg, sid: u64, caller: u64) -> BindingTarget
+    ensures def_eq { result ≡ specs.decide_host_binding_target (reg) (sid) (caller) }
+{
+    binding_target_for_lookup(lookup_session_owner(reg.clone(), sid), reg, caller)
+}
+
+#[total]
+pub fn host_event_is_shutdown_of(ev: HostEvent, target_owner: u64) -> bool
+    ensures def_eq { result ≡ specs.host_event_is_shutdown_of (ev) (target_owner) }
+{
+    match ev {
+        HostEvent::HostRegister(b2r_local48, b2r_local49) => false,
+        HostEvent::HostClaim(b2r_local50, b2r_local51) => false,
+        HostEvent::HostShutdown(b2r_local52) => b2r_local52 == target_owner,
+    }
+}
+
+#[total]
+pub fn host_history_avoids_shutdown(hist: HostHistory, target_owner: u64) -> bool
+    ensures def_eq { result ≡ specs.host_history_avoids_shutdown (hist) (target_owner) }
+{
+    match hist {
+        HostHistory::HistNil => true,
+        HostHistory::HistCons(b2r_local53, b2r_local54) => {
+            let b2r_local54 = *b2r_local54;
+            (!host_event_is_shutdown_of(b2r_local53, target_owner)) && host_history_avoids_shutdown(b2r_local54, target_owner)
+        },
+    }
+}
+
+#[total]
 pub fn is_delta_decision(d: ContDecision) -> bool
     ensures def_eq { result ≡ specs.is_delta_decision (d) }
 {
     match d {
         ContDecision::ContDeltaIdle => true,
-        b2r_local72 => false,
+        b2r_local146 => false,
     }
 }
 
@@ -481,6 +753,6 @@ pub fn is_idle_phase(p: SessPhase) -> bool
 {
     match p {
         SessPhase::PhaseIdle => true,
-        b2r_local73 => false,
+        b2r_local147 => false,
     }
 }

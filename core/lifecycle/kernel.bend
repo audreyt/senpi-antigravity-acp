@@ -267,3 +267,137 @@ def decide_bridge_stop_if_idle(st: BridgeState) -> BridgeStopDecision:
   match st:
     case MkBridgeState{is_running, active_leases, has_pending_io}:
       bridge_stop_check(is_running, active_leases, has_pending_io)
+
+# Multi-session RPC host ownership registry, binding routing, and shutdown isolation.
+type OwnerLookup is Data:
+  OwnerNone{}
+  OwnerSome{owner: Nat}
+
+type HostReg is Data:
+  RegNil{}
+  RegCons{session: Nat, owner: Nat, tail: HostReg}
+
+type HostEvent is Data:
+  HostRegister{session: Nat, owner: Nat}
+  HostClaim{session: Nat, owner: Nat}
+  HostShutdown{owner: Nat}
+
+type HostHistory is Data:
+  HistNil{}
+  HistCons{ev: HostEvent, tail: HostHistory}
+
+type BindingTarget is Data:
+  BindDrop{}
+  BindToOwner{owner: Nat}
+
+type ShutdownAction is Data:
+  KeepSession{}
+  CloseSession{}
+
+type ClaimDecision is Data:
+  ClaimAllow{}
+  ClaimDeny{}
+
+def lookup_session_owner(reg: HostReg, +sid: Nat) -> OwnerLookup:
+  match reg:
+    case RegNil{}:
+      OwnerNone{}
+    case RegCons{session, owner, tail}:
+      Bool.pick(OwnerLookup, Nat.is_eq(session, sid), OwnerSome{owner}, lookup_session_owner(tail, sid))
+
+def remove_owner_step(eq: Bool, session: Nat, owner: Nat, rest: HostReg) -> HostReg:
+  match eq:
+    case True{}:
+      rest
+    case False{}:
+      RegCons{session, owner, rest}
+
+def remove_owner_sessions(reg: HostReg, +closing_owner: Nat) -> HostReg:
+  match reg:
+    case RegNil{}:
+      RegNil{}
+    case RegCons{session, +owner, tail}:
+      remove_owner_step(Nat.is_eq(owner, closing_owner), session, owner, remove_owner_sessions(tail, closing_owner))
+
+def register_with_lookup(lk: OwnerLookup, reg: HostReg, sid: Nat, owner: Nat) -> HostReg:
+  match lk:
+    case OwnerNone{}:
+      RegCons{sid, owner, reg}
+    case OwnerSome{_}:
+      reg
+
+def register_if_unowned(+reg: HostReg, +sid: Nat, owner: Nat) -> HostReg:
+  register_with_lookup(lookup_session_owner(reg, sid), reg, sid, owner)
+
+def step_host_event(reg: HostReg, ev: HostEvent) -> HostReg:
+  match ev:
+    case HostRegister{sid, owner}:
+      register_if_unowned(reg, sid, owner)
+    case HostClaim{sid, owner}:
+      register_if_unowned(reg, sid, owner)
+    case HostShutdown{owner}:
+      remove_owner_sessions(reg, owner)
+
+# History is stored newest-first (head is newest event, tail is prior history).
+def replay_host_history_on(hist: HostHistory, base: HostReg) -> HostReg:
+  match hist:
+    case HistNil{}:
+      base
+    case HistCons{ev, tail}:
+      step_host_event(replay_host_history_on(tail, base), ev)
+
+def replay_host_history(hist: HostHistory) -> HostReg:
+  replay_host_history_on(hist, RegNil{})
+
+def allows_claim_for_lookup(lk: OwnerLookup, caller: Nat) -> ClaimDecision:
+  match lk:
+    case OwnerNone{}:
+      ClaimAllow{}
+    case OwnerSome{owner}:
+      Bool.pick(ClaimDecision, Nat.is_eq(owner, caller), ClaimAllow{}, ClaimDeny{})
+
+def host_allows_claim(reg: HostReg, +sid: Nat, caller: Nat) -> ClaimDecision:
+  allows_claim_for_lookup(lookup_session_owner(reg, sid), caller)
+
+def closes_for_lookup(lk: OwnerLookup, closing_owner: Nat) -> ShutdownAction:
+  match lk:
+    case OwnerNone{}:
+      KeepSession{}
+    case OwnerSome{owner}:
+      Bool.pick(ShutdownAction, Nat.is_eq(owner, closing_owner), CloseSession{}, KeepSession{})
+
+def host_session_closes_on_shutdown(reg: HostReg, closing_owner: Nat, +sid: Nat) -> ShutdownAction:
+  closes_for_lookup(lookup_session_owner(reg, sid), closing_owner)
+
+def binding_target_for_unowned(reg: HostReg, caller: Nat) -> BindingTarget:
+  match reg:
+    case RegNil{}:
+      BindToOwner{caller}
+    case RegCons{_, _, _}:
+      BindDrop{}
+
+def binding_target_for_lookup(lk: OwnerLookup, reg: HostReg, caller: Nat) -> BindingTarget:
+  match lk:
+    case OwnerSome{owner}:
+      BindToOwner{owner}
+    case OwnerNone{}:
+      binding_target_for_unowned(reg, caller)
+
+def decide_host_binding_target(+reg: HostReg, +sid: Nat, caller: Nat) -> BindingTarget:
+  binding_target_for_lookup(lookup_session_owner(reg, sid), reg, caller)
+
+def host_event_is_shutdown_of(ev: HostEvent, target_owner: Nat) -> Bool:
+  match ev:
+    case HostRegister{_, _}:
+      False{}
+    case HostClaim{_, _}:
+      False{}
+    case HostShutdown{owner}:
+      Nat.is_eq(owner, target_owner)
+
+def host_history_avoids_shutdown(hist: HostHistory, +target_owner: Nat) -> Bool:
+  match hist:
+    case HistNil{}:
+      True{}
+    case HistCons{ev, tail}:
+      Bool.and(Bool.not(host_event_is_shutdown_of(ev, target_owner)), host_history_avoids_shutdown(tail, target_owner))

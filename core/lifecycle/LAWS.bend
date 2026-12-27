@@ -133,3 +133,80 @@ law active_lease_blocks_bridge_stop:
 
 law idle_bridge_with_zero_leases_stops:
   {K.decide_bridge_stop_if_idle(K.MkBridgeState{True{}, 0n, False{}}) == K.StopBridge{} : K.BridgeStopDecision}
+
+law host_shutdown_never_closes_other_owner_gt:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for +owner: Nat
+  for gap: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{owner} : K.OwnerLookup}
+  {K.host_session_closes_on_shutdown(reg, Nat.add(owner, Nat.add(1n, gap)), sid) == K.KeepSession{} : K.ShutdownAction}
+
+law host_shutdown_never_closes_other_owner_lt:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for +other: Nat
+  for gap: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{Nat.add(other, Nat.add(1n, gap))} : K.OwnerLookup}
+  {K.host_session_closes_on_shutdown(reg, other, sid) == K.KeepSession{} : K.ShutdownAction}
+
+law host_shutdown_never_closes_unowned:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for closing: Nat
+  for h_none: {K.lookup_session_owner(reg, sid) == K.OwnerNone{} : K.OwnerLookup}
+  {K.host_session_closes_on_shutdown(reg, closing, sid) == K.KeepSession{} : K.ShutdownAction}
+
+law host_own_shutdown_closes_own_session:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for +owner: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{owner} : K.OwnerLookup}
+  {K.host_session_closes_on_shutdown(reg, owner, sid) == K.CloseSession{} : K.ShutdownAction}
+
+law host_binding_never_writes_other_log:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for owner: Nat
+  for caller: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{owner} : K.OwnerLookup}
+  {K.decide_host_binding_target(reg, sid, caller) == K.BindToOwner{owner} : K.BindingTarget}
+
+law host_unowned_in_populated_drops_binding:
+  for s0: Nat
+  for o0: Nat
+  for tail: K.HostReg
+  for +sid: Nat
+  for caller: Nat
+  for h_none: {K.lookup_session_owner(K.RegCons{s0, o0, tail}, sid) == K.OwnerNone{} : K.OwnerLookup}
+  {K.decide_host_binding_target(K.RegCons{s0, o0, tail}, sid, caller) == K.BindDrop{} : K.BindingTarget}
+
+law host_claim_never_hijacks_owner_gt:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for +owner: Nat
+  for gap: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{owner} : K.OwnerLookup}
+  {K.host_allows_claim(reg, sid, Nat.add(owner, Nat.add(1n, gap))) == K.ClaimDeny{} : K.ClaimDecision}
+
+law host_claim_never_hijacks_owner_lt:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for +other: Nat
+  for gap: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{Nat.add(other, Nat.add(1n, gap))} : K.OwnerLookup}
+  {K.host_allows_claim(reg, sid, other) == K.ClaimDeny{} : K.ClaimDecision}
+
+law host_own_claim_allowed:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for +owner: Nat
+  for h_own: {K.lookup_session_owner(reg, sid) == K.OwnerSome{owner} : K.OwnerLookup}
+  {K.host_allows_claim(reg, sid, owner) == K.ClaimAllow{} : K.ClaimDecision}
+
+law host_unowned_claim_allowed:
+  for +reg: K.HostReg
+  for +sid: Nat
+  for caller: Nat
+  for h_none: {K.lookup_session_owner(reg, sid) == K.OwnerNone{} : K.OwnerLookup}
+  {K.host_allows_claim(reg, sid, caller) == K.ClaimAllow{} : K.ClaimDecision}

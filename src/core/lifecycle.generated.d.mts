@@ -55,6 +55,24 @@ export type TurnTransitionResult = Tag<"MkTurnTransition"> & {
   readonly next_phase: SessPhase;
   readonly turn_active: boolean;
 };
+export type OwnerLookup =
+  | Tag<"OwnerNone">
+  | (Tag<"OwnerSome"> & { readonly owner: number });
+export type HostReg =
+  | Tag<"RegNil">
+  | (Tag<"RegCons"> & { readonly session: number; readonly owner: number; readonly tail: HostReg });
+export type HostEvent =
+  | (Tag<"HostRegister"> & { readonly session: number; readonly owner: number })
+  | (Tag<"HostClaim"> & { readonly session: number; readonly owner: number })
+  | (Tag<"HostShutdown"> & { readonly owner: number });
+export type HostHistory =
+  | Tag<"HistNil">
+  | (Tag<"HistCons"> & { readonly ev: HostEvent; readonly tail: HostHistory });
+export type BindingTarget =
+  | Tag<"BindDrop">
+  | (Tag<"BindToOwner"> & { readonly owner: number });
+export type ShutdownAction = Tag<"KeepSession" | "CloseSession">;
+export type ClaimDecision = Tag<"ClaimAllow" | "ClaimDeny">;
 
 declare const kernel: {
   readonly can_dispatch_prompt: (phase: SessPhase) => boolean;
@@ -91,6 +109,21 @@ declare const kernel: {
     is_expired: boolean,
   ) => CleanupDecision;
   readonly decide_bridge_stop_if_idle: (st: BridgeState) => BridgeStopDecision;
+  readonly lookup_session_owner: (reg: HostReg, sid: number) => OwnerLookup;
+  readonly step_host_event: (reg: HostReg, ev: HostEvent) => HostReg;
+  readonly replay_host_history_on: (hist: HostHistory, base: HostReg) => HostReg;
+  readonly replay_host_history: (hist: HostHistory) => HostReg;
+  readonly host_allows_claim: (reg: HostReg, sid: number, caller: number) => ClaimDecision;
+  readonly host_session_closes_on_shutdown: (
+    reg: HostReg,
+    closing_owner: number,
+    sid: number,
+  ) => ShutdownAction;
+  readonly decide_host_binding_target: (
+    reg: HostReg,
+    sid: number,
+    caller: number,
+  ) => BindingTarget;
 };
 
 export default kernel;

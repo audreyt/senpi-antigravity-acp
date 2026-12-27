@@ -195,6 +195,101 @@ theorem t1_non_idle_batch_zero_evictable {ι : Type*}
   rw [law_non_idle_never_evicted (phase i) (pending i) (hNonIdle i hi)]
   decide
 
+/-- Multi-session host isolation: removing `other ≠ owner` preserves `sid`'s ownership for every registry `reg`. -/
+theorem host_remove_owner_preserves_other (reg : HostReg) (sid owner other : Nat)
+    (hOwn : lookup_session_owner reg sid = OwnerLookup.OwnerSome owner)
+    (hNeq : owner ≠ other) :
+    lookup_session_owner (remove_owner_sessions reg other) sid = OwnerLookup.OwnerSome owner := by
+  induction reg with
+  | RegNil =>
+    simp [lookup_session_owner] at hOwn
+  | RegCons s o tail ih =>
+    simp only [lookup_session_owner] at hOwn
+    simp only [remove_owner_sessions, remove_owner_step]
+    by_cases hs : (s == sid) = true
+    · simp only [hs, ↓reduceIte] at hOwn
+      have hEq : o = owner := OwnerLookup.OwnerSome.inj hOwn
+      subst hEq
+      have ho : (o == other) = false := beq_false_of_ne hNeq
+      simp [ho, lookup_session_owner, hs]
+    · have hsFalse : (s == sid) = false := Bool.eq_false_iff.mpr hs
+      simp only [hsFalse, Bool.false_eq_true, ↓reduceIte] at hOwn
+      have hTail := ih hOwn
+      by_cases ho : (o == other) = true
+      · simp [ho, hTail]
+      · have hoFalse : (o == other) = false := Bool.eq_false_iff.mpr ho
+        simp [hoFalse, lookup_session_owner, hsFalse, hTail]
+
+/-- Multi-session host isolation: registering or claiming any session never hijacks an already-owned session. -/
+theorem host_register_if_unowned_preserves_owner (reg : HostReg) (s2 o2 sid owner : Nat)
+    (hOwn : lookup_session_owner reg sid = OwnerLookup.OwnerSome owner) :
+    lookup_session_owner (register_if_unowned reg s2 o2) sid = OwnerLookup.OwnerSome owner := by
+  unfold register_if_unowned register_with_lookup
+  cases hLk : lookup_session_owner reg s2 with
+  | OwnerSome _ => exact hOwn
+  | OwnerNone =>
+    simp only [lookup_session_owner]
+    by_cases hs : (s2 == sid) = true
+    · have hEq : s2 = sid := eq_of_beq hs
+      subst hEq
+      rw [hLk] at hOwn
+      cases hOwn
+    · have hsFalse : (s2 == sid) = false := Bool.eq_false_iff.mpr hs
+      simp [hsFalse, hOwn]
+
+/-- Full history induction: no history of sibling starts, claims, or shutdowns ever alters `sid`'s owner. -/
+theorem host_history_preserves_owner (hist : HostHistory) (base : HostReg) (sid owner : Nat)
+    (hOwn : lookup_session_owner base sid = OwnerLookup.OwnerSome owner)
+    (hAvoid : host_history_avoids_shutdown hist owner = true) :
+    lookup_session_owner (replay_host_history_on hist base) sid = OwnerLookup.OwnerSome owner := by
+  induction hist with
+  | HistNil => exact hOwn
+  | HistCons ev tail ih =>
+    simp only [host_history_avoids_shutdown, Bool.and_eq_true, Bool.not_eq_true'] at hAvoid
+    have hTail := ih hAvoid.2
+    simp only [replay_host_history_on, step_host_event]
+    cases ev with
+    | HostRegister s2 o2 =>
+      exact host_register_if_unowned_preserves_owner _ s2 o2 sid owner hTail
+    | HostClaim s2 o2 =>
+      exact host_register_if_unowned_preserves_owner _ s2 o2 sid owner hTail
+    | HostShutdown other =>
+      simp only [host_event_is_shutdown_of] at hAvoid
+      have hNeq : owner ≠ other := by
+        intro hEq
+        subst hEq
+        simp at hAvoid
+      exact host_remove_owner_preserves_other _ sid owner other hTail hNeq
+
+/-- No history of sessions in one host lets the end of another session close `sid`. -/
+theorem host_history_end_of_one_never_closes_another (hist : HostHistory) (base : HostReg)
+    (sid owner other : Nat)
+    (hOwn : lookup_session_owner base sid = OwnerLookup.OwnerSome owner)
+    (hAvoid : host_history_avoids_shutdown hist owner = true)
+    (hNeq : owner ≠ other) :
+    host_session_closes_on_shutdown (replay_host_history_on hist base) other sid =
+      ShutdownAction.KeepSession ∧
+    lookup_session_owner
+      (replay_host_history_on (HostHistory.HistCons (HostEvent.HostShutdown other) hist) base) sid =
+      OwnerLookup.OwnerSome owner := by
+  have hPres := host_history_preserves_owner hist base sid owner hOwn hAvoid
+  constructor
+  · unfold host_session_closes_on_shutdown closes_for_lookup
+    rw [hPres]
+    simp [beq_false_of_ne hNeq]
+  · simp only [replay_host_history_on, step_host_event]
+    exact host_remove_owner_preserves_other _ sid owner other hPres hNeq
+
+/-- No history of sessions in one host lets any caller's binding write land in another session's log. -/
+theorem host_history_never_writes_other_log (hist : HostHistory) (base : HostReg)
+    (sid owner caller : Nat)
+    (hOwn : lookup_session_owner base sid = OwnerLookup.OwnerSome owner)
+    (hAvoid : host_history_avoids_shutdown hist owner = true) :
+    decide_host_binding_target (replay_host_history_on hist base) sid caller =
+      BindingTarget.BindToOwner owner := by
+  have hPres := host_history_preserves_owner hist base sid owner hOwn hAvoid
+  exact law_host_binding_never_writes_other_log _ sid owner caller hPres
+
 end SenpiLifecycleMathlib
 
 #print axioms SenpiLifecycleMathlib.h4_foldl_detaching_invariant
@@ -206,3 +301,8 @@ end SenpiLifecycleMathlib
 #print axioms SenpiLifecycleMathlib.h3_compaction_blocks_older_bindings
 #print axioms SenpiLifecycleMathlib.i1_corrupt_binding_blocks_older_bindings
 #print axioms SenpiLifecycleMathlib.t1_non_idle_batch_zero_evictable
+#print axioms SenpiLifecycleMathlib.host_remove_owner_preserves_other
+#print axioms SenpiLifecycleMathlib.host_register_if_unowned_preserves_owner
+#print axioms SenpiLifecycleMathlib.host_history_preserves_owner
+#print axioms SenpiLifecycleMathlib.host_history_end_of_one_never_closes_another
+#print axioms SenpiLifecycleMathlib.host_history_never_writes_other_log

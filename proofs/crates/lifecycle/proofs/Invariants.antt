@@ -11,5 +11,27 @@ kernel-BranchList-impl-Drop-drop-size = specs.b2r_size_BranchList
 abbrev pub kernel-BranchList-impl-Clone-clone-size : RefValue specs.BranchList → ℕ
 kernel-BranchList-impl-Clone-clone-size self = specs.b2r_size_BranchList self.now
 
+abbrev pub kernel-HostReg-impl-Drop-drop-size : specs.HostReg → ℕ
+kernel-HostReg-impl-Drop-drop-size = specs.b2r_size_HostReg
+abbrev pub kernel-HostReg-impl-Clone-clone-size : RefValue specs.HostReg → ℕ
+kernel-HostReg-impl-Clone-clone-size self = specs.b2r_size_HostReg self.now
+
+abbrev pub kernel-HostHistory-impl-Drop-drop-size : specs.HostHistory → ℕ
+kernel-HostHistory-impl-Drop-drop-size = specs.b2r_size_HostHistory
+abbrev pub kernel-HostHistory-impl-Clone-clone-size : RefValue specs.HostHistory → ℕ
+kernel-HostHistory-impl-Clone-clone-size self = specs.b2r_size_HostHistory self.now
+
 abbrev pub kernel-scan_newest_binding-size : given.kernel-scan_newest_binding-size-type
 kernel-scan_newest_binding-size entries = specs.b2r_size_BranchList entries
+
+abbrev pub kernel-lookup_session_owner-size : given.kernel-lookup_session_owner-size-type
+kernel-lookup_session_owner-size reg sid = specs.b2r_size_HostReg reg
+
+abbrev pub kernel-remove_owner_sessions-size : given.kernel-remove_owner_sessions-size-type
+kernel-remove_owner_sessions-size reg closing_owner = specs.b2r_size_HostReg reg
+
+abbrev pub kernel-replay_host_history_on-size : given.kernel-replay_host_history_on-size-type
+kernel-replay_host_history_on-size hist base = specs.b2r_size_HostHistory hist
+
+abbrev pub kernel-host_history_avoids_shutdown-size : given.kernel-host_history_avoids_shutdown-size-type
+kernel-host_history_avoids_shutdown-size hist target_owner = specs.b2r_size_HostHistory hist

@@ -7,9 +7,9 @@
     "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
   },
   "inputs": {
-    "kernel.bend": "23c6da4602134fb89f3ebd3991fa5b8244b3824a271dadf91b2db84f911d1d30",
-    "LAWS.bend": "eee200c9fa4344ea97d3c80d73d200cbe7c892288053bb0805388165db82b05c",
-    "PROOF.bend": "c8667d23d4e5018ca5f76fcd51289a754b0fcc3daffe115dc64fafe2eaaeb860"
+    "kernel.bend": "c31f8fc2c8d2b2d490f49197b23b3ba6c851fb20f915b817db93ea8149df7361",
+    "LAWS.bend": "9fc6c1356348b41fee58820082113b2805ac4741b0dc932158aed89231f38fcc",
+    "PROOF.bend": "09618abe09b9f44b9b0bd1660b98f536976ab1007bb3d0d4b51ffe6252c2c10c"
   },
   "bend_proof_verified": true,
   "assumptions": {
@@ -155,6 +155,63 @@
       "constructors": [
         "MkBridgeState"
       ]
+    },
+    {
+      "name": "HostReg",
+      "kind": "enum",
+      "constructors": [
+        "RegNil",
+        "RegCons"
+      ]
+    },
+    {
+      "name": "OwnerLookup",
+      "kind": "enum",
+      "constructors": [
+        "OwnerNone",
+        "OwnerSome"
+      ]
+    },
+    {
+      "name": "HostEvent",
+      "kind": "enum",
+      "constructors": [
+        "HostRegister",
+        "HostClaim",
+        "HostShutdown"
+      ]
+    },
+    {
+      "name": "HostHistory",
+      "kind": "enum",
+      "constructors": [
+        "HistNil",
+        "HistCons"
+      ]
+    },
+    {
+      "name": "ClaimDecision",
+      "kind": "enum",
+      "constructors": [
+        "ClaimAllow",
+        "ClaimDeny"
+      ]
+    },
+    {
+      "name": "ShutdownAction",
+      "kind": "enum",
+      "constructors": [
+        "KeepSession",
+        "CloseSession"
+      ]
+    },
+    {
+      "name": "BindingTarget",
+      "kind": "enum",
+      "constructors": [
+        "BindDrop",
+        "BindToOwner"
+      ]
     }
   ],
   "runtime_defs": [
@@ -252,6 +309,108 @@
       "bend_name": "decide_bridge_stop_if_idle",
       "rust_name": "decide_bridge_stop_if_idle",
       "antt_name": "decide_bridge_stop_if_idle",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "lookup_session_owner",
+      "rust_name": "lookup_session_owner",
+      "antt_name": "lookup_session_owner",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "remove_owner_step",
+      "rust_name": "remove_owner_step",
+      "antt_name": "remove_owner_step",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "remove_owner_sessions",
+      "rust_name": "remove_owner_sessions",
+      "antt_name": "remove_owner_sessions",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "register_with_lookup",
+      "rust_name": "register_with_lookup",
+      "antt_name": "register_with_lookup",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "register_if_unowned",
+      "rust_name": "register_if_unowned",
+      "antt_name": "register_if_unowned",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "step_host_event",
+      "rust_name": "step_host_event",
+      "antt_name": "step_host_event",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "replay_host_history_on",
+      "rust_name": "replay_host_history_on",
+      "antt_name": "replay_host_history_on",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "replay_host_history",
+      "rust_name": "replay_host_history",
+      "antt_name": "replay_host_history",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "allows_claim_for_lookup",
+      "rust_name": "allows_claim_for_lookup",
+      "antt_name": "allows_claim_for_lookup",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "host_allows_claim",
+      "rust_name": "host_allows_claim",
+      "antt_name": "host_allows_claim",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "closes_for_lookup",
+      "rust_name": "closes_for_lookup",
+      "antt_name": "closes_for_lookup",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "host_session_closes_on_shutdown",
+      "rust_name": "host_session_closes_on_shutdown",
+      "antt_name": "host_session_closes_on_shutdown",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "binding_target_for_unowned",
+      "rust_name": "binding_target_for_unowned",
+      "antt_name": "binding_target_for_unowned",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "binding_target_for_lookup",
+      "rust_name": "binding_target_for_lookup",
+      "antt_name": "binding_target_for_lookup",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_host_binding_target",
+      "rust_name": "decide_host_binding_target",
+      "antt_name": "decide_host_binding_target",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "host_event_is_shutdown_of",
+      "rust_name": "host_event_is_shutdown_of",
+      "antt_name": "host_event_is_shutdown_of",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "host_history_avoids_shutdown",
+      "rust_name": "host_history_avoids_shutdown",
+      "antt_name": "host_history_avoids_shutdown",
       "attached_laws": []
     },
     {
@@ -398,20 +557,70 @@
       "name": "idle_bridge_with_zero_leases_stops",
       "placement": "laws_module",
       "rattle_fn": "laws::idle_bridge_with_zero_leases_stops"
+    },
+    {
+      "name": "host_shutdown_never_closes_other_owner_gt",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_shutdown_never_closes_other_owner_gt"
+    },
+    {
+      "name": "host_shutdown_never_closes_other_owner_lt",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_shutdown_never_closes_other_owner_lt"
+    },
+    {
+      "name": "host_shutdown_never_closes_unowned",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_shutdown_never_closes_unowned"
+    },
+    {
+      "name": "host_own_shutdown_closes_own_session",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_own_shutdown_closes_own_session"
+    },
+    {
+      "name": "host_binding_never_writes_other_log",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_binding_never_writes_other_log"
+    },
+    {
+      "name": "host_unowned_in_populated_drops_binding",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_unowned_in_populated_drops_binding"
+    },
+    {
+      "name": "host_claim_never_hijacks_owner_gt",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_claim_never_hijacks_owner_gt"
+    },
+    {
+      "name": "host_claim_never_hijacks_owner_lt",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_claim_never_hijacks_owner_lt"
+    },
+    {
+      "name": "host_own_claim_allowed",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_own_claim_allowed"
+    },
+    {
+      "name": "host_unowned_claim_allowed",
+      "placement": "laws_module",
+      "rattle_fn": "laws::host_unowned_claim_allowed"
     }
   ],
   "generated_files": {
     "BUILD.bazel": "40ce2012a8d9f86a13369b9cf86dd7181c138fe37a172967ef1ae39f63822955",
-    "proofs/Invariants.antt": "c47dd97ccd53d4e78b97fe1fa43f38e59624ee058414b155f26c60b41f8545fc",
-    "proofs/Lib.antt": "bbdf9e7a60c893a8273a4a0d3dc34d96a305b0de9bf06aefc32289ffbc44cfe6",
-    "roundtrip/Back.bend": "c629008e588e3ad58ce8bc01dc68c1aa7cce20763329ad76245eb0ee5e972fa3",
+    "proofs/Invariants.antt": "8d057cabedf50d8877026570c35aefb24bfb98541f81dee2e61291d7c36e012b",
+    "proofs/Lib.antt": "f90a50b57a6fc673d12d662cab837b8a0dd5aa8b857e929c16cd38964cb42c98",
+    "roundtrip/Back.bend": "f4343bc621e05882be768c38c7c1d45fbc277809188208f8fe101271b9cfcca6",
     "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
     "roundtrip/Laws.bend": "b35fe4f0cffa7ee947fd85496dfaca4616e24263b2389f15d4eeb366817b7ed9",
-    "roundtrip/LawsCore.bend": "be2be5fc6ee39f117070a749f3f36268418c8fc438d98acc863e24ec2881cb56",
-    "roundtrip/Original.bend": "23c6da4602134fb89f3ebd3991fa5b8244b3824a271dadf91b2db84f911d1d30",
-    "specs/Lib.antt": "f7b1680df73caa8a49ab895d731eeb58e17e11b81804550357a0f830de63fbe3",
-    "src/kernel.rt": "ff69b1e1258e720a988a220d185a29c273de37366629b99fa89a24da5f69dd89",
-    "src/laws.rt": "d21194ef2b9a72daf4556dc7d70c74bf8e49c76d8afa3ff7c8880499b3f7cc35",
+    "roundtrip/LawsCore.bend": "700bc9b3d4ef76493383f4b9ba139ffaecc4bd4a944f0e605ab90be085f4c30b",
+    "roundtrip/Original.bend": "c31f8fc2c8d2b2d490f49197b23b3ba6c851fb20f915b817db93ea8149df7361",
+    "specs/Lib.antt": "1baeebc21e30dd3702523159609269dd1361be19f31b60d616b3ab1c877cd6f2",
+    "src/kernel.rt": "04f09cd6d95fcbc2e10fcd25dfc10171dffbbb1ed542a690f4006873e4c6db1d",
+    "src/laws.rt": "dce03eefb41c653ef9ddea6c41f82f0254ee1a4ac8a87d5c04dd25592c987d97",
     "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
   }
 }

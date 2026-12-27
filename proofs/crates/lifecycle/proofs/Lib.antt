@@ -74,6 +74,74 @@ pub kernel-decide_bridge_stop_if_idle-returns-clause-def_eq {𝓁} : needs.kerne
 unfolding specs.decide_bridge_stop_if_idle
 kernel-decide_bridge_stop_if_idle-returns-clause-def_eq known = grind (default_tactic)
 
+pub kernel-lookup_session_owner-returns-clause-def_eq {𝓁} : needs.kernel-lookup_session_owner-returns-clause-def_eq-goal {𝓁}
+unfolding specs.lookup_session_owner
+kernel-lookup_session_owner-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-remove_owner_step-returns-clause-def_eq {𝓁} : needs.kernel-remove_owner_step-returns-clause-def_eq-goal {𝓁}
+unfolding specs.remove_owner_step
+kernel-remove_owner_step-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-remove_owner_sessions-returns-clause-def_eq {𝓁} : needs.kernel-remove_owner_sessions-returns-clause-def_eq-goal {𝓁}
+unfolding specs.remove_owner_sessions
+kernel-remove_owner_sessions-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-register_with_lookup-returns-clause-def_eq {𝓁} : needs.kernel-register_with_lookup-returns-clause-def_eq-goal {𝓁}
+unfolding specs.register_with_lookup
+kernel-register_with_lookup-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-register_if_unowned-returns-clause-def_eq {𝓁} : needs.kernel-register_if_unowned-returns-clause-def_eq-goal {𝓁}
+unfolding specs.register_if_unowned
+kernel-register_if_unowned-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-step_host_event-returns-clause-def_eq {𝓁} : needs.kernel-step_host_event-returns-clause-def_eq-goal {𝓁}
+unfolding specs.step_host_event
+kernel-step_host_event-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-replay_host_history_on-returns-clause-def_eq {𝓁} : needs.kernel-replay_host_history_on-returns-clause-def_eq-goal {𝓁}
+unfolding specs.replay_host_history_on
+kernel-replay_host_history_on-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-replay_host_history-returns-clause-def_eq {𝓁} : needs.kernel-replay_host_history-returns-clause-def_eq-goal {𝓁}
+unfolding specs.replay_host_history
+kernel-replay_host_history-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-allows_claim_for_lookup-returns-clause-def_eq {𝓁} : needs.kernel-allows_claim_for_lookup-returns-clause-def_eq-goal {𝓁}
+unfolding specs.allows_claim_for_lookup
+kernel-allows_claim_for_lookup-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-host_allows_claim-returns-clause-def_eq {𝓁} : needs.kernel-host_allows_claim-returns-clause-def_eq-goal {𝓁}
+unfolding specs.host_allows_claim
+kernel-host_allows_claim-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-closes_for_lookup-returns-clause-def_eq {𝓁} : needs.kernel-closes_for_lookup-returns-clause-def_eq-goal {𝓁}
+unfolding specs.closes_for_lookup
+kernel-closes_for_lookup-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-host_session_closes_on_shutdown-returns-clause-def_eq {𝓁} : needs.kernel-host_session_closes_on_shutdown-returns-clause-def_eq-goal {𝓁}
+unfolding specs.host_session_closes_on_shutdown
+kernel-host_session_closes_on_shutdown-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-binding_target_for_unowned-returns-clause-def_eq {𝓁} : needs.kernel-binding_target_for_unowned-returns-clause-def_eq-goal {𝓁}
+unfolding specs.binding_target_for_unowned
+kernel-binding_target_for_unowned-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-binding_target_for_lookup-returns-clause-def_eq {𝓁} : needs.kernel-binding_target_for_lookup-returns-clause-def_eq-goal {𝓁}
+unfolding specs.binding_target_for_lookup
+kernel-binding_target_for_lookup-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_host_binding_target-returns-clause-def_eq {𝓁} : needs.kernel-decide_host_binding_target-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_host_binding_target
+kernel-decide_host_binding_target-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-host_event_is_shutdown_of-returns-clause-def_eq {𝓁} : needs.kernel-host_event_is_shutdown_of-returns-clause-def_eq-goal {𝓁}
+unfolding specs.host_event_is_shutdown_of
+kernel-host_event_is_shutdown_of-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-host_history_avoids_shutdown-returns-clause-def_eq {𝓁} : needs.kernel-host_history_avoids_shutdown-returns-clause-def_eq-goal {𝓁}
+unfolding specs.host_history_avoids_shutdown
+kernel-host_history_avoids_shutdown-returns-clause-def_eq known = grind (default_tactic)
+
 pub kernel-is_delta_decision-returns-clause-def_eq {𝓁} : needs.kernel-is_delta_decision-returns-clause-def_eq-goal {𝓁}
 unfolding specs.is_delta_decision
 kernel-is_delta_decision-returns-clause-def_eq known = grind (default_tactic)
@@ -256,3 +324,82 @@ law-idle_bridge_with_zero_leases_stops = grind (default_tactic)
 
 pub laws-idle_bridge_with_zero_leases_stops-returns {𝓁} : needs.laws-idle_bridge_with_zero_leases_stops-returns-goal {𝓁}
 laws-idle_bridge_with_zero_leases_stops-returns known = law-idle_bridge_with_zero_leases_stops
+
+law-host_shutdown_never_closes_other_owner_gt : (reg : specs.HostReg) → (sid : ℕ) → (owner : ℕ) → (gap : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (owner))) → ((specs.host_session_closes_on_shutdown (reg) (((owner) + (((1) + (gap))))) (sid)) ≡ specs.KeepSession)
+unfolding specs.lookup_session_owner specs.host_session_closes_on_shutdown specs.closes_for_lookup
+law-host_shutdown_never_closes_other_owner_gt specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = grind (default_tactic)
+law-host_shutdown_never_closes_other_owner_gt (specs.RegCons b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv5) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt b2r_argvvvvvvvvvvvvvvv5, law-host_shutdown_never_closes_other_owner_gt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2)
+
+pub laws-host_shutdown_never_closes_other_owner_gt-returns {𝓁} : needs.laws-host_shutdown_never_closes_other_owner_gt-returns-goal {𝓁}
+laws-host_shutdown_never_closes_other_owner_gt-returns known = law-host_shutdown_never_closes_other_owner_gt
+
+law-host_shutdown_never_closes_other_owner_lt : (reg : specs.HostReg) → (sid : ℕ) → (other : ℕ) → (gap : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (((other) + (((1) + (gap))))))) → ((specs.host_session_closes_on_shutdown (reg) (other) (sid)) ≡ specs.KeepSession)
+unfolding specs.lookup_session_owner specs.host_session_closes_on_shutdown specs.closes_for_lookup
+law-host_shutdown_never_closes_other_owner_lt specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt))
+law-host_shutdown_never_closes_other_owner_lt (specs.RegCons b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv5) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic, law-host_shutdown_never_closes_other_owner_lt b2r_argvvvvvvvvvvvvvvv5, law-host_shutdown_never_closes_other_owner_lt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2), grind (default_tactic, law-host_shutdown_never_closes_other_owner_lt b2r_argvvvvvvvvvvvvvvv5, law-host_shutdown_never_closes_other_owner_lt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2, law-host_shutdown_never_closes_other_owner_gt))
+
+pub laws-host_shutdown_never_closes_other_owner_lt-returns {𝓁} : needs.laws-host_shutdown_never_closes_other_owner_lt-returns-goal {𝓁}
+laws-host_shutdown_never_closes_other_owner_lt-returns known = law-host_shutdown_never_closes_other_owner_lt
+
+law-host_shutdown_never_closes_unowned : (reg : specs.HostReg) → (sid : ℕ) → (closing : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ specs.OwnerNone) → ((specs.host_session_closes_on_shutdown (reg) (closing) (sid)) ≡ specs.KeepSession)
+unfolding specs.lookup_session_owner specs.host_session_closes_on_shutdown specs.closes_for_lookup
+law-host_shutdown_never_closes_unowned specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt))
+law-host_shutdown_never_closes_unowned (specs.RegCons b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic, law-host_shutdown_never_closes_unowned b2r_argvvvvvvvvvvvvvvv4, law-host_shutdown_never_closes_unowned b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1), grind (default_tactic, law-host_shutdown_never_closes_unowned b2r_argvvvvvvvvvvvvvvv4, law-host_shutdown_never_closes_unowned b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt))
+
+pub laws-host_shutdown_never_closes_unowned-returns {𝓁} : needs.laws-host_shutdown_never_closes_unowned-returns-goal {𝓁}
+laws-host_shutdown_never_closes_unowned-returns known = law-host_shutdown_never_closes_unowned
+
+law-host_own_shutdown_closes_own_session : (reg : specs.HostReg) → (sid : ℕ) → (owner : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (owner))) → ((specs.host_session_closes_on_shutdown (reg) (owner) (sid)) ≡ specs.CloseSession)
+unfolding specs.lookup_session_owner specs.host_session_closes_on_shutdown specs.closes_for_lookup
+law-host_own_shutdown_closes_own_session specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned))
+law-host_own_shutdown_closes_own_session (specs.RegCons b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic, law-host_own_shutdown_closes_own_session b2r_argvvvvvvvvvvvvvvv4, law-host_own_shutdown_closes_own_session b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1), grind (default_tactic, law-host_own_shutdown_closes_own_session b2r_argvvvvvvvvvvvvvvv4, law-host_own_shutdown_closes_own_session b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned))
+
+pub laws-host_own_shutdown_closes_own_session-returns {𝓁} : needs.laws-host_own_shutdown_closes_own_session-returns-goal {𝓁}
+laws-host_own_shutdown_closes_own_session-returns known = law-host_own_shutdown_closes_own_session
+
+law-host_binding_never_writes_other_log : (reg : specs.HostReg) → (sid : ℕ) → (owner : ℕ) → (caller : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (owner))) → ((specs.decide_host_binding_target (reg) (sid) (caller)) ≡ (specs.BindToOwner (owner)))
+unfolding specs.lookup_session_owner specs.decide_host_binding_target specs.binding_target_for_lookup specs.binding_target_for_unowned
+law-host_binding_never_writes_other_log specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session))
+law-host_binding_never_writes_other_log (specs.RegCons b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv5) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic, law-host_binding_never_writes_other_log b2r_argvvvvvvvvvvvvvvv5, law-host_binding_never_writes_other_log b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2), grind (default_tactic, law-host_binding_never_writes_other_log b2r_argvvvvvvvvvvvvvvv5, law-host_binding_never_writes_other_log b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session))
+
+pub laws-host_binding_never_writes_other_log-returns {𝓁} : needs.laws-host_binding_never_writes_other_log-returns-goal {𝓁}
+laws-host_binding_never_writes_other_log-returns known = law-host_binding_never_writes_other_log
+
+law-host_unowned_in_populated_drops_binding : (s0 : ℕ) → (o0 : ℕ) → (tail : specs.HostReg) → (sid : ℕ) → (caller : ℕ) → ((specs.lookup_session_owner ((specs.RegCons (s0) (o0) (tail))) (sid)) ≡ specs.OwnerNone) → ((specs.decide_host_binding_target ((specs.RegCons (s0) (o0) (tail))) (sid) (caller)) ≡ specs.BindDrop)
+unfolding specs.lookup_session_owner specs.decide_host_binding_target specs.binding_target_for_lookup specs.binding_target_for_unowned
+law-host_unowned_in_populated_drops_binding b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log))
+
+pub laws-host_unowned_in_populated_drops_binding-returns {𝓁} : needs.laws-host_unowned_in_populated_drops_binding-returns-goal {𝓁}
+laws-host_unowned_in_populated_drops_binding-returns known = law-host_unowned_in_populated_drops_binding
+
+law-host_claim_never_hijacks_owner_gt : (reg : specs.HostReg) → (sid : ℕ) → (owner : ℕ) → (gap : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (owner))) → ((specs.host_allows_claim (reg) (sid) (((owner) + (((1) + (gap)))))) ≡ specs.ClaimDeny)
+unfolding specs.lookup_session_owner specs.host_allows_claim specs.allows_claim_for_lookup
+law-host_claim_never_hijacks_owner_gt specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding))
+law-host_claim_never_hijacks_owner_gt (specs.RegCons b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv5) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic, law-host_claim_never_hijacks_owner_gt b2r_argvvvvvvvvvvvvvvv5, law-host_claim_never_hijacks_owner_gt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2), grind (default_tactic, law-host_claim_never_hijacks_owner_gt b2r_argvvvvvvvvvvvvvvv5, law-host_claim_never_hijacks_owner_gt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding))
+
+pub laws-host_claim_never_hijacks_owner_gt-returns {𝓁} : needs.laws-host_claim_never_hijacks_owner_gt-returns-goal {𝓁}
+laws-host_claim_never_hijacks_owner_gt-returns known = law-host_claim_never_hijacks_owner_gt
+
+law-host_claim_never_hijacks_owner_lt : (reg : specs.HostReg) → (sid : ℕ) → (other : ℕ) → (gap : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (((other) + (((1) + (gap))))))) → ((specs.host_allows_claim (reg) (sid) (other)) ≡ specs.ClaimDeny)
+unfolding specs.lookup_session_owner specs.host_allows_claim specs.allows_claim_for_lookup
+law-host_claim_never_hijacks_owner_lt specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding, law-host_claim_never_hijacks_owner_gt))
+law-host_claim_never_hijacks_owner_lt (specs.RegCons b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv5) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2 given = first_of (grind (default_tactic, law-host_claim_never_hijacks_owner_lt b2r_argvvvvvvvvvvvvvvv5, law-host_claim_never_hijacks_owner_lt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2), grind (default_tactic, law-host_claim_never_hijacks_owner_lt b2r_argvvvvvvvvvvvvvvv5, law-host_claim_never_hijacks_owner_lt b2r_argvvvvvvvvvvvvvvv5 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 b2r_argvvvvvvvvvvvvvvv2, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding, law-host_claim_never_hijacks_owner_gt))
+
+pub laws-host_claim_never_hijacks_owner_lt-returns {𝓁} : needs.laws-host_claim_never_hijacks_owner_lt-returns-goal {𝓁}
+laws-host_claim_never_hijacks_owner_lt-returns known = law-host_claim_never_hijacks_owner_lt
+
+law-host_own_claim_allowed : (reg : specs.HostReg) → (sid : ℕ) → (owner : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ (specs.OwnerSome (owner))) → ((specs.host_allows_claim (reg) (sid) (owner)) ≡ specs.ClaimAllow)
+unfolding specs.lookup_session_owner specs.host_allows_claim specs.allows_claim_for_lookup
+law-host_own_claim_allowed specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding, law-host_claim_never_hijacks_owner_gt, law-host_claim_never_hijacks_owner_lt))
+law-host_own_claim_allowed (specs.RegCons b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic, law-host_own_claim_allowed b2r_argvvvvvvvvvvvvvvv4, law-host_own_claim_allowed b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1), grind (default_tactic, law-host_own_claim_allowed b2r_argvvvvvvvvvvvvvvv4, law-host_own_claim_allowed b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding, law-host_claim_never_hijacks_owner_gt, law-host_claim_never_hijacks_owner_lt))
+
+pub laws-host_own_claim_allowed-returns {𝓁} : needs.laws-host_own_claim_allowed-returns-goal {𝓁}
+laws-host_own_claim_allowed-returns known = law-host_own_claim_allowed
+
+law-host_unowned_claim_allowed : (reg : specs.HostReg) → (sid : ℕ) → (caller : ℕ) → ((specs.lookup_session_owner (reg) (sid)) ≡ specs.OwnerNone) → ((specs.host_allows_claim (reg) (sid) (caller)) ≡ specs.ClaimAllow)
+unfolding specs.lookup_session_owner specs.host_allows_claim specs.allows_claim_for_lookup
+law-host_unowned_claim_allowed specs.RegNil b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic), grind (default_tactic, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding, law-host_claim_never_hijacks_owner_gt, law-host_claim_never_hijacks_owner_lt, law-host_own_claim_allowed))
+law-host_unowned_claim_allowed (specs.RegCons b2r_argvvvvvvvvvvvvvvv2 b2r_argvvvvvvvvvvvvvvv3 b2r_argvvvvvvvvvvvvvvv4) b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1 given = first_of (grind (default_tactic, law-host_unowned_claim_allowed b2r_argvvvvvvvvvvvvvvv4, law-host_unowned_claim_allowed b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1), grind (default_tactic, law-host_unowned_claim_allowed b2r_argvvvvvvvvvvvvvvv4, law-host_unowned_claim_allowed b2r_argvvvvvvvvvvvvvvv4 b2r_argvvvvvvvvvvvvvvv0 b2r_argvvvvvvvvvvvvvvv1, law-host_shutdown_never_closes_other_owner_gt, law-host_shutdown_never_closes_other_owner_lt, law-host_shutdown_never_closes_unowned, law-host_own_shutdown_closes_own_session, law-host_binding_never_writes_other_log, law-host_unowned_in_populated_drops_binding, law-host_claim_never_hijacks_owner_gt, law-host_claim_never_hijacks_owner_lt, law-host_own_claim_allowed))
+
+pub laws-host_unowned_claim_allowed-returns {𝓁} : needs.laws-host_unowned_claim_allowed-returns-goal {𝓁}
+laws-host_unowned_claim_allowed-returns known = law-host_unowned_claim_allowed

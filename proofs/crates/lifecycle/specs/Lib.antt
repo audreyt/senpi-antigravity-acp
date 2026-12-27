@@ -88,9 +88,46 @@ pub data BridgeStopDecision : Type 0 where
 pub data BridgeState : Type 0 where
   MkBridgeState : Bool → ℕ → Bool → BridgeState
 
+pub data HostReg : Type 0 where
+  RegNil : HostReg
+  RegCons : ℕ → ℕ → HostReg → HostReg
+
+pub data OwnerLookup : Type 0 where
+  OwnerNone : OwnerLookup
+  OwnerSome : ℕ → OwnerLookup
+
+pub data HostEvent : Type 0 where
+  HostRegister : ℕ → ℕ → HostEvent
+  HostClaim : ℕ → ℕ → HostEvent
+  HostShutdown : ℕ → HostEvent
+
+pub data HostHistory : Type 0 where
+  HistNil : HostHistory
+  HistCons : HostEvent → HostHistory → HostHistory
+
+pub data ClaimDecision : Type 0 where
+  ClaimAllow : ClaimDecision
+  ClaimDeny : ClaimDecision
+
+pub data ShutdownAction : Type 0 where
+  KeepSession : ShutdownAction
+  CloseSession : ShutdownAction
+
+pub data BindingTarget : Type 0 where
+  BindDrop : BindingTarget
+  BindToOwner : ℕ → BindingTarget
+
 abbrev pub b2r_size_BranchList : BranchList → ℕ
 b2r_size_BranchList BranchNil = 1
 b2r_size_BranchList (BranchCons _ child1) = 1 + (b2r_size_BranchList child1)
+
+abbrev pub b2r_size_HostReg : HostReg → ℕ
+b2r_size_HostReg RegNil = 1
+b2r_size_HostReg (RegCons _ _ child2) = 1 + (b2r_size_HostReg child2)
+
+abbrev pub b2r_size_HostHistory : HostHistory → ℕ
+b2r_size_HostHistory HistNil = 1
+b2r_size_HostHistory (HistCons _ child1) = 1 + (b2r_size_HostHistory child1)
 
 unfoldable pub can_dispatch_prompt : SessPhase → Bool
 can_dispatch_prompt phase = (elim (phase) [ PhaseIdle ↦ true | PhaseDetachedReady ↦ true | PhaseStarting ↦ false | PhaseActive ↦ false | PhaseParked ↦ false | PhaseDetaching ↦ false | PhaseClosed ↦ false ])
@@ -143,6 +180,61 @@ bridge_stop_check is_running active_leases has_pending_io = (elim (is_running) [
 
 unfoldable pub decide_bridge_stop_if_idle : BridgeState → BridgeStopDecision
 decide_bridge_stop_if_idle st = (elim (st) [ MkBridgeState b2r_local25 b2r_local26 b2r_local27 ↦ (bridge_stop_check (b2r_local25) (b2r_local26) (b2r_local27)) ])
+
+unfoldable pub lookup_session_owner : HostReg → ℕ → OwnerLookup
+lookup_session_owner RegNil sid = OwnerNone
+lookup_session_owner (RegCons b2r_local28 b2r_local29 b2r_local30) sid = (cond ((eqb (b2r_local28) (sid))) ((OwnerSome (b2r_local29))) ((lookup_session_owner (b2r_local30) (sid))))
+
+unfoldable pub remove_owner_step : Bool → ℕ → ℕ → HostReg → HostReg
+remove_owner_step eq session owner rest = (elim (eq) [ true ↦ rest | false ↦ (RegCons (session) (owner) (rest)) ])
+
+unfoldable pub remove_owner_sessions : HostReg → ℕ → HostReg
+remove_owner_sessions RegNil closing_owner = RegNil
+remove_owner_sessions (RegCons b2r_local31 b2r_local32 b2r_local33) closing_owner = (remove_owner_step ((eqb (b2r_local32) (closing_owner))) (b2r_local31) (b2r_local32) ((remove_owner_sessions (b2r_local33) (closing_owner))))
+
+unfoldable pub register_with_lookup : OwnerLookup → HostReg → ℕ → ℕ → HostReg
+register_with_lookup lk reg sid owner = (elim (lk) [ OwnerNone ↦ (RegCons (sid) (owner) (reg)) | OwnerSome b2r_local34 ↦ reg ])
+
+unfoldable pub register_if_unowned : HostReg → ℕ → ℕ → HostReg
+register_if_unowned reg sid owner = (register_with_lookup ((lookup_session_owner (reg) (sid))) (reg) (sid) (owner))
+
+unfoldable pub step_host_event : HostReg → HostEvent → HostReg
+step_host_event reg ev = (elim (ev) [ HostRegister b2r_local35 b2r_local36 ↦ (register_if_unowned (reg) (b2r_local35) (b2r_local36)) | HostClaim b2r_local37 b2r_local38 ↦ (register_if_unowned (reg) (b2r_local37) (b2r_local38)) | HostShutdown b2r_local39 ↦ (remove_owner_sessions (reg) (b2r_local39)) ])
+
+unfoldable pub replay_host_history_on : HostHistory → HostReg → HostReg
+replay_host_history_on HistNil base = base
+replay_host_history_on (HistCons b2r_local40 b2r_local41) base = (step_host_event ((replay_host_history_on (b2r_local41) (base))) (b2r_local40))
+
+unfoldable pub replay_host_history : HostHistory → HostReg
+replay_host_history hist = (replay_host_history_on (hist) (RegNil))
+
+unfoldable pub allows_claim_for_lookup : OwnerLookup → ℕ → ClaimDecision
+allows_claim_for_lookup lk caller = (elim (lk) [ OwnerNone ↦ ClaimAllow | OwnerSome b2r_local42 ↦ (cond ((eqb (b2r_local42) (caller))) (ClaimAllow) (ClaimDeny)) ])
+
+unfoldable pub host_allows_claim : HostReg → ℕ → ℕ → ClaimDecision
+host_allows_claim reg sid caller = (allows_claim_for_lookup ((lookup_session_owner (reg) (sid))) (caller))
+
+unfoldable pub closes_for_lookup : OwnerLookup → ℕ → ShutdownAction
+closes_for_lookup lk closing_owner = (elim (lk) [ OwnerNone ↦ KeepSession | OwnerSome b2r_local43 ↦ (cond ((eqb (b2r_local43) (closing_owner))) (CloseSession) (KeepSession)) ])
+
+unfoldable pub host_session_closes_on_shutdown : HostReg → ℕ → ℕ → ShutdownAction
+host_session_closes_on_shutdown reg closing_owner sid = (closes_for_lookup ((lookup_session_owner (reg) (sid))) (closing_owner))
+
+unfoldable pub binding_target_for_unowned : HostReg → ℕ → BindingTarget
+binding_target_for_unowned reg caller = (elim (reg) [ RegNil ↦ (BindToOwner (caller)) | RegCons b2r_local44 b2r_local45 b2r_local46 ↦ BindDrop ])
+
+unfoldable pub binding_target_for_lookup : OwnerLookup → HostReg → ℕ → BindingTarget
+binding_target_for_lookup lk reg caller = (elim (lk) [ OwnerSome b2r_local47 ↦ (BindToOwner (b2r_local47)) | OwnerNone ↦ (binding_target_for_unowned (reg) (caller)) ])
+
+unfoldable pub decide_host_binding_target : HostReg → ℕ → ℕ → BindingTarget
+decide_host_binding_target reg sid caller = (binding_target_for_lookup ((lookup_session_owner (reg) (sid))) (reg) (caller))
+
+unfoldable pub host_event_is_shutdown_of : HostEvent → ℕ → Bool
+host_event_is_shutdown_of ev target_owner = (elim (ev) [ HostRegister b2r_local48 b2r_local49 ↦ false | HostClaim b2r_local50 b2r_local51 ↦ false | HostShutdown b2r_local52 ↦ (eqb (b2r_local52) (target_owner)) ])
+
+unfoldable pub host_history_avoids_shutdown : HostHistory → ℕ → Bool
+host_history_avoids_shutdown HistNil target_owner = true
+host_history_avoids_shutdown (HistCons b2r_local53 b2r_local54) target_owner = (((not ((host_event_is_shutdown_of (b2r_local53) (target_owner))))) && ((host_history_avoids_shutdown (b2r_local54) (target_owner))))
 
 unfoldable pub is_delta_decision : ContDecision → Bool
 is_delta_decision d = (elim (d) [ ContDeltaIdle ↦ true | ContResume ↦ false | ContFreshSpawn ↦ false | ContBusyError ↦ false ])

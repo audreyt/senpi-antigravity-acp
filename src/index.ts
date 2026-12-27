@@ -29,7 +29,16 @@ import {
   ANTIGRAVITY_ACP_PROVIDER_ID,
   SENTINEL_API_KEY,
 } from "./constants.ts";
-import { type BranchEntryTag, scanNewestBinding } from "./core/lifecycle.ts";
+import {
+  type BranchEntryTag,
+  decideHostBindingTarget,
+  hostAllowsClaim,
+  type HostRegEntry,
+  hostSessionClosesOnShutdown,
+  lookupHostSessionOwner,
+  scanNewestBinding,
+  stepHostEvent,
+} from "./core/lifecycle.ts";
 import { agyChildEnvironment } from "./environment.ts";
 import { resolveAgyExecutable } from "./executable.ts";
 import {
@@ -75,6 +84,23 @@ export {
 
 const BINDING_ENTRY_TYPE = "antigravity-acp-binding";
 const MAX_OVERLAYS_PER_SESSION = 256;
+const discoveredBySession = new Map<string, Set<string>>();
+const toolSearchOverlaysBySession = new Map<string, Map<string, ToolSearchBridgeOverlay>>();
+const apiByOwner = new Map<number, ExtensionAPI>();
+const sessionIdByKey = new Map<string, number>();
+const keyBySessionId = new Map<number, string>();
+let nextOwnerId = 1;
+let nextSessionId = 1;
+let hostReg: HostRegEntry[] = [];
+
+function internSessionKey(key: string): number {
+  const existing = sessionIdByKey.get(key);
+  if (existing !== undefined) return existing;
+  const assigned = nextSessionId++;
+  sessionIdByKey.set(key, assigned);
+  keyBySessionId.set(assigned, key);
+  return assigned;
+}
 
 type StoredBindingEntry = SeedBindingInput & {
   readonly schemaVersion: 1;
@@ -116,10 +142,9 @@ function recordOverlayBounded(
 }
 
 export default function antigravityAcpExtension(pi: ExtensionAPI): void {
+  const ownerId = nextOwnerId++;
+  apiByOwner.set(ownerId, pi);
   let currentCwd = process.cwd();
-  const discoveredBySession = new Map<string, Set<string>>();
-  const toolSearchOverlaysBySession = new Map<string, Map<string, ToolSearchBridgeOverlay>>();
-  const ownedSessionKeys = new Set<string>();
   const agentDir = getAgentDir();
   let subscriptionWarning = registerSubscriptionTools(pi, agentDir);
   const cachePath = join(agentDir, "antigravity-acp", "models.json");
@@ -151,16 +176,18 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
     agentDir,
     discoveredTools: (key) => {
       const names = discoveredBySession.get(key);
-      return names === undefined
-        ? []
-        : pi
-            .getAllTools()
-            .filter((tool) => names.has(tool.name) && isBridgeDiscoverable(tool))
-            .map((tool) => ({
-              name: tool.name,
-              description: tool.description ?? "",
-              parameters: tool.parameters ?? { type: "object", properties: {} },
-            }));
+      if (names === undefined) return [];
+      const sid = sessionIdByKey.get(key);
+      const owner = sid !== undefined ? lookupHostSessionOwner(hostReg, sid) : undefined;
+      const ownerApi = owner !== undefined ? (apiByOwner.get(owner) ?? pi) : pi;
+      return ownerApi
+        .getAllTools()
+        .filter((tool) => names.has(tool.name) && isBridgeDiscoverable(tool))
+        .map((tool) => ({
+          name: tool.name,
+          description: tool.description ?? "",
+          parameters: tool.parameters ?? { type: "object", properties: {} },
+        }));
     },
     formatToolResultContent: (key, message) => {
       if (message.toolName !== "tool_search" || message.isError) return message.content;
@@ -170,13 +197,20 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
         : formatToolSearchContentForBridge(message.content, overlay);
     },
     onSessionKey: (key) => {
-      ownedSessionKeys.add(key);
+      const sid = internSessionKey(key);
+      if (hostAllowsClaim(hostReg, sid, ownerId) === "ClaimAllow") {
+        hostReg = stepHostEvent(hostReg, { kind: "HostClaim", session: sid, owner: ownerId });
+      }
     },
-    onBinding: (_key, binding) => {
-      pi.appendEntry(BINDING_ENTRY_TYPE, {
-        schemaVersion: 1,
-        ...binding,
-      } satisfies StoredBindingEntry);
+    onBinding: (key, binding) => {
+      const sid = internSessionKey(key);
+      const target = decideHostBindingTarget(hostReg, sid, ownerId);
+      if (target.kind === "BindToOwner") {
+        apiByOwner.get(target.owner)?.appendEntry(BINDING_ENTRY_TYPE, {
+          schemaVersion: 1,
+          ...binding,
+        } satisfies StoredBindingEntry);
+      }
     },
   });
 
@@ -254,7 +288,12 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
       subscriptionWarning = undefined;
     }
     const sessionId = ctx.sessionManager.getSessionId();
-    ownedSessionKeys.add(sessionId);
+    apiByOwner.set(ownerId, pi);
+    hostReg = stepHostEvent(hostReg, {
+      kind: "HostRegister",
+      session: internSessionKey(sessionId),
+      owner: ownerId,
+    });
     if (event.reason === "new" || event.reason === "fork") {
       discoveredBySession.delete(sessionId);
       toolSearchOverlaysBySession.delete(sessionId);
@@ -288,7 +327,12 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
       return;
     }
     const key = ctx.sessionManager.getSessionId();
-    ownedSessionKeys.add(key);
+    apiByOwner.set(ownerId, pi);
+    hostReg = stepHostEvent(hostReg, {
+      kind: "HostRegister",
+      session: internSessionKey(key),
+      owner: ownerId,
+    });
     let discovered = discoveredBySession.get(key);
     if (discovered === undefined) {
       discovered = new Set<string>();
@@ -299,11 +343,36 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
       recordOverlayBounded(toolSearchOverlaysBySession, key, event.toolCallId, overlay);
     }
   });
-  pi.on("session_shutdown", async () => {
-    discoveredBySession.clear();
-    toolSearchOverlaysBySession.clear();
-    const keys = new Set(ownedSessionKeys);
-    ownedSessionKeys.clear();
+  pi.on("session_shutdown", async (_event, ctx) => {
+    const currentId = ctx?.sessionManager?.getSessionId?.();
+    if (typeof currentId === "string" && currentId.length > 0) {
+      const currentSid = internSessionKey(currentId);
+      if (hostAllowsClaim(hostReg, currentSid, ownerId) === "ClaimAllow") {
+        hostReg = stepHostEvent(hostReg, {
+          kind: "HostRegister",
+          session: currentSid,
+          owner: ownerId,
+        });
+      }
+    }
+    const keys = new Set<string>();
+    for (const entry of hostReg) {
+      if (hostSessionClosesOnShutdown(hostReg, ownerId, entry.session) === "CloseSession") {
+        const key = keyBySessionId.get(entry.session);
+        if (key !== undefined) keys.add(key);
+      }
+    }
+    hostReg = stepHostEvent(hostReg, { kind: "HostShutdown", owner: ownerId });
+    apiByOwner.delete(ownerId);
+    for (const key of keys) {
+      discoveredBySession.delete(key);
+      toolSearchOverlaysBySession.delete(key);
+      const sid = sessionIdByKey.get(key);
+      if (sid !== undefined && lookupHostSessionOwner(hostReg, sid) === undefined) {
+        sessionIdByKey.delete(key);
+        keyBySessionId.delete(sid);
+      }
+    }
     await closeOwnedSessions(keys);
     if (activeSessionCount() === 0) await stopBridgeServerIfIdle();
   });

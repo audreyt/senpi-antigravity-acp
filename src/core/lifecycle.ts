@@ -4,8 +4,19 @@ import type {
   BranchList as BendBranchList,
   BridgeState as BendBridgeState,
   CallState as BendCallState,
+  HostEvent as BendHostEvent,
+  HostHistory as BendHostHistory,
+  HostReg as BendHostReg,
 } from "./lifecycle.generated.mjs";
-import { assertBool, assertTag, expectRecord, nat, toMonomorphicList } from "./host.ts";
+import {
+  assertBool,
+  assertNat,
+  assertTag,
+  expectRecord,
+  fromMonomorphicList,
+  nat,
+  toMonomorphicList,
+} from "./host.ts";
 
 const SESS_PHASE_TAGS = [
   "PhaseIdle",
@@ -71,6 +82,11 @@ const TURN_TRANSITION_EVENT_TAGS = [
   "TurnEndOrCancel",
 ] as const;
 const TURN_TRANSITION_RESULT_TAGS = ["MkTurnTransition"] as const;
+const OWNER_LOOKUP_TAGS = ["OwnerNone", "OwnerSome"] as const;
+const HOST_EVENT_TAGS = ["HostRegister", "HostClaim", "HostShutdown"] as const;
+const BINDING_TARGET_TAGS = ["BindDrop", "BindToOwner"] as const;
+const SHUTDOWN_ACTION_TAGS = ["KeepSession", "CloseSession"] as const;
+const CLAIM_DECISION_TAGS = ["ClaimAllow", "ClaimDeny"] as const;
 
 export type SessPhaseTag = (typeof SESS_PHASE_TAGS)[number];
 export type ContDecisionTag = (typeof CONT_DECISION_TAGS)[number];
@@ -82,6 +98,22 @@ export type BindLookupTag = (typeof BIND_LOOKUP_TAGS)[number];
 export type BridgeStopTag = (typeof BRIDGE_STOP_TAGS)[number];
 export type CleanupDecisionTag = (typeof CLEANUP_TAGS)[number];
 export type TurnTransitionEventTag = (typeof TURN_TRANSITION_EVENT_TAGS)[number];
+export type ShutdownActionTag = (typeof SHUTDOWN_ACTION_TAGS)[number];
+export type ClaimDecisionTag = (typeof CLAIM_DECISION_TAGS)[number];
+
+export interface HostRegEntry {
+  readonly session: number;
+  readonly owner: number;
+}
+
+export type HostEventInput =
+  | { readonly kind: "HostRegister"; readonly session: number; readonly owner: number }
+  | { readonly kind: "HostClaim"; readonly session: number; readonly owner: number }
+  | { readonly kind: "HostShutdown"; readonly owner: number };
+
+export type BindingTargetResult =
+  | { readonly kind: "BindDrop" }
+  | { readonly kind: "BindToOwner"; readonly owner: number };
 
 export interface TurnTransitionResult {
   readonly allowed: boolean;
@@ -287,4 +319,135 @@ export function decideBridgeStopIfIdle(state: BridgeStateInput): BridgeStopTag {
     BRIDGE_STOP_TAGS,
     "lifecycle.decideBridgeStopIfIdle",
   );
+}
+
+function toBendHostReg(entries: readonly HostRegEntry[]): BendHostReg {
+  return toMonomorphicList<HostRegEntry, BendHostReg>(
+    entries,
+    () => ({ $: "RegNil" }),
+    (entry, tail) => ({
+      $: "RegCons",
+      session: nat(entry.session),
+      owner: nat(entry.owner),
+      tail,
+    }),
+  );
+}
+
+function fromBendHostReg(value: BendHostReg, context: string): HostRegEntry[] {
+  return fromMonomorphicList<BendHostReg, HostRegEntry>(
+    value,
+    "RegNil",
+    "RegCons",
+    (node) => {
+      const rec = expectRecord(node, context);
+      return {
+        head: {
+          session: assertNat(rec["session"], `${context}.session`),
+          owner: assertNat(rec["owner"], `${context}.owner`),
+        },
+        tail: rec["tail"] as BendHostReg,
+      };
+    },
+    context,
+  );
+}
+
+function toBendHostEvent(event: HostEventInput): BendHostEvent {
+  const kind = assertInputTag(event.kind, HOST_EVENT_TAGS, "lifecycle.toBendHostEvent");
+  if (kind === "HostShutdown") {
+    return { $: "HostShutdown", owner: nat(event.owner) };
+  }
+  const withSession = event as { readonly session: number; readonly owner: number };
+  return { $: kind, session: nat(withSession.session), owner: nat(withSession.owner) };
+}
+
+function toBendHostHistory(eventsNewestFirst: readonly HostEventInput[]): BendHostHistory {
+  return toMonomorphicList<HostEventInput, BendHostHistory>(
+    eventsNewestFirst,
+    () => ({ $: "HistNil" }),
+    (ev, tail) => ({
+      $: "HistCons",
+      ev: toBendHostEvent(ev),
+      tail,
+    }),
+  );
+}
+
+export function lookupHostSessionOwner(
+  reg: readonly HostRegEntry[],
+  sessionId: number,
+): number | undefined {
+  const raw = rawKernel.lookup_session_owner(toBendHostReg(reg), nat(sessionId));
+  const tag = assertTag(raw, OWNER_LOOKUP_TAGS, "lifecycle.lookupHostSessionOwner");
+  if (tag === "OwnerNone") return undefined;
+  const rec = expectRecord(raw, "lifecycle.lookupHostSessionOwner");
+  return assertNat(rec["owner"], "lifecycle.lookupHostSessionOwner.owner");
+}
+
+export function stepHostEvent(
+  reg: readonly HostRegEntry[],
+  event: HostEventInput,
+): HostRegEntry[] {
+  const raw = rawKernel.step_host_event(toBendHostReg(reg), toBendHostEvent(event));
+  return fromBendHostReg(raw, "lifecycle.stepHostEvent");
+}
+
+export function replayHostHistoryOn(
+  eventsNewestFirst: readonly HostEventInput[],
+  base: readonly HostRegEntry[],
+): HostRegEntry[] {
+  const raw = rawKernel.replay_host_history_on(
+    toBendHostHistory(eventsNewestFirst),
+    toBendHostReg(base),
+  );
+  return fromBendHostReg(raw, "lifecycle.replayHostHistoryOn");
+}
+
+export function replayHostHistory(eventsNewestFirst: readonly HostEventInput[]): HostRegEntry[] {
+  const raw = rawKernel.replay_host_history(toBendHostHistory(eventsNewestFirst));
+  return fromBendHostReg(raw, "lifecycle.replayHostHistory");
+}
+
+export function hostAllowsClaim(
+  reg: readonly HostRegEntry[],
+  sessionId: number,
+  callerOwner: number,
+): ClaimDecisionTag {
+  return assertTag(
+    rawKernel.host_allows_claim(toBendHostReg(reg), nat(sessionId), nat(callerOwner)),
+    CLAIM_DECISION_TAGS,
+    "lifecycle.hostAllowsClaim",
+  );
+}
+
+export function hostSessionClosesOnShutdown(
+  reg: readonly HostRegEntry[],
+  closingOwner: number,
+  sessionId: number,
+): ShutdownActionTag {
+  return assertTag(
+    rawKernel.host_session_closes_on_shutdown(toBendHostReg(reg), nat(closingOwner), nat(sessionId)),
+    SHUTDOWN_ACTION_TAGS,
+    "lifecycle.hostSessionClosesOnShutdown",
+  );
+}
+
+export function decideHostBindingTarget(
+  reg: readonly HostRegEntry[],
+  sessionId: number,
+  callerOwner: number,
+): BindingTargetResult {
+  const raw = rawKernel.decide_host_binding_target(
+    toBendHostReg(reg),
+    nat(sessionId),
+    nat(callerOwner),
+  );
+  const tag = assertTag(raw, BINDING_TARGET_TAGS, "lifecycle.decideHostBindingTarget");
+  if (tag === "BindDrop") return { kind: "BindDrop" };
+  const rec = expectRecord(raw, "lifecycle.decideHostBindingTarget");
+  return {
+    kind: "BindToOwner",
+    owner: assertNat(rec["owner"], "lifecycle.decideHostBindingTarget.owner"),
+  };
 }
