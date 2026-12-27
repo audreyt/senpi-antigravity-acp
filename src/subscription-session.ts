@@ -9,6 +9,7 @@
  */
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -41,6 +42,7 @@ import { prepareSessionWorkspace } from "./workspace.ts";
 const TASK_INSTRUCTIONS =
   "Complete the supplied task using only the supplied context. No tools are available.";
 const DEFAULT_CLEANUP_TIMEOUT_MS = 2_000;
+const GROUP_POLL_MS = 25;
 const MAX_SUB_OUTPUT_CHARS = 1_000_000;
 
 export class SubscriptionDelegationError extends Error {
@@ -256,24 +258,85 @@ function createIdInterner(): (id: string) => number {
   };
 }
 
-function signalChildGroup(child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals): void {
-  try {
-    if (process.platform === "win32" || child.pid === undefined) {
+function isNoSuchProcess(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "ESRCH"
+  );
+}
+
+/**
+ * Signals the whole process group of the detached child and waits, within `cleanupTimeoutMs`,
+ * until both the leader has closed and the group is empty. The leader exiting proves nothing
+ * about helpers it left in its group, so the group is signalled even after the leader closed.
+ * The group ID stays reserved while any member lives; once a signal or probe reports ESRCH the
+ * group is never signalled again, so a later process reusing that ID is not touched.
+ * Errors other than ESRCH are collected in `errors` and never stop the remaining steps.
+ */
+async function stopChildGroup(
+  child: ChildProcessWithoutNullStreams,
+  isClosed: () => boolean,
+  exited: Promise<void>,
+  cleanupTimeoutMs: number,
+  errors: unknown[],
+): Promise<void> {
+  const groupId = process.platform === "win32" ? undefined : child.pid;
+  let groupGone = groupId === undefined;
+  const signalGroup = (signal: NodeJS.Signals | 0) => {
+    if (groupGone || groupId === undefined) return;
+    try {
+      process.kill(-groupId, signal);
+    } catch (error) {
+      if (isNoSuchProcess(error)) {
+        groupGone = true;
+      } else if (signal === 0) {
+        // The group exists but cannot be probed; stop waiting on it.
+        groupGone = true;
+      } else {
+        errors.push(error);
+      }
+    }
+  };
+  const killLeader = (signal: NodeJS.Signals) => {
+    if (isClosed()) return;
+    try {
       child.kill(signal);
-      return;
+    } catch (error) {
+      errors.push(error);
     }
-    process.kill(-child.pid, signal);
-  } catch (error) {
-    if (
-      !(
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        (error as { code?: unknown }).code === "ESRCH"
-      )
-    ) {
-      throw error;
+  };
+  const done = () => isClosed() && groupGone;
+
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + cleanupTimeoutMs;
+  const sigkillAt = startedAt + Math.max(50, Math.min(1_000, Math.floor(cleanupTimeoutMs / 2)));
+  try {
+    child.stdin.end();
+  } catch {
+    // Best-effort EOF before signalling child process group.
+  }
+  signalGroup("SIGTERM");
+  if (groupId === undefined) killLeader("SIGTERM");
+  let sentSigkill = false;
+  while (!done() && Date.now() < deadlineAt) {
+    if (!sentSigkill && Date.now() >= sigkillAt) {
+      sentSigkill = true;
+      signalGroup("SIGKILL");
+      killLeader("SIGKILL");
     }
+    const pause = sleep(Math.min(GROUP_POLL_MS, Math.max(1, deadlineAt - Date.now())));
+    await (isClosed() ? pause : Promise.race([exited, pause]));
+    signalGroup(0);
+  }
+  if (!done()) {
+    signalGroup("SIGKILL");
+    killLeader("SIGKILL");
+    child.stdin.destroy();
+    child.stdout.destroy();
+    child.stderr.destroy();
+    child.unref();
   }
 }
 
@@ -300,6 +363,7 @@ export async function runSubscriptionSession(
   const root = await mkdtemp(join(tmpdir(), "senpi-agy-delegation-"));
   let child: ChildProcessWithoutNullStreams | undefined;
   let closed = false;
+  let failed = false;
   let exited: Promise<void> | undefined;
   let client: AcpClient | undefined;
   let sessionId: string | undefined;
@@ -620,53 +684,31 @@ export async function runSubscriptionSession(
       text,
       stopReason,
     };
+  } catch (error) {
+    failed = true;
+    throw error;
   } finally {
+    // Every step runs even when an earlier one throws; the original error always wins.
+    const cleanupErrors: unknown[] = [];
     if (sessionId !== undefined && client !== undefined && !client.closed) {
-      client.cancel(sessionId);
+      try {
+        client.cancel(sessionId);
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
     }
-    if (child !== undefined && !closed) {
-      const running = child;
+    if (child !== undefined && exited !== undefined) {
       const cleanupTimeoutMs = Math.max(100, input.cleanupTimeoutMs ?? DEFAULT_CLEANUP_TIMEOUT_MS);
-      const sigkillDelayMs = Math.max(50, Math.min(1_000, Math.floor(cleanupTimeoutMs / 2)));
-      try {
-        running.stdin.end();
-      } catch {
-        // Best-effort EOF before signalling child process group.
-      }
-      signalChildGroup(running, "SIGTERM");
-      const killTimer = setTimeout(() => {
-        if (running.exitCode === null && running.signalCode === null) {
-          signalChildGroup(running, "SIGKILL");
-        }
-      }, sigkillDelayMs);
-      killTimer.unref?.();
-      let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
-      const deadline = new Promise<void>((resolve) => {
-        deadlineTimer = setTimeout(() => {
-          if (running.exitCode === null && running.signalCode === null) {
-            signalChildGroup(running, "SIGKILL");
-            try {
-              running.kill("SIGKILL");
-            } catch {
-              // Process already exited.
-            }
-          }
-          running.stdin.destroy();
-          running.stdout.destroy();
-          running.stderr.destroy();
-          running.unref();
-          resolve();
-        }, cleanupTimeoutMs);
-        deadlineTimer.unref?.();
-      });
-      try {
-        await Promise.race([exited, deadline]);
-      } finally {
-        clearTimeout(killTimer);
-        if (deadlineTimer !== undefined) clearTimeout(deadlineTimer);
-      }
+      await stopChildGroup(child, () => closed, exited, cleanupTimeoutMs, cleanupErrors);
     }
-    await rm(root, { recursive: true, force: true });
+    try {
+      await rm(root, { recursive: true, force: true });
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (!failed && cleanupErrors.length > 0) {
+      throw cleanupErrors[0];
+    }
   }
 }
 
