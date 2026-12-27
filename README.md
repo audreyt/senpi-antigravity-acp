@@ -26,7 +26,7 @@ senpi -e ./src/index.ts
 omo -e ./src/index.ts
 ```
 
-> **Note:** On hosts that still bundle an older built-in `antigravity-acp` (for example `omo 5.1.164`, which lacks `gemini-helium` and shadows `-e ./src/index.ts`), set `"disabledBuiltinExtensions": ["antigravity-acp"]` in global settings. Remove `"antigravity-acp"` from `disabledBuiltinExtensions` once the built-in extension is no longer bundled in your host.
+> **Note:** Older hosts that still bundle a built-in `antigravity-acp` (such as `omo 5.1.164`, which lacks `gemini-helium` and shadows `-e ./src/index.ts`) need `"disabledBuiltinExtensions": ["antigravity-acp"]` in global settings. Newer builds (such as `omo 5.1.192`) no longer bundle that built-in, so you can omit or remove that entry once your host no longer ships it.
 
 ## Configuration (Strictly Global `<agentDir>`)
 
@@ -47,6 +47,25 @@ To prevent untrusted project directories from enabling the provider or overridin
 }
 ```
 
+### Subscription-Only Setup (Delegation Tools Only)
+
+If you only want the tool-free delegation tools (`antigravity_acp_models` and `antigravity_acp_task`) and want the API provider lane kept off:
+
+```jsonc
+{
+  "antigravityAcpProvider": {
+    "enabled": false, // keep the API provider lane off
+    "executablePath": "/abs/path/to/agy",
+    "subscription": {
+      "enabled": true,
+      "timeoutMinutes": 10 // optional, 1-120 (default 10)
+    }
+  }
+}
+```
+
+With `"enabled": false`, every API provider operation is denied (`DenyDisabled`), even if a sentinel credential is present (`explicit_disable_dominates_sentinel` in `core/policy/LAWS.bend`). Only an explicit `SENPI_ANTIGRAVITY_ACP_ENABLED=true` overrides it. Under this setup, only the two delegation tools are registered, no `antigravity-acp` provider model is advertised, and no `agy` process starts when the extension loads.
+
 ### Environment Variables
 
 | Variable | Effect |
@@ -62,11 +81,12 @@ To prevent untrusted project directories from enabling the provider or overridin
 1. **API Provider Lane (`antigravity-acp`)**
    - Uses a strict **4-value verified `authMethod` allowlist**: `"gemini-api-key" | "agent-platform" | "oauth-personal" | "oauth-business"` (any other value maps to `AuthInvalid` and fails closed across all 8 `ProviderOp`s).
    - Supporting `"oauth-personal"` and `"oauth-business"` on the provider lane extends PR #7440's 2-value built-in scope for standalone external-package users while keeping **zero credential custody** (delegates to the existing local `agy` sign-in), strict 4-value Bend + LemmaScript verification, and **`LaneOauth` env isolation** (zero API-key or GCP env vars forwarded to `agy`).
+   - **Terms note (`oauth-personal` / `oauth-business`):** Section 6 of the [Google Antigravity Terms of Service](https://antigravity.google/terms) and the [Antigravity FAQ](https://antigravity.google/docs/faq#can-i-use-third-party-software-such-as-hermes-openclaw-opencode-or-claude-code-with-my-antigravity-account) state that users may not use Antigravity entitlements or credentials (such as OAuth tokens) directly within third-party software outside the official Antigravity runtime, modify or bypass the Antigravity runtime, repurpose the Antigravity harness as a raw model proxy for an external agent loop or inference backend, or share, pool, or resell individual entitlements across multiple users; and state that running the unmodified Antigravity harness through its supported interfaces (such as wrapping it with a third-party UI via Agent Client Protocol, calling it as a tool or subagent from another harness, using the CLI in headless mode, or configuring it through supported customization and extension mechanisms) is permitted. Read those pages directly when choosing between the API provider lane and the subscription delegation lane.
    - Serves host tools through an authenticated `127.0.0.1:0` loopback MCP bridge (`senpi-host`) with strict `call_mcp_tool` bag allowlisting, active `tool_call`/`tool_call_update` guarding, lease-tracked shutdown, and `agy 1.6.1` CR-spinner model parsing (including `gemini-helium-{xhigh,high,medium,low}`).
    - Reports `cost.unknown: true` because upstream ACP does not expose billing cost.
 2. **Subscription Delegation Lane (`antigravity_acp_models`, `antigravity_acp_task`)**
-   - Requires separate global `antigravityAcpProvider.subscription.enabled: true` (or `SENPI_ANTIGRAVITY_ACP_SUBSCRIPTION_ENABLED=true`) opt-in, decoupled from the provider lane.
-   - Runs a fresh, tool-free private `agy acp` session against the existing local account (never calls `authenticate`), cancels all permission requests, refuses all active `tool_call`/`tool_call_update` notifications, parses ONLY `configOptions[model].options`, checks model/`thought_level` readback and mid-turn drift, enforces a pre-concat 1 MB output cap, and tears down the child process group with bounded deadlines.
+   - Requires separate global `antigravityAcpProvider.subscription.enabled: true` (or `SENPI_ANTIGRAVITY_ACP_SUBSCRIPTION_ENABLED=true`) opt-in, decoupled from the provider lane. An invalid opt-in value (such as `"true"` or `yes`) still fails closed and emits a one-time warning on `session_start`.
+   - Runs a fresh, tool-free private `agy acp` session against the existing local account (never calls `authenticate`), cancels all permission requests, refuses all active `tool_call`/`tool_call_update` notifications, parses ONLY `configOptions[model].options`, checks model/`thought_level` readback and mid-turn drift, enforces a pre-concat 1 MB output cap and a configurable `subscription.timeoutMinutes` limit (1-120, default 10), and signals and reaps the child process group with isolated cleanup steps and bounded deadlines.
 
 ## Architecture: Verified Exoskeletal Core
 
