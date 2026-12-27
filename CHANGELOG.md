@@ -29,7 +29,7 @@ All notable changes to `senpi-antigravity-acp` are documented in this file.
 
 ### Documentation
 
-- Documented a minimal subscription-only setup (`enabled: false` + `subscription.enabled: true`), clarified the `disabledBuiltinExtensions` note for newer hosts without a built-in `antigravity-acp`, and added a neutral summary with direct links to Google's public Antigravity Terms of Service and FAQ (#3, thanks `@copycatcode`).
+- Documented a minimal subscription-only setup (`enabled: false` + `subscription.enabled: true`), updated the `disabledBuiltinExtensions` note for builds that may no longer bundle `antigravity-acp`, and added a neutral summary of Section 6 of Google's public Antigravity Terms of Service and FAQ with direct links (#3, thanks `@copycatcode`).
 
 ## [0.1.0] - 2026-12-26
 
