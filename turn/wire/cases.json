@@ -1,0 +1,7 @@
+[
+ {"fn":"bridge","args":[true,true,false,true],"expected":true},
+ {"fn":"bridge","args":[true,false,true,false],"expected":false},
+ {"fn":"bridge","args":[false,false,true,false],"expected":true},
+ {"fn":"bridge","args":[false,false,true,true],"expected":false},
+ {"fn":"bridge","args":[false,false,false,false],"expected":false}
+]

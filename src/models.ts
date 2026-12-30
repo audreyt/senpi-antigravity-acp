@@ -1,3 +1,4 @@
+// not Bend: Senpi model cache and shared catalogue bindings.
 /**
  * Antigravity ACP model catalog, tier resolution, and instance-scoped caching backed by
  * LemmaScript-verified `src/models-marshal.ts` and Bend-verified
@@ -153,17 +154,7 @@ export function extractCatalogEntries(
   return entries;
 }
 
-export function extractConfigOptionValues(
-  configOptions: readonly AcpConfigOption[] | undefined,
-  optionId: string,
-): { currentValue?: string; values: string[] } {
-  const option = configOptions?.find((opt) => opt.id === optionId || opt.category === optionId);
-  if (!option) return { values: [] };
-  return {
-    ...(option.currentValue !== undefined ? { currentValue: option.currentValue } : {}),
-    values: (option.options ?? []).map((choice) => choice.value).filter(Boolean),
-  };
-}
+export { extractConfigOptionValues } from "./antigravity-acp-core/catalog.ts";
 
 export function tierTagToAgyTier(tag: TierTag): AgyThinkingTier {
   if (tag === "TierLow") return "low";

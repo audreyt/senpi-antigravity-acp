@@ -1,0 +1,15 @@
+{"format":"b2r-mutations-v1","mutations":[
+ {"name":"reject_equal","find":"names && same","replace":"False{}","expect":{"law":"equal_bags"}},
+ {"name":"old_compare_names_only","find":"names && same","replace":"names","expect":{"law":"no_substitution"}},
+ {"name":"ignore_name","find":"names && same","replace":"same","expect":{"law":"no_wrong_name"}},
+ {"name":"require_pair","find":"Bool.not(paired)","replace":"False{}","expect":{"law":"single_bag"}},
+ {"name":"all_off","find":"same || Bool.not(strict || stated)","replace":"False{}","expect":{"law":"exact"}},
+ {"name":"drop_arguments","find":"strict || stated","replace":"strict","expect":{"law":"mismatch"}},
+ {"name":"legacy_unusable","find":"same || Bool.not(strict || stated)","replace":"same","expect":{"law":"legacy_name_only"}},
+ {"name":"invent_args","find":"strict || stated","replace":"stated","expect":{"law":"strict_omitted"}},
+ {"name":"allow_late","find":"active && (found","replace":"True{} && (found","expect":{"law":"no_closed_turn"}},
+ {"name":"wrong_profile","find":"strict || requested","replace":"requested","expect":{"law":"strict_requires_grant"}},
+ {"name":"reuse_grant","find":"strict || requested","replace":"strict","expect":{"law":"no_replay"}},
+ {"name":"disable_legacy","find":"found || Bool.not(strict || requested)","replace":"found","expect":{"law":"legacy_mcp"}},
+ {"name":"discard_grant","find":"found || Bool.not(strict || requested)","replace":"False{}","expect":{"law":"grant_accepted"}}
+]}

@@ -1,3 +1,5 @@
+// not Bend: Senpi extension API and host registration with the emitted Bend lookup.
+import advertise from "./core/advertise.json" with { type: "json" };
 /**
  * Standalone Senpi extension entrypoint for Google Antigravity (`agy acp`).
  * Uses public `@code-yeongyu/senpi` imports ONLY (zero internal `../../` imports, zero `zod`).
@@ -386,7 +388,10 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
     }),
   };
 
-  pi.registerProvider(ANTIGRAVITY_ACP_PROVIDER_ID, config);
+  const needsOptIn = !startupGate.allowed && startupGate.code === "DenyNotOptedIn";
+  if (advertise[Number(startupGate.allowed) * 2 + Number(needsOptIn)]) {
+    pi.registerProvider(ANTIGRAVITY_ACP_PROVIDER_ID, config);
+  }
 
   pi.on("session_start", async (event: { readonly reason?: string }, ctx) => {
     if (ctx.cwd) currentCwd = ctx.cwd;

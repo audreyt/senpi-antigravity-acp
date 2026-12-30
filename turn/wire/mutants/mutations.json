@@ -1,0 +1,7 @@
+{"format":"b2r-mutations-v1","mutations":[
+ {"name":"old_blanket_refusal","find":"      bags","replace":"      bags && Bool.not(execute)","expect":{"law":"live_execute"}},
+ {"name":"no_bags","find":"      bags","replace":"      True{}","expect":{"law":"bad_bags"}},
+ {"name":"all_off","find":"direct && Bool.not(execute)","replace":"False{}","expect":{"law":"direct"}},
+ {"name":"title","find":"direct && Bool.not(execute)","replace":"direct","expect":{"law":"spoof"}},
+ {"name":"all_names","find":"direct && Bool.not(execute)","replace":"Bool.not(execute)","expect":{"law":"unknown"}}
+]}

@@ -1,0 +1,25 @@
+#!/bin/bash
+# not Bend: regenerate the shipped finite tables and optionally run each release gate serially.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ ${1:-} == --release ]]; then
+    mkdir -p dist/assurance
+    verifier=${B2R_TURN:-$HOME/.local/bin/b2r}
+    [[ $("$verifier" --version) == 0.6.0 ]] || { echo "Set B2R_TURN to b2r 0.6.0" >&2; exit 1; }
+elif (( $# )); then
+    echo 'usage: scripts/check-turn [--release]' >&2; exit 2
+fi
+check() {
+    bend "$1/emit.bend" | cmp - "src/core/$2.json"
+    if [[ $release == yes ]]; then
+        "$verifier" verify "$1/kernel.bend" --proof antt --require-core --mutations "$1/mutants/" \
+            --compare native,wasm,rust --workers 2 --release --receipt "dist/assurance/$2.json"
+    fi
+}
+release=no
+if [[ ${1:-} == --release ]]; then release=yes; fi
+check turn table
+check turn/binding binding
+check turn/wire bridge
+check turn/phase phase
+check turn/registration advertise

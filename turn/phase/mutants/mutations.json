@@ -1,0 +1,12 @@
+{"format":"b2r-mutations-v1","mutations":[
+ {"name":"lost_start","find":"st, 0n), 1n, 4n","replace":"st, 0n), 4n, 4n","expect":{"law":"begin"}},
+ {"name":"duplicate_prompt","find":"st, 0n), 1n, 4n","replace":"st, 0n), 1n, 1n","expect":{"law":"one_prompt"}},
+ {"name":"never_park","find":"st, 1n), 2n, 4n","replace":"st, 1n), 1n, 4n","expect":{"law":"park"}},
+ {"name":"remain_parked","find":"st, 2n), 1n, 4n","replace":"st, 2n), 2n, 4n","expect":{"law":"deliver_once"}},
+ {"name":"double_result","find":"st, 2n), 1n, 4n","replace":"st, 2n), 1n, 1n","expect":{"law":"no_second_result"}},
+ {"name":"still_active","find":"st, 1n), 0n, 4n","replace":"st, 1n), 1n, 4n","expect":{"law":"done"}},
+ {"name":"lost_result","find":"st, 1n), 0n, 4n","replace":"st, 1n), 0n, 0n","expect":{"law":"no_early_finish"}},
+ {"name":"cancel_to_idle","find":"case 4n:\n      3n","replace":"case 4n:\n      0n","expect":{"law":"cancel"}},
+ {"name":"revive","find":"st, 0n), 1n, 4n","replace":"st, 3n), 1n, 4n","expect":{"law":"closed"}},
+ {"name":"unknown_event","find":"case 5n+_:\n      4n","replace":"case 5n+_:\n      1n","expect":{"law":"invalid"}}
+]}

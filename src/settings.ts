@@ -1,3 +1,4 @@
+// not Bend: Senpi settings file IO and type re-export.
 /**
  * Strictly global `<agentDir>` provider settings backed by LemmaScript-verified
  * `src/settings-marshal.ts` and Bend-verified `src/core/policy.ts`.
@@ -36,11 +37,8 @@ import {
 export { readGlobalSettingsRecord } from "./jsonc.ts";
 
 export type AntigravityResumeMode = "auto" | "off";
-export type AntigravityAuthMethod =
-  | "gemini-api-key"
-  | "agent-platform"
-  | "oauth-personal"
-  | "oauth-business";
+import type { AntigravityAuthMethod } from "./environment.ts";
+export type { AntigravityAuthMethod };
 export const DEFAULT_ANTIGRAVITY_AUTH_METHOD: AntigravityAuthMethod = "gemini-api-key";
 
 export interface AntigravityAcpSettings {

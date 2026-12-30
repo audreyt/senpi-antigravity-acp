@@ -1,0 +1,15 @@
+[
+ {"fn":"agree","args":[true,true,true],"expected":true},
+ {"fn":"agree","args":[true,true,false],"expected":false},
+ {"fn":"agree","args":[true,false,true],"expected":false},
+ {"fn":"agree","args":[false,false,false],"expected":true},
+ {"fn":"binds","args":[true,true,true],"expected":true},
+ {"fn":"binds","args":[false,true,false],"expected":false},
+ {"fn":"binds","args":[false,false,false],"expected":true},
+ {"fn":"binds","args":[true,false,false],"expected":false},
+ {"fn":"release","args":[false,true,true,true],"expected":false},
+ {"fn":"release","args":[true,true,false,false],"expected":false},
+ {"fn":"release","args":[true,false,true,false],"expected":false},
+ {"fn":"release","args":[true,false,false,false],"expected":true},
+ {"fn":"release","args":[true,true,true,true],"expected":true}
+]

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — shared ACP core
+
+- Expose a single runtime to Senpi and an optional whole-turn FreeHand client. Keep prior internal imports working.
+- Explicitly disabling the API provider now suppresses registration while keeping independent subscription delegation available.
+- Check both argument bags and bind explicit approvals to one delivery. Reject duplicate MCP IDs per authenticated session.
+- Add five Bend gates and a separate pinned official Senpi fixture. No profile, API credentials or global extension changes.
+
 All notable changes to `senpi-antigravity-acp` are documented in this file.
 
 ## [0.1.2] - 2026-12-30

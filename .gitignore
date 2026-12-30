@@ -5,3 +5,7 @@ proofs/antt-mathlib/.cache/
 proofs/lean-mathlib/.lake/
 *.tmp
 .DS_Store
+
+# Local FreeHand host runtime and integration fixtures
+__pycache__/
+*.pyc

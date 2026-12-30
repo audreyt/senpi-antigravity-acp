@@ -1,0 +1,18 @@
+#!/bin/bash
+# not Bend: copy this reviewed client into a fresh private FreeHand directory without replacing any files.
+set -euo pipefail
+umask 077
+[[ -x $(dirname "$0")/freehand_agy/agy-turn ]] || { echo "Run vp run build:freehand first" >&2; exit 1; }
+cd "$(dirname "$0")"
+where="${FREEHAND_HOME:-$HOME/.freehand}/extensions/freehand-agy-${1:-0.2.0}"
+mkdir -p "$(dirname "$where")"
+mkdir "$where"
+mkdir "$where/freehand_agy"
+cp freehand-agy FreeHand-agy.command "$where/"
+cp freehand_agy/*.py freehand_agy/table.json freehand_agy/agy-turn "$where/freehand_agy/"
+cp core/LICENSE.senpi "$where/"
+for file in freehand-agy FreeHand-agy.command freehand_agy/*.py freehand_agy/table.json freehand_agy/agy-turn; do
+    cmp "$file" "$where/$file"
+done
+"$where/freehand-agy" --help >/dev/null
+printf '%s\n' "$where/freehand-agy"

@@ -1,3 +1,4 @@
+// not Bend: exercise the installed host with a separately pinned, unpatched CLI.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -25,6 +26,7 @@ function walkTsFiles(dir: string): string[] {
 
 function findSenpiCli(): string | undefined {
   for (const candidate of [
+    join(ROOT, "test/host/node_modules/.bin/senpi"),
     join(homedir(), ".local/bin/senpi"),
     join(homedir(), ".vite-plus/bin/omo"),
     join(homedir(), ".local/bin/omo"),
@@ -72,8 +74,26 @@ describe("standalone external package contract", () => {
       join(agentDir, "settings.json"),
       JSON.stringify({ antigravityAcpProvider: { enabled: true, authMethod: "gemini-api-key" } }),
     );
-    const entry = join(ROOT, "src/index.ts");
-
+    // The host catalogue can include a built-in provider of the same name. Observe
+    // our actual calls, not the presence/absence of a global model name.
+    const entry = join(agentDir, "observe.ts");
+    const observation = join(agentDir, "observed");
+    writeFileSync(entry, `// not Bend: observe registration on the actual host API without logging settings.
+import {appendFileSync} from "node:fs";
+import activate from ${JSON.stringify(join(ROOT, "src/index.ts"))};
+export default function observe(api) {
+  const note = text => appendFileSync(${JSON.stringify(observation)}, text + "\\n");
+  note("entered");
+  activate(new Proxy(api, {get(host, key) {
+    if (key !== "registerProvider") return Reflect.get(host, key);
+    return (id, cfg) => {
+      note(id);
+      return host.registerProvider(id, cfg);
+    };
+  }}));
+  note("returned");
+}
+`);
     const enabledRun = spawnSync(cli, ["--no-extensions", "-e", entry, "--list-models", "antigravity-acp"], {
       cwd: agentDir,
       encoding: "utf8",
@@ -90,6 +110,8 @@ describe("standalone external package contract", () => {
     });
     const enabledOut = `${enabledRun.stdout ?? ""}\n${enabledRun.stderr ?? ""}`;
     expect(enabledRun.status, `CLI failed (${cli}):\n${enabledOut}`).toBe(0);
+    expect(readFileSync(observation, "utf8").trim().split("\n")).toEqual(["entered", "antigravity-acp", "returned"]);
+    writeFileSync(observation, "");
     expect(enabledOut).toContain("antigravity-acp");
     expect(enabledOut).toContain("gemini-helium");
     expect(enabledOut).toMatch(/1\.0M|1M|1048576|1,048,576/);
@@ -114,5 +136,7 @@ describe("standalone external package contract", () => {
     });
     const disabledOut = `${disabledRun.stdout ?? ""}\n${disabledRun.stderr ?? ""}`;
     expect(disabledRun.status, `disabled CLI failed:\n${disabledOut}`).toBe(0);
+    expect(disabledOut).not.toMatch(/antigravity-acp\s+gemini-/);
+    expect(readFileSync(observation, "utf8").trim().split("\n")).toEqual(["entered", "returned"]);
   });
 });

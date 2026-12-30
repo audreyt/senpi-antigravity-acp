@@ -1,0 +1,5 @@
+{"format":"b2r-mutations-v1","mutations":[
+ {"name":"old_always_register","find":"allowed || needs_opt_in","replace":"True{}","expect":{"law":"explicit_denial_hides"}},
+ {"name":"no_login","find":"allowed || needs_opt_in","replace":"allowed","expect":{"law":"login_available"}},
+ {"name":"no_enabled","find":"allowed || needs_opt_in","replace":"needs_opt_in","expect":{"law":"enabled_visible"}}
+]}

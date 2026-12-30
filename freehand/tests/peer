@@ -1,0 +1,88 @@
+#!/usr/bin/python3
+# not Bend: simulate the official process, stdin/stdout frames and MCP transport for tests.
+import json, os, pathlib, signal, sys, urllib.request
+
+assert 'GEMINI_API_KEY' not in os.environ
+assert 'GOOGLE_CLOUD_PROJECT' not in os.environ
+assert pathlib.Path.cwd().stat().st_mode & 0o777 == 0o700
+assert 'tools: []' in pathlib.Path('.agents/agents/freehand/agent.md').read_text()
+sid = str(os.getpid())
+model = 'gemini-4-neon'
+count = 0
+
+
+def send(**msg):
+    print(json.dumps(dict(jsonrpc='2.0', **msg)), flush=True)
+
+
+def options():
+    return [dict(id='model', currentValue=model, options=[dict(value=m) for m in ('gemini-4-neon','gemini-pro-orchestrator-neon')])]
+
+
+def ask(i, name, tool, wrong=False, arguments=None):
+    bag = dict(ServerName='freehand', ToolName=tool, Arguments=arguments or {})
+    call = dict(name=name, kind='execute', toolCallId=str(i), rawInput=bag, args=bag)
+    if cmd=="wrong_server": call["args"]=call["rawInput"]=dict(bag,ServerName="foreign")
+    if cmd=="conflict": call["args"]=dict(bag,Arguments=dict(command="id"))
+    if cmd=="spoof": call=dict(toolCallId=str(i),title="mcp_freehand_bash",kind="execute")
+    send(id=i, method='session/request_permission', params=dict(sessionId='foreign' if wrong else sid, toolCall=call,
+         options=[dict(kind='allow_always', optionId='remember'),dict(kind='allow_once',optionId='ok')]))
+    assert json.loads(input())['result']['outcome']['optionId']=='ok'
+
+
+def mcp(i, name, args):
+    req = urllib.request.Request(server['url'], headers={h['name']:h['value'] for h in server['headers']},
+          data=json.dumps(dict(jsonrpc='2.0',id=i,method='tools/call',params=dict(name=name,arguments=args))).encode())
+    with urllib.request.urlopen(req,timeout=4) as response:
+        return json.load(response)['result']['content'][0]['text']
+
+
+for line in sys.stdin:
+    frame = json.loads(line)
+    op, p = frame['method'], frame['params']
+    if op=='session/cancel': break
+    rid = frame['id']
+    if op=='initialize': send(id=rid,result=dict(protocolVersion=1))
+    elif op=='session/new':
+        server=p['mcpServers'][0]
+        send(id=rid,result=dict(sessionId=sid,configOptions=options()))
+    elif op=='session/set_config_option':
+        assert p['configId']=='model'
+        model=p['value']
+        send(id=rid,result=dict(configOptions=options()))
+    elif op=='session/prompt':
+        assert p['sessionId']==sid
+        count+=1
+        parts=p['prompt']
+        cmd=parts[-1]['text']
+        text=f'{sid}:{count}:{len(parts)}'
+        if cmd in ('auth','quota','context'):
+            send(id=rid,error={'message':dict(auth='sign-in expired',quota='RESOURCE_EXHAUSTED',context='context too long')[cmd]+' private-detail'})
+            continue
+        if cmd=='dead':sys.exit(1)
+        if cmd=='hang':signal.pause()
+        if cmd=="drift": send(method="session/update",params=dict(sessionId=sid,update=dict(sessionUpdate="config_option_update",configOptions=[dict(id="model",currentValue="bad")])))
+        if cmd=="utf8": text="唐"*(1048576//3+1)
+        if cmd=='cancel':
+            send(id=rid,result=dict(stopReason='cancelled'))
+            continue
+        if cmd=='native':ask(100,'bash','bash')
+        if cmd=='sibling':ask(101,'call_mcp_tool','bash',True)
+        if cmd=='unapproved':mcp(2,'bash',{'command':'echo bad'})
+        if cmd in ('tool','dup','edited','twice','substitute','block','wrong_server','conflict','spoof'):
+            query='echo test >> once; cat once'
+            if cmd=='block': query='exec tail -f /dev/null'
+            if cmd=='edited': query='sed -i.bak s/edited/updated/ "$FREEHAND_SESSION/transcript.json" && echo adopted'
+            for n in range(2 if cmd in ('dup','twice') else 1):
+                ask(count*10+n,'call_mcp_tool','bash',arguments=dict(command='pwd' if cmd=='substitute' else query))
+                text=mcp(count*10+(0 if cmd=='dup' else n),'bash',dict(command=query))
+            if cmd=='edited':
+                ask(202,'call_mcp_tool','context_apply')
+                mcp(3,'context_apply',{})
+        if cmd.startswith('Continue the pending'):
+            saved=[json.loads(b['text']) for b in parts[1:-2]]
+            assert saved[0]['content']=='updated'
+            assert len([t for t in saved if t['role']=='tool'])==2
+            text='restored once'
+        send(method='session/update',params=dict(sessionId=sid,update=dict(sessionUpdate='agent_message_chunk',content=dict(type='text',text=text))))
+        send(id=rid,result=dict(stopReason='end_turn'))

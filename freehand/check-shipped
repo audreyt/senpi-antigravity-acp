@@ -1,0 +1,10 @@
+#!/bin/bash
+# not Bend: regenerate finite lookup tables and compare installed bytes against checked source.
+set -euo pipefail
+cd "$(dirname "$0")"
+cd -P freehand_agy/..
+../scripts/check-turn
+where="${FREEHAND_HOME:-$HOME/.freehand}/extensions/freehand-agy-${1:-0.2.0}"
+for file in freehand-agy FreeHand-agy.command freehand_agy/*.py freehand_agy/table.json freehand_agy/agy-turn; do
+    cmp "$file" "$where/$file"
+done

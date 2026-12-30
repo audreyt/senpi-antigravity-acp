@@ -1,3 +1,4 @@
+// not Bend: Senpi host bindings, process and parked tool IO.
 /**
  * Resident Antigravity ACP session registry, continuity planner, control state machine,
  * bridge-lease lifecycle, and idle/LRU eviction backed strictly by Bend-verified
@@ -5,11 +6,13 @@
  * Fixes T1 (continuity/dispatch gate), T7 (bridge lease across prepare -> start -> close),
  * G1/G2/B2-CACHE/B3 (control reconfiguration & readback), and H5/H10 (safe workspace cleanup).
  */
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
 import { type JsonObject, type Message, validateToolArguments } from "@earendil-works/pi-ai";
 import {
   AcpClient,
+  spawnAgyAcpProcess,
+  Grants,
   type AcpConfigOption,
   type AcpContentBlock,
   type AcpMcpServerConfig,
@@ -19,7 +22,7 @@ import {
   type AcpSessionResult,
   type AcpSessionUpdateNotification,
   decidePermissionOutcome,
-} from "./acp-client.ts";
+} from "./antigravity-acp-core/index.ts";
 import {
   acquireBridgeLease,
   type BridgeTool,
@@ -27,7 +30,7 @@ import {
   registerBridgeSession,
   startBridgeServer,
   unregisterBridgeSession,
-} from "./bridge-server.ts";
+} from "./antigravity-acp-core/index.ts";
 import { AGY_ACP_LAUNCH_ARGS, BRIDGE_SERVER_NAME, BRIDGE_TOOL_PREFIX } from "./constants.ts";
 import {
   type ControlState,
@@ -46,7 +49,7 @@ import {
   type SessPhaseTag,
   stepTurnPhase,
 } from "./core/lifecycle.ts";
-import { agyChildEnvironment } from "./environment.ts";
+import { agyChildEnvironment } from "./antigravity-acp-core/index.ts";
 import {
   type AgyModelEntry,
   agyTierToTierTag,
@@ -803,12 +806,10 @@ export async function startAgySession(input: StartAgySessionInput): Promise<AgyS
 
     const authMethod = input.authMethod ?? DEFAULT_ANTIGRAVITY_AUTH_METHOD;
     const args = input.acpArgs ? [...input.acpArgs] : [...AGY_ACP_LAUNCH_ARGS];
-    const child = spawn(input.executable, args, {
+    const child = spawnAgyAcpProcess(input.executable, {
+      args,
       cwd: input.prepared.workspace.dir,
       env: agyChildEnvironment(process.env, { authMethod }),
-      stdio: ["pipe", "pipe", "pipe"],
-      detached: process.platform !== "win32",
-      windowsHide: true,
     });
 
     const stored = bindings.get(input.prepared.key);
@@ -817,6 +818,7 @@ export async function startAgySession(input: StartAgySessionInput): Promise<AgyS
     const internModelId = createIdInterner();
     let session!: AgySession;
 
+    const grants = new Grants("legacy-host");
     const client = new AcpClient(child, {
       onUpdate: (notification) => {
         if (
@@ -854,7 +856,7 @@ export async function startAgySession(input: StartAgySessionInput): Promise<AgyS
           const allowedBridgeTools = new Set(
             session.tools.map((tool) => `${BRIDGE_TOOL_PREFIX}${tool.name}`),
           );
-          return decidePermissionOutcome(
+          const decision = decidePermissionOutcome(
             params as AcpPermissionRequest,
             BRIDGE_TOOL_PREFIX,
             allowedBridgeTools,
@@ -864,7 +866,11 @@ export async function startAgySession(input: StartAgySessionInput): Promise<AgyS
               turnActive: session.turnActive && session.activePrompt !== undefined,
               requireToolCallId: true,
             },
-          ).response;
+          );
+          const recorded = grants.record(session.promptSeq, params as AcpPermissionRequest,
+            decision.toolName.slice(BRIDGE_TOOL_PREFIX.length), decision.allowed);
+          if (decision.allowed && !recorded) return { outcome: { outcome: "cancelled" } };
+          return decision.response;
         }
         throw new AcpRpcError(`Unsupported ACP server request: ${method}`, -32601);
       },
@@ -940,6 +946,9 @@ export async function startAgySession(input: StartAgySessionInput): Promise<AgyS
     registerBridgeSession(session.token, {
       listTools: () => session.tools,
       callTool: (name, argsValue, signal) => {
+        if (!grants.take(session.promptSeq, session.turnActive && session.activePrompt !== undefined, name, argsValue)) {
+          return Promise.resolve({isError: true, content: [{type: "text", text: "Unapproved or stale MCP request"}]});
+        }
         const tool = session.tools.find((candidate) => candidate.name === name);
         if (tool === undefined) {
           const available =

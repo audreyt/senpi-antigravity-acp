@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// not Bend: drive existing and shared release gates without bypassing any pinned check.
 /**
  * Full end-to-end verification orchestrator for senpi-antigravity-acp.
  *
@@ -14,6 +15,7 @@
  *   8. typecheck            (tsc --noEmit)
  *   9. test                 (vitest run)
  *  10. verify:rattle:check  (offline verification of x86-64-v3 Rattle ELF receipts)
+ *  11. prove:turn           (Bend finite tables + b2r 0.6.0 AnTT release assurance)
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -87,6 +89,12 @@ const STEPS: readonly Step[] = [
     label: "Tier 6: Offline x86-64-v3 Rattle ELF receipt check (proofs/rattle-x86_64-receipts.json)",
     cmd: ["bun", "scripts/verify-rattle-try.ts", "--check"],
     requiredPath: "proofs/rattle-x86_64-receipts.json",
+  },
+  {
+    id: "prove:turn",
+    label: "Shared ACP: emitted tables + b2r 0.6.0 AnTT, named mutations and native/wasm/rust",
+    cmd: ["bash", "scripts/check-turn", "--release"],
+    requiredPath: "scripts/check-turn",
   },
 ];
 

@@ -1,0 +1,5 @@
+#!/bin/bash
+# not Bend: isolated launch in the installed FreeHand interpreter, not the project PYTHONPATH.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+exec "${FREEHAND_PYTHON:-$HOME/.local/share/uv/tools/freehand-ai/bin/python}" -I -c 'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("freehand_agy", run_name="__main__")' "$here" "$@"

@@ -1,5 +1,7 @@
 # senpi-antigravity-acp
 
+See the [FreeHand companion](freehand/README.md) for build and usage instructions. Senpi keeps its host loop. FreeHand delegates whole turns to the official CLI.
+
 Standalone [Senpi](https://github.com/code-yeongyu/senpi) / OmO extension for Google Antigravity (`agy acp`), structured around a **Bend 2 + `bend2rattle` 0.3.0 + AnTT / Lean 4 Mathlib + LemmaScript** formally verified exoskeletal core.
 
 Zero runtime npm dependencies (uses Senpi's virtualized peer modules `@code-yeongyu/senpi`, `@earendil-works/pi-ai`, and `typebox` with zero `zod`).

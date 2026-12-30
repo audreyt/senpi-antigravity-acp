@@ -28,11 +28,15 @@
     ]
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./antigravity-acp-core": "./src/antigravity-acp-core/index.ts"
   },
   "files": [
     "src/",
     "core/",
+    "turn/",
+    "freehand/README.md",
+    "scripts/check-turn",
     "proofs/rattle-x86_64-receipts.json",
     "types/",
     "README.md",
@@ -72,6 +76,9 @@
     "vitest": "^4.1.10"
   },
   "scripts": {
+    "check:turn": "bash scripts/check-turn",
+    "prove:turn": "bash scripts/check-turn --release",
+    "build:freehand": "bun build ./src/freehand/stdio.ts --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile dist/agy-turn",
     "build:core": "bun scripts/build-core.ts",
     "check:core": "bun scripts/build-core.ts --check",
     "prove:b2r": "bun scripts/verify-b2r.ts",

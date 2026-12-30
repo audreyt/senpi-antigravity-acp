@@ -1,0 +1,5 @@
+[
+ {"fn":"advertise","args":[false,false],"expected":false},
+ {"fn":"advertise","args":[false,true],"expected":true},
+ {"fn":"advertise","args":[true,false],"expected":true}
+]
