@@ -24,6 +24,7 @@ import { AgyNotInstalledError, resolveAgyExecutable } from "../src/executable.ts
 import { parseSettingsJson, readGlobalSettingsRecord } from "../src/jsonc.ts";
 import {
   createModelCatalogCache,
+  MODEL_CACHE_SCHEMA_VERSION,
   parseAgyModels,
   readCachedAgyModelsSync,
   resolveAgyModelTarget,
@@ -581,9 +582,36 @@ describe("models catalog, CR spinner parsing, cost.unknown (M1)", () => {
 
     const dir = makeTempDir();
     const cacheFile = join(dir, "models.json");
+    const meta = {
+      executable: "/usr/local/bin/agy",
+      executableMtimeMs: 123456,
+      authMethod: "oauth-personal" as const,
+    };
+    // Legacy unversioned v0.1.1 payload without executable/mtime/auth metadata is rejected (M2).
     writeFileSync(cacheFile, JSON.stringify({ fetchedAt: 5000, entries: parsed }));
-    expect(readCachedAgyModelsSync(cacheFile, 4000)).toBeUndefined();
-    expect(readCachedAgyModelsSync(cacheFile, 5500)).toEqual(parsed);
+    expect(readCachedAgyModelsSync(cacheFile, 5500, { expectedMeta: meta })).toBeUndefined();
+    expect(readCachedAgyModelsSync(cacheFile, 5500)).toBeUndefined();
+
+    // Versioned v2 payload enforces clock skew, mtime/exe/auth match, and force bypass (M2).
+    writeFileSync(
+      cacheFile,
+      JSON.stringify({
+        schemaVersion: MODEL_CACHE_SCHEMA_VERSION,
+        ...meta,
+        fetchedAt: 5000,
+        entries: parsed,
+      }),
+    );
+    expect(readCachedAgyModelsSync(cacheFile, 4000, { expectedMeta: meta })).toBeUndefined();
+    expect(readCachedAgyModelsSync(cacheFile, 5500, { expectedMeta: meta })).toEqual(parsed);
+    expect(
+      readCachedAgyModelsSync(cacheFile, 5500, {
+        expectedMeta: { ...meta, executableMtimeMs: 999999 },
+      }),
+    ).toBeUndefined();
+    expect(
+      readCachedAgyModelsSync(cacheFile, 5500, { expectedMeta: meta, force: true }),
+    ).toBeUndefined();
   });
 });
 

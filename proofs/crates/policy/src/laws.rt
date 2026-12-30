@@ -5,13 +5,15 @@
 
 ghost {
     from Rattle.senpi_policy.specs use
-        AuthInvalid, AuthSetting, AuthValid, DenyDisabled, DenyInvalidAuth,
-        EnvAbsent, EnvBoolParse, EnvFalse, EnvGarbage, ExeFailClosed, ExeMissing,
-        ExeNotExecutable, ExeSlot, FlagOff, FlagOn, FlagUnset, GateAllow, GateDeny,
-        JsonConfig, JsoncConfig, NoConfig, OauthBusiness, OauthPersonal, ProviderOp,
-        RunProbe, TriFlag, decide_cache_action, decide_executable,
-        decide_provider_gate, decide_subscription_enabled, is_gate_allow,
-        resolve_global_source
+        AuthInvalid, AuthSetting, AuthValid, CacheAction, DenyDisabled,
+        DenyInvalidAuth, EnvAbsent, EnvBoolParse, EnvFalse, EnvGarbage,
+        ExeFailClosed, ExeMissing, ExeNotExecutable, ExeSlot, FlagOff, FlagOn,
+        FlagUnset, GateAllow, GateDeny, JsonConfig, JsoncConfig, NoConfig,
+        OauthBusiness, OauthPersonal, ProviderOp, RefreshRunProbe, RefreshUseDisk,
+        RefreshUseProbed, RefreshUseStatic, RunProbe, TriFlag, UseCached,
+        decide_cache_action, decide_executable, decide_model_cache_action,
+        decide_model_refresh_source, decide_provider_gate,
+        decide_subscription_enabled, is_gate_allow, resolve_global_source
 };
 
 #[total]
@@ -195,5 +197,265 @@ pub fn oauth_business_denied_when_disabled()
         (op : ProviderOp) → (sentinel : Bool) →
         decide_provider_gate op (AuthValid OauthBusiness) FlagOff EnvAbsent sentinel
         ≡ GateDeny DenyDisabled
+    }
+{}
+
+#[total]
+pub fn model_cache_mtime_mismatch_runs_probe()
+    ensures {
+        (forced has_entries schema_ok exe_known exe_matches mtime_known auth_known auth_matches : Bool) →
+        (now fetched_at ttl : ℕ) →
+        decide_model_cache_action
+            forced
+            has_entries
+            schema_ok
+            exe_known
+            exe_matches
+            mtime_known
+            false
+            auth_known
+            auth_matches
+            now
+            fetched_at
+            ttl
+        ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn model_cache_exe_mismatch_runs_probe()
+    ensures {
+        (forced has_entries schema_ok exe_known mtime_known mtime_matches auth_known auth_matches : Bool) →
+        (now fetched_at ttl : ℕ) →
+        decide_model_cache_action
+            forced
+            has_entries
+            schema_ok
+            exe_known
+            false
+            mtime_known
+            mtime_matches
+            auth_known
+            auth_matches
+            now
+            fetched_at
+            ttl
+        ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn model_cache_auth_mismatch_runs_probe()
+    ensures {
+        (forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known : Bool) →
+        (now fetched_at ttl : ℕ) →
+        decide_model_cache_action
+            forced
+            has_entries
+            schema_ok
+            exe_known
+            exe_matches
+            mtime_known
+            mtime_matches
+            auth_known
+            false
+            now
+            fetched_at
+            ttl
+        ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn model_cache_legacy_schema_runs_probe()
+    ensures {
+        (forced has_entries exe_known exe_matches mtime_known mtime_matches auth_known auth_matches : Bool) →
+        (now fetched_at ttl : ℕ) →
+        decide_model_cache_action
+            forced
+            has_entries
+            false
+            exe_known
+            exe_matches
+            mtime_known
+            mtime_matches
+            auth_known
+            auth_matches
+            now
+            fetched_at
+            ttl
+        ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn model_cache_unknown_mtime_runs_probe()
+    ensures {
+        (forced has_entries schema_ok exe_known exe_matches mtime_matches auth_known auth_matches : Bool) →
+        (now fetched_at ttl : ℕ) →
+        decide_model_cache_action
+            forced
+            has_entries
+            schema_ok
+            exe_known
+            exe_matches
+            false
+            mtime_matches
+            auth_known
+            auth_matches
+            now
+            fetched_at
+            ttl
+        ≡ RunProbe
+    }
+{}
+
+#[total]
+pub fn model_cache_valid_within_ttl_uses_cached()
+    ensures {
+        (fetched_at elapsed rem : ℕ) →
+        decide_model_cache_action
+            false
+            true
+            true
+            true
+            true
+            true
+            true
+            true
+            true
+            (fetched_at + elapsed)
+            fetched_at
+            (elapsed + (1 + rem))
+        ≡ UseCached
+    }
+{}
+
+#[total]
+pub fn refresh_denied_gate_uses_static()
+    ensures {
+        (forced allow_network aborted : Bool) → (disk_action : CacheAction) →
+        (probed_ok probed_meta : Bool) → (probed_at disk_at : ℕ) →
+        decide_model_refresh_source
+            false
+            forced
+            allow_network
+            aborted
+            disk_action
+            probed_ok
+            probed_meta
+            probed_at
+            disk_at
+        ≡ RefreshUseStatic
+    }
+{}
+
+#[total]
+pub fn refresh_forced_with_network_runs_probe()
+    ensures {
+        (disk_action : CacheAction) → (probed_ok probed_meta : Bool) →
+        (probed_at disk_at : ℕ) →
+        decide_model_refresh_source
+            true
+            true
+            true
+            false
+            disk_action
+            probed_ok
+            probed_meta
+            probed_at
+            disk_at
+        ≡ RefreshRunProbe
+    }
+{}
+
+#[total]
+pub fn refresh_forced_aborted_never_probes()
+    ensures {
+        (allow_network : Bool) → (disk_action : CacheAction) →
+        (probed_ok probed_meta : Bool) → (probed_at disk_at : ℕ) →
+        decide_model_refresh_source
+            true
+            true
+            allow_network
+            true
+            disk_action
+            probed_ok
+            probed_meta
+            probed_at
+            disk_at
+        ≡ RefreshUseStatic
+    }
+{}
+
+#[total]
+pub fn refresh_probed_newer_beats_disk()
+    ensures {
+        (allow_network aborted : Bool) → (disk_at gap : ℕ) →
+        decide_model_refresh_source
+            true
+            false
+            allow_network
+            aborted
+            UseCached
+            true
+            true
+            (disk_at + (1 + gap))
+            disk_at
+        ≡ RefreshUseProbed
+    }
+{}
+
+#[total]
+pub fn refresh_stale_disk_uses_matching_probed()
+    ensures {
+        (allow_network aborted : Bool) → (probed_at disk_at : ℕ) →
+        decide_model_refresh_source
+            true
+            false
+            allow_network
+            aborted
+            RunProbe
+            true
+            true
+            probed_at
+            disk_at
+        ≡ RefreshUseProbed
+    }
+{}
+
+#[total]
+pub fn refresh_valid_disk_without_probed_uses_disk()
+    ensures {
+        (allow_network aborted probed_meta : Bool) → (probed_at disk_at : ℕ) →
+        decide_model_refresh_source
+            true
+            false
+            allow_network
+            aborted
+            UseCached
+            false
+            probed_meta
+            probed_at
+            disk_at
+        ≡ RefreshUseDisk
+    }
+{}
+
+#[total]
+pub fn refresh_stale_disk_mismatched_probe_runs_probe()
+    ensures {
+        (probed_ok : Bool) → (probed_at disk_at : ℕ) →
+        decide_model_refresh_source
+            true
+            false
+            true
+            false
+            RunProbe
+            probed_ok
+            false
+            probed_at
+            disk_at
+        ≡ RefreshRunProbe
     }
 {}

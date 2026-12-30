@@ -26,6 +26,9 @@ export type GateVerdict =
   | (Tag<"GateAllow"> & { readonly auth: AuthKind })
   | (Tag<"GateDeny"> & { readonly code: DenyCode });
 export type CacheAction = Tag<"UseCached" | "RunProbe">;
+export type ModelRefreshSource = Tag<
+  "RefreshUseProbed" | "RefreshUseDisk" | "RefreshRunProbe" | "RefreshUseStatic"
+>;
 export type ExeSlot = Tag<"ExeMissing" | "ExePresent" | "ExeNotExecutable">;
 export type ExeDecision = Tag<"ExeUseEnv" | "ExeUseSetting" | "ExeSearchPath" | "ExeFailClosed">;
 
@@ -63,6 +66,40 @@ declare const kernel: {
     checked_at: number,
     ttl: number,
   ) => CacheAction;
+  readonly model_cache_meta_matches: (
+    schema_ok: boolean,
+    exe_known: boolean,
+    exe_matches: boolean,
+    mtime_known: boolean,
+    mtime_matches: boolean,
+    auth_known: boolean,
+    auth_matches: boolean,
+  ) => boolean;
+  readonly decide_model_cache_action: (
+    forced: boolean,
+    has_entries: boolean,
+    schema_ok: boolean,
+    exe_known: boolean,
+    exe_matches: boolean,
+    mtime_known: boolean,
+    mtime_matches: boolean,
+    auth_known: boolean,
+    auth_matches: boolean,
+    now: number,
+    fetched_at: number,
+    ttl: number,
+  ) => CacheAction;
+  readonly decide_model_refresh_source: (
+    gate_allowed: boolean,
+    forced: boolean,
+    allow_network: boolean,
+    aborted: boolean,
+    disk_action: CacheAction,
+    probed_ok: boolean,
+    probed_meta_matches: boolean,
+    probed_at: number,
+    disk_at: number,
+  ) => ModelRefreshSource;
   readonly decide_executable: (env_slot: ExeSlot, setting_slot: ExeSlot) => ExeDecision;
   readonly should_resume_conversation: (mode: ResumeSetting, has_conversation: boolean) => boolean;
 };

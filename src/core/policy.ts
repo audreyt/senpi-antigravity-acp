@@ -2,6 +2,7 @@ import { assertBool, assertTag, nat } from "./host.ts";
 import policyKernel, {
   type AuthKind,
   type AuthSetting,
+  type CacheAction,
   type EnvBoolParse,
   type ExeSlot,
   type ProviderOp,
@@ -36,6 +37,12 @@ const DENY_CODES = [
 ] as const;
 const GATE_VERDICT_TAGS = ["GateAllow", "GateDeny"] as const;
 const CACHE_ACTIONS = ["UseCached", "RunProbe"] as const;
+const MODEL_REFRESH_SOURCES = [
+  "RefreshUseProbed",
+  "RefreshUseDisk",
+  "RefreshRunProbe",
+  "RefreshUseStatic",
+] as const;
 const EXE_SLOTS = ["ExeMissing", "ExePresent", "ExeNotExecutable"] as const;
 const EXE_DECISIONS = ["ExeUseEnv", "ExeUseSetting", "ExeSearchPath", "ExeFailClosed"] as const;
 
@@ -54,6 +61,7 @@ export type GateVerdictResult =
   | { readonly allowed: true; readonly auth: AuthKindTag }
   | { readonly allowed: false; readonly code: DenyCodeTag };
 export type CacheActionTag = (typeof CACHE_ACTIONS)[number];
+export type ModelRefreshSourceTag = (typeof MODEL_REFRESH_SOURCES)[number];
 export type ExeSlotTag = (typeof EXE_SLOTS)[number];
 export type ExeDecisionTag = (typeof EXE_DECISIONS)[number];
 
@@ -83,6 +91,10 @@ function toResumeSetting(tag: ResumeSettingTag): ResumeSetting {
 
 function toProviderOp(tag: ProviderOpTag): ProviderOp {
   return { $: assertTag({ $: tag }, PROVIDER_OPS, "policy.providerOp") };
+}
+
+function toCacheAction(tag: CacheActionTag): CacheAction {
+  return { $: assertTag({ $: tag }, CACHE_ACTIONS, "policy.cacheAction") };
 }
 
 function toExeSlot(tag: ExeSlotTag): ExeSlot {
@@ -204,6 +216,91 @@ export function decideCacheAction(
     ),
     CACHE_ACTIONS,
     "policy.decideCacheAction",
+  );
+}
+
+export function modelCacheMetaMatches(
+  schemaOk: boolean,
+  exeKnown: boolean,
+  exeMatches: boolean,
+  mtimeKnown: boolean,
+  mtimeMatches: boolean,
+  authKnown: boolean,
+  authMatches: boolean,
+): boolean {
+  return assertBool(
+    policyKernel.model_cache_meta_matches(
+      Boolean(schemaOk),
+      Boolean(exeKnown),
+      Boolean(exeMatches),
+      Boolean(mtimeKnown),
+      Boolean(mtimeMatches),
+      Boolean(authKnown),
+      Boolean(authMatches),
+    ),
+    "policy.modelCacheMetaMatches",
+  );
+}
+
+export function decideModelCacheAction(
+  forced: boolean,
+  hasEntries: boolean,
+  schemaOk: boolean,
+  exeKnown: boolean,
+  exeMatches: boolean,
+  mtimeKnown: boolean,
+  mtimeMatches: boolean,
+  authKnown: boolean,
+  authMatches: boolean,
+  now: number,
+  fetchedAt: number,
+  ttl: number,
+): CacheActionTag {
+  return assertTag(
+    policyKernel.decide_model_cache_action(
+      Boolean(forced),
+      Boolean(hasEntries),
+      Boolean(schemaOk),
+      Boolean(exeKnown),
+      Boolean(exeMatches),
+      Boolean(mtimeKnown),
+      Boolean(mtimeMatches),
+      Boolean(authKnown),
+      Boolean(authMatches),
+      nat(now),
+      nat(fetchedAt),
+      nat(ttl),
+    ),
+    CACHE_ACTIONS,
+    "policy.decideModelCacheAction",
+  );
+}
+
+export function decideModelRefreshSource(
+  gateAllowed: boolean,
+  forced: boolean,
+  allowNetwork: boolean,
+  aborted: boolean,
+  diskAction: CacheActionTag,
+  probedOk: boolean,
+  probedMetaMatches: boolean,
+  probedAt: number,
+  diskAt: number,
+): ModelRefreshSourceTag {
+  return assertTag(
+    policyKernel.decide_model_refresh_source(
+      Boolean(gateAllowed),
+      Boolean(forced),
+      Boolean(allowNetwork),
+      Boolean(aborted),
+      toCacheAction(diskAction),
+      Boolean(probedOk),
+      Boolean(probedMetaMatches),
+      nat(probedAt),
+      nat(diskAt),
+    ),
+    MODEL_REFRESH_SOURCES,
+    "policy.decideModelRefreshSource",
   );
 }
 

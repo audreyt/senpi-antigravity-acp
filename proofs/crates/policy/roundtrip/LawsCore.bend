@@ -1287,6 +1287,8 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{""},
     SData{DataDecl{"CacheAction", [CtorDecl{"UseCached", [], "CacheAction"}, CtorDecl{"RunProbe", [], "CacheAction"}]}},
     SOther{""},
+    SData{DataDecl{"ModelRefreshSource", [CtorDecl{"RefreshUseProbed", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseDisk", [], "ModelRefreshSource"}, CtorDecl{"RefreshRunProbe", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseStatic", [], "ModelRefreshSource"}]}},
+    SOther{""},
     SData{DataDecl{"ExeSlot", [CtorDecl{"ExeMissing", [], "ExeSlot"}, CtorDecl{"ExePresent", [], "ExeSlot"}, CtorDecl{"ExeNotExecutable", [], "ExeSlot"}]}},
     SOther{""},
     SData{DataDecl{"ExeDecision", [CtorDecl{"ExeUseEnv", [], "ExeDecision"}, CtorDecl{"ExeUseSetting", [], "ExeDecision"}, CtorDecl{"ExeSearchPath", [], "ExeDecision"}, CtorDecl{"ExeFailClosed", [], "ExeDecision"}]}},
@@ -1317,6 +1319,15 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{"unfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction"},
     SOther{"decide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])"},
     SOther{""},
+    SOther{"unfoldable pub model_cache_meta_matches : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool"},
+    SOther{"model_cache_meta_matches schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches = ((schema_ok) && (((exe_known) && (((exe_matches) && (((mtime_known) && (((mtime_matches) && (((auth_known) && (auth_matches))))))))))))"},
+    SOther{""},
+    SOther{"unfoldable pub decide_model_cache_action : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction"},
+    SOther{"decide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches now fetched_at ttl = (decide_cache_action (forced) (has_entries) ((model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches))) (now) (fetched_at) (ttl))"},
+    SOther{""},
+    SOther{"unfoldable pub decide_model_refresh_source : Bool → Bool → Bool → Bool → CacheAction → Bool → Bool → ℕ → ℕ → ModelRefreshSource"},
+    SOther{"decide_model_refresh_source gate_allowed forced allow_network aborted disk_action probed_ok probed_meta_matches probed_at disk_at = (elim (gate_allowed) [ false ↦ RefreshUseStatic | true ↦ (elim (forced) [ true ↦ (cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)) | false ↦ (elim (disk_action) [ UseCached ↦ (cond (((((probed_ok) && (probed_meta_matches))) && ((ltb (disk_at) (probed_at))))) (RefreshUseProbed) (RefreshUseDisk)) | RunProbe ↦ (cond (((probed_ok) && (probed_meta_matches))) (RefreshUseProbed) ((cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)))) ]) ]) ])"},
+    SOther{""},
     SOther{"unfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision"},
     SOther{"decide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])"},
     SOther{""},
@@ -1324,10 +1335,10 @@ def spec_parts_0() -> List<&2, SpecPart>:
     SOther{"should_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])"},
     SOther{""},
     SOther{"unfoldable pub is_gate_allow : GateVerdict → Bool"},
-    SOther{"is_gate_allow v = (elim (v) [ GateAllow b2r_local75 ↦ true | GateDeny b2r_local76 ↦ false ])"}
+    SOther{"is_gate_allow v = (elim (v) [ GateAllow b2r_local168 ↦ true | GateDeny b2r_local169 ↦ false ])"}
   ]
 
-def spec_parts_text_0() -> {show_spec_parts(spec_parts_0()) == ["from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌", "from Rattle.core.specs.Traits.Cmp use text_eq", "from Prim.Native.Nat use ◌-◌", "", "abbrev pub str_eq : List ℕ → List ℕ → Bool", "str_eq a b = text_eq a b", "", "abbrev pub str_is_empty : List ℕ → Bool", "str_is_empty [] = true", "str_is_empty (_ ∷ _) = false", "", "pub data ConfigSource : Type 0 where", "  NoConfig : ConfigSource", "  JsoncConfig : ConfigSource", "  JsonConfig : ConfigSource", "", "pub data TriFlag : Type 0 where", "  FlagUnset : TriFlag", "  FlagOn : TriFlag", "  FlagOff : TriFlag", "", "pub data EnvBoolParse : Type 0 where", "  EnvAbsent : EnvBoolParse", "  EnvTrue : EnvBoolParse", "  EnvFalse : EnvBoolParse", "  EnvGarbage : EnvBoolParse", "", "pub data AuthKind : Type 0 where", "  GeminiKey : AuthKind", "  AgentPlatform : AuthKind", "  OauthPersonal : AuthKind", "  OauthBusiness : AuthKind", "", "pub data AuthSetting : Type 0 where", "  AuthUnset : AuthSetting", "  AuthValid : AuthKind → AuthSetting", "  AuthInvalid : AuthSetting", "", "pub data DenyCode : Type 0 where", "  DenyNone : DenyCode", "  DenyInvalidAuth : DenyCode", "  DenyDisabled : DenyCode", "  DenyNotOptedIn : DenyCode", "  DenyEnvGarbage : DenyCode", "", "pub data GateVerdict : Type 0 where", "  GateAllow : AuthKind → GateVerdict", "  GateDeny : DenyCode → GateVerdict", "", "pub data ProviderOp : Type 0 where", "  OpAvailability : ProviderOp", "  OpAuthCheck : ProviderOp", "  OpResolveAmbient : ProviderOp", "  OpLogin : ProviderOp", "  OpRefreshToken : ProviderOp", "  OpRefreshModels : ProviderOp", "  OpFallback : ProviderOp", "  OpStream : ProviderOp", "", "pub data CacheAction : Type 0 where", "  UseCached : CacheAction", "  RunProbe : CacheAction", "", "pub data ExeSlot : Type 0 where", "  ExeMissing : ExeSlot", "  ExePresent : ExeSlot", "  ExeNotExecutable : ExeSlot", "", "pub data ExeDecision : Type 0 where", "  ExeUseEnv : ExeDecision", "  ExeUseSetting : ExeDecision", "  ExeSearchPath : ExeDecision", "  ExeFailClosed : ExeDecision", "", "pub data ResumeSetting : Type 0 where", "  ResumeAuto : ResumeSetting", "  ResumeOff : ResumeSetting", "", "unfoldable pub resolve_global_source : Bool → Bool → ConfigSource", "resolve_global_source has_jsonc has_json = (elim (has_jsonc) [ true ↦ JsoncConfig | false ↦ (elim (has_json) [ true ↦ JsonConfig | false ↦ NoConfig ]) ])", "", "unfoldable pub merge_env_enabled : TriFlag → EnvBoolParse → TriFlag", "merge_env_enabled global_flag env_flag = (elim (env_flag) [ EnvTrue ↦ FlagOn | EnvFalse ↦ FlagOff | EnvGarbage ↦ FlagOff | EnvAbsent ↦ global_flag ])", "", "unfoldable pub merge_auth_setting : AuthSetting → AuthSetting → AuthSetting", "merge_auth_setting global_auth env_auth = (elim (env_auth) [ AuthUnset ↦ global_auth | AuthValid b2r_local0 ↦ (AuthValid (b2r_local0)) | AuthInvalid ↦ AuthInvalid ])", "", "unfoldable pub effective_auth_kind : AuthSetting → AuthKind", "effective_auth_kind setting = (elim (setting) [ AuthValid b2r_local1 ↦ b2r_local1 | AuthUnset ↦ GeminiKey | AuthInvalid ↦ GeminiKey ])", "", "unfoldable pub gate_with_kind : AuthKind → EnvBoolParse → TriFlag → Bool → GateVerdict", "gate_with_kind kind env_flag global_flag has_sentinel = (elim (env_flag) [ EnvGarbage ↦ (GateDeny (DenyEnvGarbage)) | EnvFalse ↦ (GateDeny (DenyDisabled)) | EnvTrue ↦ (GateAllow (kind)) | EnvAbsent ↦ (elim (global_flag) [ FlagOff ↦ (GateDeny (DenyDisabled)) | FlagOn ↦ (GateAllow (kind)) | FlagUnset ↦ (elim (has_sentinel) [ true ↦ (GateAllow (kind)) | false ↦ (GateDeny (DenyNotOptedIn)) ]) ]) ])", "", "unfoldable pub decide_provider_gate : ProviderOp → AuthSetting → TriFlag → EnvBoolParse → Bool → GateVerdict", "decide_provider_gate op auth global_flag env_flag has_sentinel = (elim (auth) [ AuthInvalid ↦ (GateDeny (DenyInvalidAuth)) | AuthUnset ↦ (gate_with_kind (GeminiKey) (env_flag) (global_flag) (has_sentinel)) | AuthValid b2r_local2 ↦ (gate_with_kind (b2r_local2) (env_flag) (global_flag) (has_sentinel)) ])", "", "unfoldable pub decide_subscription_enabled : TriFlag → EnvBoolParse → AuthSetting → Bool → TriFlag → EnvBoolParse → Bool", "decide_subscription_enabled provider_flag provider_env provider_auth has_sentinel sub_flag sub_env = (elim (sub_flag) [ FlagOn ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ true ]) | FlagOff ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) | FlagUnset ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) ])", "", "unfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction", "decide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])", "", "unfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision", "decide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])", "", "unfoldable pub should_resume_conversation : ResumeSetting → Bool → Bool", "should_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])", "", "unfoldable pub is_gate_allow : GateVerdict → Bool", "is_gate_allow v = (elim (v) [ GateAllow b2r_local75 ↦ true | GateDeny b2r_local76 ↦ false ])"] : List<&2, String>}:
+def spec_parts_text_0() -> {show_spec_parts(spec_parts_0()) == ["from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌", "from Rattle.core.specs.Traits.Cmp use text_eq", "from Prim.Native.Nat use ◌-◌", "", "abbrev pub str_eq : List ℕ → List ℕ → Bool", "str_eq a b = text_eq a b", "", "abbrev pub str_is_empty : List ℕ → Bool", "str_is_empty [] = true", "str_is_empty (_ ∷ _) = false", "", "pub data ConfigSource : Type 0 where", "  NoConfig : ConfigSource", "  JsoncConfig : ConfigSource", "  JsonConfig : ConfigSource", "", "pub data TriFlag : Type 0 where", "  FlagUnset : TriFlag", "  FlagOn : TriFlag", "  FlagOff : TriFlag", "", "pub data EnvBoolParse : Type 0 where", "  EnvAbsent : EnvBoolParse", "  EnvTrue : EnvBoolParse", "  EnvFalse : EnvBoolParse", "  EnvGarbage : EnvBoolParse", "", "pub data AuthKind : Type 0 where", "  GeminiKey : AuthKind", "  AgentPlatform : AuthKind", "  OauthPersonal : AuthKind", "  OauthBusiness : AuthKind", "", "pub data AuthSetting : Type 0 where", "  AuthUnset : AuthSetting", "  AuthValid : AuthKind → AuthSetting", "  AuthInvalid : AuthSetting", "", "pub data DenyCode : Type 0 where", "  DenyNone : DenyCode", "  DenyInvalidAuth : DenyCode", "  DenyDisabled : DenyCode", "  DenyNotOptedIn : DenyCode", "  DenyEnvGarbage : DenyCode", "", "pub data GateVerdict : Type 0 where", "  GateAllow : AuthKind → GateVerdict", "  GateDeny : DenyCode → GateVerdict", "", "pub data ProviderOp : Type 0 where", "  OpAvailability : ProviderOp", "  OpAuthCheck : ProviderOp", "  OpResolveAmbient : ProviderOp", "  OpLogin : ProviderOp", "  OpRefreshToken : ProviderOp", "  OpRefreshModels : ProviderOp", "  OpFallback : ProviderOp", "  OpStream : ProviderOp", "", "pub data CacheAction : Type 0 where", "  UseCached : CacheAction", "  RunProbe : CacheAction", "", "pub data ModelRefreshSource : Type 0 where", "  RefreshUseProbed : ModelRefreshSource", "  RefreshUseDisk : ModelRefreshSource", "  RefreshRunProbe : ModelRefreshSource", "  RefreshUseStatic : ModelRefreshSource", "", "pub data ExeSlot : Type 0 where", "  ExeMissing : ExeSlot", "  ExePresent : ExeSlot", "  ExeNotExecutable : ExeSlot", "", "pub data ExeDecision : Type 0 where", "  ExeUseEnv : ExeDecision", "  ExeUseSetting : ExeDecision", "  ExeSearchPath : ExeDecision", "  ExeFailClosed : ExeDecision", "", "pub data ResumeSetting : Type 0 where", "  ResumeAuto : ResumeSetting", "  ResumeOff : ResumeSetting", "", "unfoldable pub resolve_global_source : Bool → Bool → ConfigSource", "resolve_global_source has_jsonc has_json = (elim (has_jsonc) [ true ↦ JsoncConfig | false ↦ (elim (has_json) [ true ↦ JsonConfig | false ↦ NoConfig ]) ])", "", "unfoldable pub merge_env_enabled : TriFlag → EnvBoolParse → TriFlag", "merge_env_enabled global_flag env_flag = (elim (env_flag) [ EnvTrue ↦ FlagOn | EnvFalse ↦ FlagOff | EnvGarbage ↦ FlagOff | EnvAbsent ↦ global_flag ])", "", "unfoldable pub merge_auth_setting : AuthSetting → AuthSetting → AuthSetting", "merge_auth_setting global_auth env_auth = (elim (env_auth) [ AuthUnset ↦ global_auth | AuthValid b2r_local0 ↦ (AuthValid (b2r_local0)) | AuthInvalid ↦ AuthInvalid ])", "", "unfoldable pub effective_auth_kind : AuthSetting → AuthKind", "effective_auth_kind setting = (elim (setting) [ AuthValid b2r_local1 ↦ b2r_local1 | AuthUnset ↦ GeminiKey | AuthInvalid ↦ GeminiKey ])", "", "unfoldable pub gate_with_kind : AuthKind → EnvBoolParse → TriFlag → Bool → GateVerdict", "gate_with_kind kind env_flag global_flag has_sentinel = (elim (env_flag) [ EnvGarbage ↦ (GateDeny (DenyEnvGarbage)) | EnvFalse ↦ (GateDeny (DenyDisabled)) | EnvTrue ↦ (GateAllow (kind)) | EnvAbsent ↦ (elim (global_flag) [ FlagOff ↦ (GateDeny (DenyDisabled)) | FlagOn ↦ (GateAllow (kind)) | FlagUnset ↦ (elim (has_sentinel) [ true ↦ (GateAllow (kind)) | false ↦ (GateDeny (DenyNotOptedIn)) ]) ]) ])", "", "unfoldable pub decide_provider_gate : ProviderOp → AuthSetting → TriFlag → EnvBoolParse → Bool → GateVerdict", "decide_provider_gate op auth global_flag env_flag has_sentinel = (elim (auth) [ AuthInvalid ↦ (GateDeny (DenyInvalidAuth)) | AuthUnset ↦ (gate_with_kind (GeminiKey) (env_flag) (global_flag) (has_sentinel)) | AuthValid b2r_local2 ↦ (gate_with_kind (b2r_local2) (env_flag) (global_flag) (has_sentinel)) ])", "", "unfoldable pub decide_subscription_enabled : TriFlag → EnvBoolParse → AuthSetting → Bool → TriFlag → EnvBoolParse → Bool", "decide_subscription_enabled provider_flag provider_env provider_auth has_sentinel sub_flag sub_env = (elim (sub_flag) [ FlagOn ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ true ]) | FlagOff ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) | FlagUnset ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) ])", "", "unfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction", "decide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])", "", "unfoldable pub model_cache_meta_matches : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool", "model_cache_meta_matches schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches = ((schema_ok) && (((exe_known) && (((exe_matches) && (((mtime_known) && (((mtime_matches) && (((auth_known) && (auth_matches))))))))))))", "", "unfoldable pub decide_model_cache_action : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction", "decide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches now fetched_at ttl = (decide_cache_action (forced) (has_entries) ((model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches))) (now) (fetched_at) (ttl))", "", "unfoldable pub decide_model_refresh_source : Bool → Bool → Bool → Bool → CacheAction → Bool → Bool → ℕ → ℕ → ModelRefreshSource", "decide_model_refresh_source gate_allowed forced allow_network aborted disk_action probed_ok probed_meta_matches probed_at disk_at = (elim (gate_allowed) [ false ↦ RefreshUseStatic | true ↦ (elim (forced) [ true ↦ (cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)) | false ↦ (elim (disk_action) [ UseCached ↦ (cond (((((probed_ok) && (probed_meta_matches))) && ((ltb (disk_at) (probed_at))))) (RefreshUseProbed) (RefreshUseDisk)) | RunProbe ↦ (cond (((probed_ok) && (probed_meta_matches))) (RefreshUseProbed) ((cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)))) ]) ]) ])", "", "unfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision", "decide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])", "", "unfoldable pub should_resume_conversation : ResumeSetting → Bool → Bool", "should_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])", "", "unfoldable pub is_gate_allow : GateVerdict → Bool", "is_gate_allow v = (elim (v) [ GateAllow b2r_local168 ↦ true | GateDeny b2r_local169 ↦ false ])"] : List<&2, String>}:
   {==}
 
 def spec_parts() -> List<&2, SpecPart>:
@@ -1346,7 +1357,7 @@ def laws_rt_0() -> List<&2, Part>:
     Note{"// `(x : T) →` means for every x of type T. Any other `p →` means if p."},
     Note{"// `a ≡ b` means a equals b."},
     Note{""},
-    Specs{"senpi_policy", [["AuthInvalid", "AuthSetting", "AuthValid", "DenyDisabled", "DenyInvalidAuth"], ["EnvAbsent", "EnvBoolParse", "EnvFalse", "EnvGarbage", "ExeFailClosed", "ExeMissing"], ["ExeNotExecutable", "ExeSlot", "FlagOff", "FlagOn", "FlagUnset", "GateAllow", "GateDeny"], ["JsonConfig", "JsoncConfig", "NoConfig", "OauthBusiness", "OauthPersonal", "ProviderOp"], ["RunProbe", "TriFlag", "decide_cache_action", "decide_executable"], ["decide_provider_gate", "decide_subscription_enabled", "is_gate_allow"], ["resolve_global_source"]]},
+    Specs{"senpi_policy", [["AuthInvalid", "AuthSetting", "AuthValid", "CacheAction", "DenyDisabled"], ["DenyInvalidAuth", "EnvAbsent", "EnvBoolParse", "EnvFalse", "EnvGarbage"], ["ExeFailClosed", "ExeMissing", "ExeNotExecutable", "ExeSlot", "FlagOff", "FlagOn"], ["FlagUnset", "GateAllow", "GateDeny", "JsonConfig", "JsoncConfig", "NoConfig"], ["OauthBusiness", "OauthPersonal", "ProviderOp", "RefreshRunProbe", "RefreshUseDisk"], ["RefreshUseProbed", "RefreshUseStatic", "RunProbe", "TriFlag", "UseCached"], ["decide_cache_action", "decide_executable", "decide_model_cache_action"], ["decide_model_refresh_source", "decide_provider_gate"], ["decide_subscription_enabled", "is_gate_allow", "resolve_global_source"]]},
     Has{KLaw{[], "jsonc_dominates_json", None{}, ["", "        (has_json : Bool) →", "        resolve_global_source true has_json ≡ JsoncConfig", "    "]}},
     Has{KLaw{[], "json_when_no_jsonc", None{}, ["", "        resolve_global_source false true ≡ JsonConfig", "    "]}},
     Has{KLaw{[], "no_config_when_neither", None{}, ["", "        resolve_global_source false false ≡ NoConfig", "    "]}},
@@ -1367,19 +1378,39 @@ def laws_rt_0() -> List<&2, Part>:
     Has{KLaw{[], "oauth_personal_allowed_when_enabled", None{}, ["", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthPersonal) FlagOn EnvAbsent sentinel", "        ≡ GateAllow OauthPersonal", "    "]}},
     Has{KLaw{[], "oauth_business_allowed_when_enabled", None{}, ["", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOn EnvAbsent sentinel", "        ≡ GateAllow OauthBusiness", "    "]}},
     Has{KLaw{[], "oauth_personal_denied_when_disabled", None{}, ["", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthPersonal) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    "]}},
-    Has{KLaw{[], "oauth_business_denied_when_disabled", None{}, ["", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    "]}}
+    Has{KLaw{[], "oauth_business_denied_when_disabled", None{}, ["", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    "]}},
+    Has{KLaw{[], "model_cache_mtime_mismatch_runs_probe", None{}, ["", "        (forced has_entries schema_ok exe_known exe_matches mtime_known auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            exe_matches", "            mtime_known", "            false", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    "]}},
+    Has{KLaw{[], "model_cache_exe_mismatch_runs_probe", None{}, ["", "        (forced has_entries schema_ok exe_known mtime_known mtime_matches auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            false", "            mtime_known", "            mtime_matches", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    "]}},
+    Has{KLaw{[], "model_cache_auth_mismatch_runs_probe", None{}, ["", "        (forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            exe_matches", "            mtime_known", "            mtime_matches", "            auth_known", "            false", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    "]}},
+    Has{KLaw{[], "model_cache_legacy_schema_runs_probe", None{}, ["", "        (forced has_entries exe_known exe_matches mtime_known mtime_matches auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            false", "            exe_known", "            exe_matches", "            mtime_known", "            mtime_matches", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    "]}},
+    Has{KLaw{[], "model_cache_unknown_mtime_runs_probe", None{}, ["", "        (forced has_entries schema_ok exe_known exe_matches mtime_matches auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            exe_matches", "            false", "            mtime_matches", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    "]}}
   ]
 
-def laws_rt_text_0() -> {show_parts(laws_rt_0()) == ["// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.", "//", "// `(x : T) →` means for every x of type T. Any other `p →` means if p.", "// `a ≡ b` means a equals b.", "", "ghost {", "    from Rattle.senpi_policy.specs use", "        AuthInvalid, AuthSetting, AuthValid, DenyDisabled, DenyInvalidAuth,", "        EnvAbsent, EnvBoolParse, EnvFalse, EnvGarbage, ExeFailClosed, ExeMissing,", "        ExeNotExecutable, ExeSlot, FlagOff, FlagOn, FlagUnset, GateAllow, GateDeny,", "        JsonConfig, JsoncConfig, NoConfig, OauthBusiness, OauthPersonal, ProviderOp,", "        RunProbe, TriFlag, decide_cache_action, decide_executable,", "        decide_provider_gate, decide_subscription_enabled, is_gate_allow,", "        resolve_global_source", "};", "", "#[total]", "pub fn jsonc_dominates_json()", "    ensures {", "        (has_json : Bool) →", "        resolve_global_source true has_json ≡ JsoncConfig", "    }", "{}", "", "#[total]", "pub fn json_when_no_jsonc()", "    ensures {", "        resolve_global_source false true ≡ JsonConfig", "    }", "{}", "", "#[total]", "pub fn no_config_when_neither()", "    ensures {", "        resolve_global_source false false ≡ NoConfig", "    }", "{}", "", "#[total]", "pub fn invalid_auth_always_denies()", "    ensures {", "        (op : ProviderOp) → (gflag : TriFlag) → (eflag : EnvBoolParse) →", "        (sentinel : Bool) →", "        decide_provider_gate op AuthInvalid gflag eflag sentinel", "        ≡ GateDeny DenyInvalidAuth", "    }", "{}", "", "#[total]", "pub fn env_garbage_fails_closed_provider()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) → (gflag : TriFlag) →", "        (sentinel : Bool) →", "        is_gate_allow (decide_provider_gate op auth gflag EnvGarbage sentinel)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn env_garbage_fails_closed_sub()", "    ensures {", "        (pflag : TriFlag) → (penv : EnvBoolParse) → (pauth : AuthSetting) →", "        (sentinel : Bool) → (sflag : TriFlag) →", "        decide_subscription_enabled pflag penv pauth sentinel sflag EnvGarbage", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn explicit_disable_dominates_sentinel()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) → (sentinel : Bool) →", "        is_gate_allow (decide_provider_gate op auth FlagOff EnvAbsent sentinel)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn env_false_dominates_global_on()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) → (sentinel : Bool) →", "        is_gate_allow (decide_provider_gate op auth FlagOn EnvFalse sentinel)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn default_off_without_sentinel()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) →", "        is_gate_allow (decide_provider_gate op auth FlagUnset EnvAbsent false)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn subscription_non_interference()", "    ensures {", "        (pflag1 pflag2 : TriFlag) → (penv1 penv2 : EnvBoolParse) →", "        (pauth1 pauth2 : AuthSetting) → (s1 s2 : Bool) → (sflag : TriFlag) →", "        (senv : EnvBoolParse) →", "        decide_subscription_enabled pflag1 penv1 pauth1 s1 sflag senv", "        ≡ decide_subscription_enabled pflag2 penv2 pauth2 s2 sflag senv", "    }", "{}", "", "#[total]", "pub fn sub_default_off()", "    ensures {", "        (pflag : TriFlag) → (penv : EnvBoolParse) → (pauth : AuthSetting) →", "        (sentinel : Bool) →", "        decide_subscription_enabled pflag penv pauth sentinel FlagUnset EnvAbsent", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn cache_forced_runs_probe()", "    ensures {", "        (ok meta : Bool) → (now checked ttl : ℕ) →", "        decide_cache_action true ok meta now checked ttl ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn cache_meta_mismatch_runs_probe()", "    ensures {", "        (forced ok : Bool) → (now checked ttl : ℕ) →", "        decide_cache_action forced ok false now checked ttl ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn cache_clock_skew_runs_probe()", "    ensures {", "        (forced ok meta : Bool) → (now gap ttl : ℕ) →", "        decide_cache_action forced ok meta now (now + (1 + gap)) ttl ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn cache_expired_runs_probe()", "    ensures {", "        (forced ok meta : Bool) → (checked ttl extra : ℕ) →", "        decide_cache_action forced ok meta (checked + (ttl + extra)) checked ttl", "        ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn explicit_exe_env_fails_closed()", "    ensures {", "        (s : ExeSlot) →", "        decide_executable ExeNotExecutable s ≡ ExeFailClosed", "    }", "{}", "", "#[total]", "pub fn explicit_exe_setting_fails_closed()", "    ensures {", "        decide_executable ExeMissing ExeNotExecutable ≡ ExeFailClosed", "    }", "{}", "", "#[total]", "pub fn oauth_personal_allowed_when_enabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthPersonal) FlagOn EnvAbsent sentinel", "        ≡ GateAllow OauthPersonal", "    }", "{}", "", "#[total]", "pub fn oauth_business_allowed_when_enabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOn EnvAbsent sentinel", "        ≡ GateAllow OauthBusiness", "    }", "{}", "", "#[total]", "pub fn oauth_personal_denied_when_disabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthPersonal) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    }", "{}", "", "#[total]", "pub fn oauth_business_denied_when_disabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    }", "{}", ""] : List<&2, String>}:
+def laws_rt_text_0() -> {show_parts(laws_rt_0()) == ["// Generated from LAWS.bend by bend2rattle. Edit that file, not this one.", "//", "// `(x : T) →` means for every x of type T. Any other `p →` means if p.", "// `a ≡ b` means a equals b.", "", "ghost {", "    from Rattle.senpi_policy.specs use", "        AuthInvalid, AuthSetting, AuthValid, CacheAction, DenyDisabled,", "        DenyInvalidAuth, EnvAbsent, EnvBoolParse, EnvFalse, EnvGarbage,", "        ExeFailClosed, ExeMissing, ExeNotExecutable, ExeSlot, FlagOff, FlagOn,", "        FlagUnset, GateAllow, GateDeny, JsonConfig, JsoncConfig, NoConfig,", "        OauthBusiness, OauthPersonal, ProviderOp, RefreshRunProbe, RefreshUseDisk,", "        RefreshUseProbed, RefreshUseStatic, RunProbe, TriFlag, UseCached,", "        decide_cache_action, decide_executable, decide_model_cache_action,", "        decide_model_refresh_source, decide_provider_gate,", "        decide_subscription_enabled, is_gate_allow, resolve_global_source", "};", "", "#[total]", "pub fn jsonc_dominates_json()", "    ensures {", "        (has_json : Bool) →", "        resolve_global_source true has_json ≡ JsoncConfig", "    }", "{}", "", "#[total]", "pub fn json_when_no_jsonc()", "    ensures {", "        resolve_global_source false true ≡ JsonConfig", "    }", "{}", "", "#[total]", "pub fn no_config_when_neither()", "    ensures {", "        resolve_global_source false false ≡ NoConfig", "    }", "{}", "", "#[total]", "pub fn invalid_auth_always_denies()", "    ensures {", "        (op : ProviderOp) → (gflag : TriFlag) → (eflag : EnvBoolParse) →", "        (sentinel : Bool) →", "        decide_provider_gate op AuthInvalid gflag eflag sentinel", "        ≡ GateDeny DenyInvalidAuth", "    }", "{}", "", "#[total]", "pub fn env_garbage_fails_closed_provider()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) → (gflag : TriFlag) →", "        (sentinel : Bool) →", "        is_gate_allow (decide_provider_gate op auth gflag EnvGarbage sentinel)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn env_garbage_fails_closed_sub()", "    ensures {", "        (pflag : TriFlag) → (penv : EnvBoolParse) → (pauth : AuthSetting) →", "        (sentinel : Bool) → (sflag : TriFlag) →", "        decide_subscription_enabled pflag penv pauth sentinel sflag EnvGarbage", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn explicit_disable_dominates_sentinel()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) → (sentinel : Bool) →", "        is_gate_allow (decide_provider_gate op auth FlagOff EnvAbsent sentinel)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn env_false_dominates_global_on()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) → (sentinel : Bool) →", "        is_gate_allow (decide_provider_gate op auth FlagOn EnvFalse sentinel)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn default_off_without_sentinel()", "    ensures {", "        (op : ProviderOp) → (auth : AuthSetting) →", "        is_gate_allow (decide_provider_gate op auth FlagUnset EnvAbsent false)", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn subscription_non_interference()", "    ensures {", "        (pflag1 pflag2 : TriFlag) → (penv1 penv2 : EnvBoolParse) →", "        (pauth1 pauth2 : AuthSetting) → (s1 s2 : Bool) → (sflag : TriFlag) →", "        (senv : EnvBoolParse) →", "        decide_subscription_enabled pflag1 penv1 pauth1 s1 sflag senv", "        ≡ decide_subscription_enabled pflag2 penv2 pauth2 s2 sflag senv", "    }", "{}", "", "#[total]", "pub fn sub_default_off()", "    ensures {", "        (pflag : TriFlag) → (penv : EnvBoolParse) → (pauth : AuthSetting) →", "        (sentinel : Bool) →", "        decide_subscription_enabled pflag penv pauth sentinel FlagUnset EnvAbsent", "        ≡ false", "    }", "{}", "", "#[total]", "pub fn cache_forced_runs_probe()", "    ensures {", "        (ok meta : Bool) → (now checked ttl : ℕ) →", "        decide_cache_action true ok meta now checked ttl ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn cache_meta_mismatch_runs_probe()", "    ensures {", "        (forced ok : Bool) → (now checked ttl : ℕ) →", "        decide_cache_action forced ok false now checked ttl ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn cache_clock_skew_runs_probe()", "    ensures {", "        (forced ok meta : Bool) → (now gap ttl : ℕ) →", "        decide_cache_action forced ok meta now (now + (1 + gap)) ttl ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn cache_expired_runs_probe()", "    ensures {", "        (forced ok meta : Bool) → (checked ttl extra : ℕ) →", "        decide_cache_action forced ok meta (checked + (ttl + extra)) checked ttl", "        ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn explicit_exe_env_fails_closed()", "    ensures {", "        (s : ExeSlot) →", "        decide_executable ExeNotExecutable s ≡ ExeFailClosed", "    }", "{}", "", "#[total]", "pub fn explicit_exe_setting_fails_closed()", "    ensures {", "        decide_executable ExeMissing ExeNotExecutable ≡ ExeFailClosed", "    }", "{}", "", "#[total]", "pub fn oauth_personal_allowed_when_enabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthPersonal) FlagOn EnvAbsent sentinel", "        ≡ GateAllow OauthPersonal", "    }", "{}", "", "#[total]", "pub fn oauth_business_allowed_when_enabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOn EnvAbsent sentinel", "        ≡ GateAllow OauthBusiness", "    }", "{}", "", "#[total]", "pub fn oauth_personal_denied_when_disabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthPersonal) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    }", "{}", "", "#[total]", "pub fn oauth_business_denied_when_disabled()", "    ensures {", "        (op : ProviderOp) → (sentinel : Bool) →", "        decide_provider_gate op (AuthValid OauthBusiness) FlagOff EnvAbsent sentinel", "        ≡ GateDeny DenyDisabled", "    }", "{}", "", "#[total]", "pub fn model_cache_mtime_mismatch_runs_probe()", "    ensures {", "        (forced has_entries schema_ok exe_known exe_matches mtime_known auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            exe_matches", "            mtime_known", "            false", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn model_cache_exe_mismatch_runs_probe()", "    ensures {", "        (forced has_entries schema_ok exe_known mtime_known mtime_matches auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            false", "            mtime_known", "            mtime_matches", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn model_cache_auth_mismatch_runs_probe()", "    ensures {", "        (forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            exe_matches", "            mtime_known", "            mtime_matches", "            auth_known", "            false", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn model_cache_legacy_schema_runs_probe()", "    ensures {", "        (forced has_entries exe_known exe_matches mtime_known mtime_matches auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            false", "            exe_known", "            exe_matches", "            mtime_known", "            mtime_matches", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    }", "{}", "", "#[total]", "pub fn model_cache_unknown_mtime_runs_probe()", "    ensures {", "        (forced has_entries schema_ok exe_known exe_matches mtime_matches auth_known auth_matches : Bool) →", "        (now fetched_at ttl : ℕ) →", "        decide_model_cache_action", "            forced", "            has_entries", "            schema_ok", "            exe_known", "            exe_matches", "            false", "            mtime_matches", "            auth_known", "            auth_matches", "            now", "            fetched_at", "            ttl", "        ≡ RunProbe", "    }", "{}", ""] : List<&2, String>}:
+  {==}
+
+def laws_rt_1() -> List<&2, Part>:
+  [
+    Has{KLaw{[], "model_cache_valid_within_ttl_uses_cached", None{}, ["", "        (fetched_at elapsed rem : ℕ) →", "        decide_model_cache_action", "            false", "            true", "            true", "            true", "            true", "            true", "            true", "            true", "            true", "            (fetched_at + elapsed)", "            fetched_at", "            (elapsed + (1 + rem))", "        ≡ UseCached", "    "]}},
+    Has{KLaw{[], "refresh_denied_gate_uses_static", None{}, ["", "        (forced allow_network aborted : Bool) → (disk_action : CacheAction) →", "        (probed_ok probed_meta : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            false", "            forced", "            allow_network", "            aborted", "            disk_action", "            probed_ok", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshUseStatic", "    "]}},
+    Has{KLaw{[], "refresh_forced_with_network_runs_probe", None{}, ["", "        (disk_action : CacheAction) → (probed_ok probed_meta : Bool) →", "        (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            true", "            true", "            false", "            disk_action", "            probed_ok", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshRunProbe", "    "]}},
+    Has{KLaw{[], "refresh_forced_aborted_never_probes", None{}, ["", "        (allow_network : Bool) → (disk_action : CacheAction) →", "        (probed_ok probed_meta : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            true", "            allow_network", "            true", "            disk_action", "            probed_ok", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshUseStatic", "    "]}},
+    Has{KLaw{[], "refresh_probed_newer_beats_disk", None{}, ["", "        (allow_network aborted : Bool) → (disk_at gap : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            allow_network", "            aborted", "            UseCached", "            true", "            true", "            (disk_at + (1 + gap))", "            disk_at", "        ≡ RefreshUseProbed", "    "]}},
+    Has{KLaw{[], "refresh_stale_disk_uses_matching_probed", None{}, ["", "        (allow_network aborted : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            allow_network", "            aborted", "            RunProbe", "            true", "            true", "            probed_at", "            disk_at", "        ≡ RefreshUseProbed", "    "]}},
+    Has{KLaw{[], "refresh_valid_disk_without_probed_uses_disk", None{}, ["", "        (allow_network aborted probed_meta : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            allow_network", "            aborted", "            UseCached", "            false", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshUseDisk", "    "]}},
+    Has{KLaw{[], "refresh_stale_disk_mismatched_probe_runs_probe", None{}, ["", "        (probed_ok : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            true", "            false", "            RunProbe", "            probed_ok", "            false", "            probed_at", "            disk_at", "        ≡ RefreshRunProbe", "    "]}}
+  ]
+
+def laws_rt_text_1() -> {show_parts(laws_rt_1()) == ["#[total]", "pub fn model_cache_valid_within_ttl_uses_cached()", "    ensures {", "        (fetched_at elapsed rem : ℕ) →", "        decide_model_cache_action", "            false", "            true", "            true", "            true", "            true", "            true", "            true", "            true", "            true", "            (fetched_at + elapsed)", "            fetched_at", "            (elapsed + (1 + rem))", "        ≡ UseCached", "    }", "{}", "", "#[total]", "pub fn refresh_denied_gate_uses_static()", "    ensures {", "        (forced allow_network aborted : Bool) → (disk_action : CacheAction) →", "        (probed_ok probed_meta : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            false", "            forced", "            allow_network", "            aborted", "            disk_action", "            probed_ok", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshUseStatic", "    }", "{}", "", "#[total]", "pub fn refresh_forced_with_network_runs_probe()", "    ensures {", "        (disk_action : CacheAction) → (probed_ok probed_meta : Bool) →", "        (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            true", "            true", "            false", "            disk_action", "            probed_ok", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshRunProbe", "    }", "{}", "", "#[total]", "pub fn refresh_forced_aborted_never_probes()", "    ensures {", "        (allow_network : Bool) → (disk_action : CacheAction) →", "        (probed_ok probed_meta : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            true", "            allow_network", "            true", "            disk_action", "            probed_ok", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshUseStatic", "    }", "{}", "", "#[total]", "pub fn refresh_probed_newer_beats_disk()", "    ensures {", "        (allow_network aborted : Bool) → (disk_at gap : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            allow_network", "            aborted", "            UseCached", "            true", "            true", "            (disk_at + (1 + gap))", "            disk_at", "        ≡ RefreshUseProbed", "    }", "{}", "", "#[total]", "pub fn refresh_stale_disk_uses_matching_probed()", "    ensures {", "        (allow_network aborted : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            allow_network", "            aborted", "            RunProbe", "            true", "            true", "            probed_at", "            disk_at", "        ≡ RefreshUseProbed", "    }", "{}", "", "#[total]", "pub fn refresh_valid_disk_without_probed_uses_disk()", "    ensures {", "        (allow_network aborted probed_meta : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            allow_network", "            aborted", "            UseCached", "            false", "            probed_meta", "            probed_at", "            disk_at", "        ≡ RefreshUseDisk", "    }", "{}", "", "#[total]", "pub fn refresh_stale_disk_mismatched_probe_runs_probe()", "    ensures {", "        (probed_ok : Bool) → (probed_at disk_at : ℕ) →", "        decide_model_refresh_source", "            true", "            false", "            true", "            false", "            RunProbe", "            probed_ok", "            false", "            probed_at", "            disk_at", "        ≡ RefreshRunProbe", "    }", "{}", ""] : List<&2, String>}:
   {==}
 
 def laws_rt() -> List<&2, Part>:
-  laws_rt_0()
+  List.append(&2, Part, laws_rt_0(), laws_rt_1())
 
 def laws_rt_closed() -> {parts_ok(laws_rt(), "senpi_policy") == True{} : Bool}:
   {==}
 
-def laws_rt_names() -> {rust_names(laws_in(laws_rt())) == ["jsonc_dominates_json", "json_when_no_jsonc", "no_config_when_neither", "invalid_auth_always_denies", "env_garbage_fails_closed_provider", "env_garbage_fails_closed_sub", "explicit_disable_dominates_sentinel", "env_false_dominates_global_on", "default_off_without_sentinel", "subscription_non_interference", "sub_default_off", "cache_forced_runs_probe", "cache_meta_mismatch_runs_probe", "cache_clock_skew_runs_probe", "cache_expired_runs_probe", "explicit_exe_env_fails_closed", "explicit_exe_setting_fails_closed", "oauth_personal_allowed_when_enabled", "oauth_business_allowed_when_enabled", "oauth_personal_denied_when_disabled", "oauth_business_denied_when_disabled"] : List<&2, String>}:
+def laws_rt_names() -> {rust_names(laws_in(laws_rt())) == ["jsonc_dominates_json", "json_when_no_jsonc", "no_config_when_neither", "invalid_auth_always_denies", "env_garbage_fails_closed_provider", "env_garbage_fails_closed_sub", "explicit_disable_dominates_sentinel", "env_false_dominates_global_on", "default_off_without_sentinel", "subscription_non_interference", "sub_default_off", "cache_forced_runs_probe", "cache_meta_mismatch_runs_probe", "cache_clock_skew_runs_probe", "cache_expired_runs_probe", "explicit_exe_env_fails_closed", "explicit_exe_setting_fails_closed", "oauth_personal_allowed_when_enabled", "oauth_business_allowed_when_enabled", "oauth_personal_denied_when_disabled", "oauth_business_denied_when_disabled", "model_cache_mtime_mismatch_runs_probe", "model_cache_exe_mismatch_runs_probe", "model_cache_auth_mismatch_runs_probe", "model_cache_legacy_schema_runs_probe", "model_cache_unknown_mtime_runs_probe", "model_cache_valid_within_ttl_uses_cached", "refresh_denied_gate_uses_static", "refresh_forced_with_network_runs_probe", "refresh_forced_aborted_never_probes", "refresh_probed_newer_beats_disk", "refresh_stale_disk_uses_matching_probed", "refresh_valid_disk_without_probed_uses_disk", "refresh_stale_disk_mismatched_probe_runs_probe"] : List<&2, String>}:
   {==}
 
 # ---------------------------------------------------------------------------
@@ -1404,13 +1435,15 @@ type OpsG1 is Data:
     -o_or: Bool -> Bool -> Bool,
     -f_decide_cache_action: Bool -> Bool -> Bool -> Nat -> Nat -> Nat -> K.CacheAction,
     -f_decide_executable: K.ExeSlot -> K.ExeSlot -> K.ExeDecision,
-    -f_decide_provider_gate: K.ProviderOp -> K.AuthSetting -> K.TriFlag -> K.EnvBoolParse -> Bool -> K.GateVerdict,
-    -f_decide_subscription_enabled: K.TriFlag -> K.EnvBoolParse -> K.AuthSetting -> Bool -> K.TriFlag -> K.EnvBoolParse -> Bool,
-    -f_is_gate_allow: K.GateVerdict -> Bool
+    -f_decide_model_cache_action: Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Nat -> Nat -> Nat -> K.CacheAction,
+    -f_decide_model_refresh_source: Bool -> Bool -> Bool -> Bool -> K.CacheAction -> Bool -> Bool -> Nat -> Nat -> K.ModelRefreshSource,
+    -f_decide_provider_gate: K.ProviderOp -> K.AuthSetting -> K.TriFlag -> K.EnvBoolParse -> Bool -> K.GateVerdict
   }
 
 type OpsG2 is Data:
   OpsG2{
+    -f_decide_subscription_enabled: K.TriFlag -> K.EnvBoolParse -> K.AuthSetting -> Bool -> K.TriFlag -> K.EnvBoolParse -> Bool,
+    -f_is_gate_allow: K.GateVerdict -> Bool,
     -f_resolve_global_source: Bool -> Bool -> K.ConfigSource
   }
 
@@ -1420,8 +1453,8 @@ type Ops is Data:
 def real_ops() -> Ops:
   Ops{
     OpsG0{v0 => v1 => Nat.is_le(v0, v1), v0 => v1 => Nat.is_lt(v0, v1), v0 => v1 => Nat.is_eq(v0, v1), v0 => v1 => Nat.min(v0, v1), v0 => v1 => Nat.max(v0, v1), v0 => Bool.not(v0), v0 => v1 => Nat.add(v0, v1), v0 => v1 => Nat.sub(v0, v1)},
-    OpsG1{v0 => v1 => Nat.mul(v0, v1), v0 => v1 => Bool.and(v0, v1), v0 => v1 => Bool.or(v0, v1), v0 => v1 => v2 => v3 => v4 => v5 => K.decide_cache_action(v0, v1, v2, v3, v4, v5), v0 => v1 => K.decide_executable(v0, v1), v0 => v1 => v2 => v3 => v4 => K.decide_provider_gate(v0, v1, v2, v3, v4), v0 => v1 => v2 => v3 => v4 => v5 => K.decide_subscription_enabled(v0, v1, v2, v3, v4, v5), v0 => L.is_gate_allow(v0)},
-    OpsG2{v0 => v1 => K.resolve_global_source(v0, v1)}
+    OpsG1{v0 => v1 => Nat.mul(v0, v1), v0 => v1 => Bool.and(v0, v1), v0 => v1 => Bool.or(v0, v1), v0 => v1 => v2 => v3 => v4 => v5 => K.decide_cache_action(v0, v1, v2, v3, v4, v5), v0 => v1 => K.decide_executable(v0, v1), v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => v11 => K.decide_model_cache_action(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11), v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => K.decide_model_refresh_source(v0, v1, v2, v3, v4, v5, v6, v7, v8), v0 => v1 => v2 => v3 => v4 => K.decide_provider_gate(v0, v1, v2, v3, v4)},
+    OpsG2{v0 => v1 => v2 => v3 => v4 => v5 => K.decide_subscription_enabled(v0, v1, v2, v3, v4, v5), v0 => L.is_gate_allow(v0), v0 => v1 => K.resolve_global_source(v0, v1)}
   }
 
 def AddOne_g(gg: OpsG0) -> Type:
@@ -1445,6 +1478,7 @@ type Ty is Data:
   T_ExeDecision{}
   T_ExeSlot{}
   T_GateVerdict{}
+  T_ModelRefreshSource{}
   T_ProviderOp{}
   T_TriFlag{}
 
@@ -1462,6 +1496,7 @@ def El(ops: Ops, t: Ty) -> Type:
     case T_ExeDecision{}: K.ExeDecision
     case T_ExeSlot{}: K.ExeSlot
     case T_GateVerdict{}: K.GateVerdict
+    case T_ModelRefreshSource{}: K.ModelRefreshSource
     case T_ProviderOp{}: K.ProviderOp
     case T_TriFlag{}: K.TriFlag
 
@@ -1484,6 +1519,7 @@ def ty_name(t: Ty) -> String:
     case T_ExeDecision{}: "ExeDecision"
     case T_ExeSlot{}: "ExeSlot"
     case T_GateVerdict{}: "GateVerdict"
+    case T_ModelRefreshSource{}: "ModelRefreshSource"
     case T_ProviderOp{}: "ProviderOp"
     case T_TriFlag{}: "TriFlag"
 
@@ -1519,7 +1555,7 @@ def rt_type_of_n_4(+s: String) -> Ty:
     case SCon{Chr{c}, r}: rt_type_of_go_5(c, r)
 
 def rt_type_of_go_1(+c: U32, +r: String) -> Ty:
-  Bool.pick(Ty, U32.is_lt(c, 69), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_lt(c, 66), Bool.pick(Ty, U32.is_eq(c, 65), rt_type_of_n_2(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 66), Bool.pick(Ty, String.eq(r, "ool"), Boo{}, Bad{}), Bad{})), Bool.pick(Ty, U32.is_lt(c, 68), Bool.pick(Ty, U32.is_eq(c, 67), rt_type_of_n_3(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 68), Bool.pick(Ty, String.eq(r, "enyCode"), T_DenyCode{}, Bad{}), Bad{}))), Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_lt(c, 71), Bool.pick(Ty, U32.is_eq(c, 69), rt_type_of_n_4(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 71), Bool.pick(Ty, String.eq(r, "ateVerdict"), T_GateVerdict{}, Bad{}), Bad{})), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "roviderOp"), T_ProviderOp{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_lt(c, 8469), Bool.pick(Ty, U32.is_eq(c, 84), Bool.pick(Ty, String.eq(r, "riFlag"), T_TriFlag{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 8469), Bool.pick(Ty, String.eq(r, ""), Num{}, Bad{}), Bad{})))))
+  Bool.pick(Ty, U32.is_lt(c, 71), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_lt(c, 66), Bool.pick(Ty, U32.is_eq(c, 65), rt_type_of_n_2(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 66), Bool.pick(Ty, String.eq(r, "ool"), Boo{}, Bad{}), Bad{})), Bool.pick(Ty, U32.is_lt(c, 68), Bool.pick(Ty, U32.is_eq(c, 67), rt_type_of_n_3(r), Bad{}), Bool.pick(Ty, U32.is_lt(c, 69), Bool.pick(Ty, U32.is_eq(c, 68), Bool.pick(Ty, String.eq(r, "enyCode"), T_DenyCode{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 69), rt_type_of_n_4(r), Bad{})))), Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_lt(c, 77), Bool.pick(Ty, U32.is_eq(c, 71), Bool.pick(Ty, String.eq(r, "ateVerdict"), T_GateVerdict{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 77), Bool.pick(Ty, String.eq(r, "odelRefreshSource"), T_ModelRefreshSource{}, Bad{}), Bad{})), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "roviderOp"), T_ProviderOp{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_lt(c, 8469), Bool.pick(Ty, U32.is_eq(c, 84), Bool.pick(Ty, String.eq(r, "riFlag"), T_TriFlag{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 8469), Bool.pick(Ty, String.eq(r, ""), Num{}, Bad{}), Bad{})))))
 
 def rt_type_of(+s: String) -> Ty:
   match s:
@@ -1544,7 +1580,7 @@ def bend_type_of_n_8(+s: String) -> Ty:
     case SCon{Chr{c}, r}: bend_type_of_go_9(c, r)
 
 def bend_type_of_go_5(+c: U32, +r: String) -> Ty:
-  Bool.pick(Ty, U32.is_lt(c, 69), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_eq(c, 65), bend_type_of_n_6(r), Bad{}), Bool.pick(Ty, U32.is_lt(c, 68), Bool.pick(Ty, U32.is_eq(c, 67), bend_type_of_n_7(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 68), Bool.pick(Ty, String.eq(r, "enyCode"), T_DenyCode{}, Bad{}), Bad{}))), Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_lt(c, 71), Bool.pick(Ty, U32.is_eq(c, 69), bend_type_of_n_8(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 71), Bool.pick(Ty, String.eq(r, "ateVerdict"), T_GateVerdict{}, Bad{}), Bad{})), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "roviderOp"), T_ProviderOp{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 84), Bool.pick(Ty, String.eq(r, "riFlag"), T_TriFlag{}, Bad{}), Bad{}))))
+  Bool.pick(Ty, U32.is_lt(c, 71), Bool.pick(Ty, U32.is_lt(c, 68), Bool.pick(Ty, U32.is_lt(c, 67), Bool.pick(Ty, U32.is_eq(c, 65), bend_type_of_n_6(r), Bad{}), Bool.pick(Ty, U32.is_eq(c, 67), bend_type_of_n_7(r), Bad{})), Bool.pick(Ty, U32.is_lt(c, 69), Bool.pick(Ty, U32.is_eq(c, 68), Bool.pick(Ty, String.eq(r, "enyCode"), T_DenyCode{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 69), bend_type_of_n_8(r), Bad{}))), Bool.pick(Ty, U32.is_lt(c, 80), Bool.pick(Ty, U32.is_lt(c, 77), Bool.pick(Ty, U32.is_eq(c, 71), Bool.pick(Ty, String.eq(r, "ateVerdict"), T_GateVerdict{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 77), Bool.pick(Ty, String.eq(r, "odelRefreshSource"), T_ModelRefreshSource{}, Bad{}), Bad{})), Bool.pick(Ty, U32.is_lt(c, 84), Bool.pick(Ty, U32.is_eq(c, 80), Bool.pick(Ty, String.eq(r, "roviderOp"), T_ProviderOp{}, Bad{}), Bad{}), Bool.pick(Ty, U32.is_eq(c, 84), Bool.pick(Ty, String.eq(r, "riFlag"), T_TriFlag{}, Bad{}), Bad{}))))
 
 def bend_type_of_n_4(+s: String) -> Ty:
   match s:
@@ -1622,6 +1658,11 @@ def same_T_GateVerdict(-ops: Ops, loose: Bool, -x: K.GateVerdict, v: Val<Ty, El(
     case Val{T_GateVerdict{}, y}: {x == y : K.GateVerdict}
     case _: bad_prop(loose)
 
+def same_T_ModelRefreshSource(-ops: Ops, loose: Bool, -x: K.ModelRefreshSource, v: Val<Ty, El(ops)>) -> Type:
+  match v:
+    case Val{T_ModelRefreshSource{}, y}: {x == y : K.ModelRefreshSource}
+    case _: bad_prop(loose)
+
 def same_T_ProviderOp(-ops: Ops, loose: Bool, -x: K.ProviderOp, v: Val<Ty, El(ops)>) -> Type:
   match v:
     case Val{T_ProviderOp{}, y}: {x == y : K.ProviderOp}
@@ -1645,6 +1686,7 @@ def same_val(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -
     case Val{T_ExeDecision{}, x}: same_T_ExeDecision(ops, loose, x, v)
     case Val{T_ExeSlot{}, x}: same_T_ExeSlot(ops, loose, x, v)
     case Val{T_GateVerdict{}, x}: same_T_GateVerdict(ops, loose, x, v)
+    case Val{T_ModelRefreshSource{}, x}: same_T_ModelRefreshSource(ops, loose, x, v)
     case Val{T_ProviderOp{}, x}: same_T_ProviderOp(ops, loose, x, v)
     case Val{T_TriFlag{}, x}: same_T_TriFlag(ops, loose, x, v)
     case _: bad_prop(loose)
@@ -1704,6 +1746,11 @@ def same_at_T_GateVerdict(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty
     case Val{T_GateVerdict{}, x}: same_T_GateVerdict(ops, loose, x, v)
     case _: bad_prop(loose)
 
+def same_at_T_ModelRefreshSource(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
+  match u:
+    case Val{T_ModelRefreshSource{}, x}: same_T_ModelRefreshSource(ops, loose, x, v)
+    case _: bad_prop(loose)
+
 def same_at_T_ProviderOp(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
   match u:
     case Val{T_ProviderOp{}, x}: same_T_ProviderOp(ops, loose, x, v)
@@ -1727,6 +1774,7 @@ def same_val_at(-ops: Ops, loose: Bool, ty: Ty, u: Val<Ty, El(ops)>, v: Val<Ty, 
     case T_ExeDecision{}: same_at_T_ExeDecision(ops, loose, u, v)
     case T_ExeSlot{}: same_at_T_ExeSlot(ops, loose, u, v)
     case T_GateVerdict{}: same_at_T_GateVerdict(ops, loose, u, v)
+    case T_ModelRefreshSource{}: same_at_T_ModelRefreshSource(ops, loose, u, v)
     case T_ProviderOp{}: same_at_T_ProviderOp(ops, loose, u, v)
     case T_TriFlag{}: same_at_T_TriFlag(ops, loose, u, v)
     case Bad{}: bad_prop(loose)
@@ -1786,6 +1834,11 @@ def diff_T_GateVerdict(-ops: Ops, loose: Bool, -x: K.GateVerdict, v: Val<Ty, El(
     case Val{T_GateVerdict{}, y}: {x != y : K.GateVerdict}
     case _: bad_prop(loose)
 
+def diff_T_ModelRefreshSource(-ops: Ops, loose: Bool, -x: K.ModelRefreshSource, v: Val<Ty, El(ops)>) -> Type:
+  match v:
+    case Val{T_ModelRefreshSource{}, y}: {x != y : K.ModelRefreshSource}
+    case _: bad_prop(loose)
+
 def diff_T_ProviderOp(-ops: Ops, loose: Bool, -x: K.ProviderOp, v: Val<Ty, El(ops)>) -> Type:
   match v:
     case Val{T_ProviderOp{}, y}: {x != y : K.ProviderOp}
@@ -1809,6 +1862,7 @@ def diff_val(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -
     case Val{T_ExeDecision{}, x}: diff_T_ExeDecision(ops, loose, x, v)
     case Val{T_ExeSlot{}, x}: diff_T_ExeSlot(ops, loose, x, v)
     case Val{T_GateVerdict{}, x}: diff_T_GateVerdict(ops, loose, x, v)
+    case Val{T_ModelRefreshSource{}, x}: diff_T_ModelRefreshSource(ops, loose, x, v)
     case Val{T_ProviderOp{}, x}: diff_T_ProviderOp(ops, loose, x, v)
     case Val{T_TriFlag{}, x}: diff_T_TriFlag(ops, loose, x, v)
     case _: bad_prop(loose)
@@ -1868,6 +1922,11 @@ def diff_at_T_GateVerdict(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty
     case Val{T_GateVerdict{}, x}: diff_T_GateVerdict(ops, loose, x, v)
     case _: bad_prop(loose)
 
+def diff_at_T_ModelRefreshSource(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
+  match u:
+    case Val{T_ModelRefreshSource{}, x}: diff_T_ModelRefreshSource(ops, loose, x, v)
+    case _: bad_prop(loose)
+
 def diff_at_T_ProviderOp(-ops: Ops, loose: Bool, u: Val<Ty, El(ops)>, v: Val<Ty, El(ops)>) -> Type:
   match u:
     case Val{T_ProviderOp{}, x}: diff_T_ProviderOp(ops, loose, x, v)
@@ -1891,6 +1950,7 @@ def diff_val_at(-ops: Ops, loose: Bool, ty: Ty, u: Val<Ty, El(ops)>, v: Val<Ty, 
     case T_ExeDecision{}: diff_at_T_ExeDecision(ops, loose, u, v)
     case T_ExeSlot{}: diff_at_T_ExeSlot(ops, loose, u, v)
     case T_GateVerdict{}: diff_at_T_GateVerdict(ops, loose, u, v)
+    case T_ModelRefreshSource{}: diff_at_T_ModelRefreshSource(ops, loose, u, v)
     case T_ProviderOp{}: diff_at_T_ProviderOp(ops, loose, u, v)
     case T_TriFlag{}: diff_at_T_TriFlag(ops, loose, u, v)
     case Bad{}: bad_prop(loose)
@@ -2053,6 +2113,26 @@ def c_GateAllow(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
 def c_GateDeny(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match xs:
     case Con{Val{T_DenyCode{}, a0}, Nil{}}: Val{T_GateVerdict{}, K.GateDeny{a0}}
+    case _: bad(ops)
+
+def c_RefreshUseProbed(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshUseProbed{}}
+    case _: bad(ops)
+
+def c_RefreshUseDisk(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshUseDisk{}}
+    case _: bad(ops)
+
+def c_RefreshRunProbe(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshRunProbe{}}
+    case _: bad(ops)
+
+def c_RefreshUseStatic(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshUseStatic{}}
     case _: bad(ops)
 
 def c_OpAvailability(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
@@ -2270,6 +2350,26 @@ def bc_K_GateDeny(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>
     case Con{Val{T_DenyCode{}, a0}, Nil{}}: Val{T_GateVerdict{}, K.GateDeny{a0}}
     case _: bad(ops)
 
+def bc_K_RefreshUseProbed(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshUseProbed{}}
+    case _: bad(ops)
+
+def bc_K_RefreshUseDisk(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshUseDisk{}}
+    case _: bad(ops)
+
+def bc_K_RefreshRunProbe(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshRunProbe{}}
+    case _: bad(ops)
+
+def bc_K_RefreshUseStatic(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match xs:
+    case Nil{}: Val{T_ModelRefreshSource{}, K.RefreshUseStatic{}}
+    case _: bad(ops)
+
 def bc_K_OpAvailability(-ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match xs:
     case Nil{}: Val{T_ProviderOp{}, K.OpAvailability{}}
@@ -2460,36 +2560,54 @@ def fn_decide_executable(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El
   match ops:
     case Ops{_, gg, _}: fn_decide_executable_g(ops, gg, xs)
 
+def fn_decide_model_cache_action_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match gg xs:
+    case OpsG1{_, _, _, _, _, fn, _, _} Con{Val{Boo{}, a0}, Con{Val{Boo{}, a1}, Con{Val{Boo{}, a2}, Con{Val{Boo{}, a3}, Con{Val{Boo{}, a4}, Con{Val{Boo{}, a5}, Con{Val{Boo{}, a6}, Con{Val{Boo{}, a7}, Con{Val{Boo{}, a8}, Con{Val{Num{}, a9}, Con{Val{Num{}, a10}, Con{Val{Num{}, a11}, Nil{}}}}}}}}}}}}}: Val{T_CacheAction{}, fn(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11)}
+    case _ _: bad(ops)
+
+def fn_decide_model_cache_action(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match ops:
+    case Ops{_, gg, _}: fn_decide_model_cache_action_g(ops, gg, xs)
+
+def fn_decide_model_refresh_source_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match gg xs:
+    case OpsG1{_, _, _, _, _, _, fn, _} Con{Val{Boo{}, a0}, Con{Val{Boo{}, a1}, Con{Val{Boo{}, a2}, Con{Val{Boo{}, a3}, Con{Val{T_CacheAction{}, a4}, Con{Val{Boo{}, a5}, Con{Val{Boo{}, a6}, Con{Val{Num{}, a7}, Con{Val{Num{}, a8}, Nil{}}}}}}}}}}: Val{T_ModelRefreshSource{}, fn(a0, a1, a2, a3, a4, a5, a6, a7, a8)}
+    case _ _: bad(ops)
+
+def fn_decide_model_refresh_source(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+  match ops:
+    case Ops{_, gg, _}: fn_decide_model_refresh_source_g(ops, gg, xs)
+
 def fn_decide_provider_gate_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG1{_, _, _, _, _, fn, _, _} Con{Val{T_ProviderOp{}, a0}, Con{Val{T_AuthSetting{}, a1}, Con{Val{T_TriFlag{}, a2}, Con{Val{T_EnvBoolParse{}, a3}, Con{Val{Boo{}, a4}, Nil{}}}}}}: Val{T_GateVerdict{}, fn(a0, a1, a2, a3, a4)}
+    case OpsG1{_, _, _, _, _, _, _, fn} Con{Val{T_ProviderOp{}, a0}, Con{Val{T_AuthSetting{}, a1}, Con{Val{T_TriFlag{}, a2}, Con{Val{T_EnvBoolParse{}, a3}, Con{Val{Boo{}, a4}, Nil{}}}}}}: Val{T_GateVerdict{}, fn(a0, a1, a2, a3, a4)}
     case _ _: bad(ops)
 
 def fn_decide_provider_gate(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
     case Ops{_, gg, _}: fn_decide_provider_gate_g(ops, gg, xs)
 
-def fn_decide_subscription_enabled_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+def fn_decide_subscription_enabled_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG1{_, _, _, _, _, _, fn, _} Con{Val{T_TriFlag{}, a0}, Con{Val{T_EnvBoolParse{}, a1}, Con{Val{T_AuthSetting{}, a2}, Con{Val{Boo{}, a3}, Con{Val{T_TriFlag{}, a4}, Con{Val{T_EnvBoolParse{}, a5}, Nil{}}}}}}}: Val{Boo{}, fn(a0, a1, a2, a3, a4, a5)}
+    case OpsG2{fn, _, _} Con{Val{T_TriFlag{}, a0}, Con{Val{T_EnvBoolParse{}, a1}, Con{Val{T_AuthSetting{}, a2}, Con{Val{Boo{}, a3}, Con{Val{T_TriFlag{}, a4}, Con{Val{T_EnvBoolParse{}, a5}, Nil{}}}}}}}: Val{Boo{}, fn(a0, a1, a2, a3, a4, a5)}
     case _ _: bad(ops)
 
 def fn_decide_subscription_enabled(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_decide_subscription_enabled_g(ops, gg, xs)
+    case Ops{_, _, gg}: fn_decide_subscription_enabled_g(ops, gg, xs)
 
-def fn_is_gate_allow_g(-ops: Ops, gg: OpsG1, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
+def fn_is_gate_allow_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG1{_, _, _, _, _, _, _, fn} Con{Val{T_GateVerdict{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
+    case OpsG2{_, fn, _} Con{Val{T_GateVerdict{}, a0}, Nil{}}: Val{Boo{}, fn(a0)}
     case _ _: bad(ops)
 
 def fn_is_gate_allow(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match ops:
-    case Ops{_, gg, _}: fn_is_gate_allow_g(ops, gg, xs)
+    case Ops{_, _, gg}: fn_is_gate_allow_g(ops, gg, xs)
 
 def fn_resolve_global_source_g(-ops: Ops, gg: OpsG2, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
   match gg xs:
-    case OpsG2{fn} Con{Val{Boo{}, a0}, Con{Val{Boo{}, a1}, Nil{}}}: Val{T_ConfigSource{}, fn(a0, a1)}
+    case OpsG2{_, _, fn} Con{Val{Boo{}, a0}, Con{Val{Boo{}, a1}, Nil{}}}: Val{T_ConfigSource{}, fn(a0, a1)}
     case _ _: bad(ops)
 
 def fn_resolve_global_source(ops: Ops, xs: List<&2, Val<Ty, El(ops)>>) -> Val<Ty, El(ops)>:
@@ -2696,8 +2814,32 @@ def name_val_t_n_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: name_val_t_go_44(ops, xs, c, r)
 
+def name_val_t_go_73(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "isk"), c_RefreshUseDisk(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "robed"), c_RefreshUseProbed(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "tatic"), c_RefreshUseStatic(ops, xs), bad(ops)), bad(ops))))
+
+def name_val_t_n_72(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_73(ops, xs, c, r)
+
+def name_val_t_go_71(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_72(ops, xs, r), bad(ops))
+
+def name_val_t_n_70(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_71(ops, xs, c, r)
+
+def name_val_t_go_69(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_70(ops, xs, r), bad(ops))
+
+def name_val_t_n_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_69(ops, xs, c, r)
+
 def name_val_t_go_67(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 112), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ache_action"), fn_decide_cache_action(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "xecutable"), fn_decide_executable(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 112), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rovider_gate"), fn_decide_provider_gate(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ubscription_enabled"), fn_decide_subscription_enabled(ops, xs), bad(ops)), bad(ops))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 85), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "unProbe"), c_RefreshRunProbe(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 85), name_val_t_n_68(ops, xs, r), bad(ops)))
 
 def name_val_t_n_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2705,7 +2847,7 @@ def name_val_t_n_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_67(ops, xs, c, r)
 
 def name_val_t_go_65(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), name_val_t_n_66(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 104), name_val_t_n_66(ops, xs, r), bad(ops))
 
 def name_val_t_n_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2713,7 +2855,7 @@ def name_val_t_n_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_65(ops, xs, c, r)
 
 def name_val_t_go_63(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_64(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), name_val_t_n_64(ops, xs, r), bad(ops))
 
 def name_val_t_n_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2721,7 +2863,7 @@ def name_val_t_n_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_63(ops, xs, c, r)
 
 def name_val_t_go_61(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_62(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_62(ops, xs, r), bad(ops))
 
 def name_val_t_n_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2729,7 +2871,7 @@ def name_val_t_n_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_61(ops, xs, c, r)
 
 def name_val_t_go_59(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_60(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), name_val_t_n_60(ops, xs, r), bad(ops))
 
 def name_val_t_n_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2737,7 +2879,7 @@ def name_val_t_n_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_59(ops, xs, c, r)
 
 def name_val_t_go_57(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), name_val_t_n_58(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 102), name_val_t_n_58(ops, xs, r), bad(ops))
 
 def name_val_t_n_56(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -2745,21 +2887,80 @@ def name_val_t_n_56(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SCon{Chr{c}, r}: name_val_t_go_57(ops, xs, c, r)
 
 def name_val_t_go_55(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_56(ops, xs, r), bad(ops))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 117), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_56(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "nProbe"), c_RunProbe(ops, xs), bad(ops)), bad(ops)))
 
 def name_val_t_n_54(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: name_val_t_go_55(ops, xs, c, r)
 
-def name_val_t_n_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_88(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "odel_cache_action"), fn_decide_model_cache_action(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "odel_refresh_source"), fn_decide_model_refresh_source(ops, xs), bad(ops)))
+
+def name_val_t_go_87(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ache_action"), fn_decide_cache_action(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "xecutable"), fn_decide_executable(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 112), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), name_val_t_n_88(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 112), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rovider_gate"), fn_decide_provider_gate(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ubscription_enabled"), fn_decide_subscription_enabled(ops, xs), bad(ops)), bad(ops)))))
+
+def name_val_t_n_86(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_87(ops, xs, c, r)
+
+def name_val_t_go_85(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), name_val_t_n_86(ops, xs, r), bad(ops))
+
+def name_val_t_n_84(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_85(ops, xs, c, r)
+
+def name_val_t_go_83(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_84(ops, xs, r), bad(ops))
+
+def name_val_t_n_82(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_83(ops, xs, c, r)
+
+def name_val_t_go_81(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_82(ops, xs, r), bad(ops))
+
+def name_val_t_n_80(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_81(ops, xs, c, r)
+
+def name_val_t_go_79(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), name_val_t_n_80(ops, xs, r), bad(ops))
+
+def name_val_t_n_78(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_79(ops, xs, c, r)
+
+def name_val_t_go_77(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), name_val_t_n_78(ops, xs, r), bad(ops))
+
+def name_val_t_n_76(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_77(ops, xs, c, r)
+
+def name_val_t_go_75(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), name_val_t_n_76(ops, xs, r), bad(ops))
+
+def name_val_t_n_74(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: name_val_t_go_75(ops, xs, c, r)
+
+def name_val_t_n_89(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "eb"), p_leb(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "tb"), p_ltb(ops, xs), bad(ops)))
 
-def name_val_t_n_69(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def name_val_t_n_90(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "in"), p_min(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "ax"), p_max(ops, xs), bad(ops)))
 
 def name_val_t_go_1(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 85), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 71), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), name_val_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), name_val_t_n_10(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 70), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), name_val_t_n_19(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 70), name_val_t_n_30(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 74), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 71), name_val_t_n_39(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 74), name_val_t_n_42(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 79), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oConfig"), c_NoConfig(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 79), name_val_t_n_43(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "unProbe"), c_RunProbe(ops, xs), bad(ops)), bad(ops)))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 100), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 85), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "seCached"), c_UseCached(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_54(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 102), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "qb"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 102), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "alse"), c_false(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "s_gate_allow"), fn_is_gate_allow(ops, xs), bad(ops)), bad(ops))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 110), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), name_val_t_n_68(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), name_val_t_n_69(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 114), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 110), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ot"), p_not(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "esolve_global_source"), fn_resolve_global_source(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rue"), c_true(ops, xs), bad(ops)), bad(ops)))))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 85), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 71), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), name_val_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), name_val_t_n_10(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 70), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), name_val_t_n_19(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 70), name_val_t_n_30(ops, xs, r), bad(ops)))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 74), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 71), name_val_t_n_39(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 74), name_val_t_n_42(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 79), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oConfig"), c_NoConfig(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 79), name_val_t_n_43(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), name_val_t_n_54(ops, xs, r), bad(ops)))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 100), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 85), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "seCached"), c_UseCached(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 100), name_val_t_n_74(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 102), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "qb"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 102), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "alse"), c_false(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "s_gate_allow"), fn_is_gate_allow(ops, xs), bad(ops)), bad(ops))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 110), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), name_val_t_n_89(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), name_val_t_n_90(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 114), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 110), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ot"), p_not(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 116), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "esolve_global_source"), fn_resolve_global_source(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rue"), c_true(ops, xs), bad(ops)), bad(ops)))))))
 
 def name_val_t(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3029,8 +3230,88 @@ def bend_ctr_t_n_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_ctr_t_go_48(ops, xs, c, r)
 
+def bend_ctr_t_go_77(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 80), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "isk"), bc_K_RefreshUseDisk(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 83), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 80), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "robed"), bc_K_RefreshUseProbed(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 83), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "tatic"), bc_K_RefreshUseStatic(ops, xs), bad(ops)), bad(ops))))
+
+def bend_ctr_t_n_76(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_77(ops, xs, c, r)
+
+def bend_ctr_t_go_75(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_76(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_74(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_75(ops, xs, c, r)
+
+def bend_ctr_t_go_73(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_74(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_72(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_73(ops, xs, c, r)
+
+def bend_ctr_t_go_71(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 85), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "unProbe"), bc_K_RefreshRunProbe(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 85), bend_ctr_t_n_72(ops, xs, r), bad(ops)))
+
+def bend_ctr_t_n_70(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_71(ops, xs, c, r)
+
+def bend_ctr_t_go_69(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 104), bend_ctr_t_n_70(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_68(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_69(ops, xs, c, r)
+
+def bend_ctr_t_go_67(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_ctr_t_n_68(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_66(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_67(ops, xs, c, r)
+
+def bend_ctr_t_go_65(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_66(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_64(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_65(ops, xs, c, r)
+
+def bend_ctr_t_go_63(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 114), bend_ctr_t_n_64(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_62(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_63(ops, xs, c, r)
+
+def bend_ctr_t_go_61(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 102), bend_ctr_t_n_62(ops, xs, r), bad(ops))
+
+def bend_ctr_t_n_60(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_61(ops, xs, c, r)
+
+def bend_ctr_t_go_59(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 117), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), bend_ctr_t_n_60(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "nProbe"), bc_K_RunProbe(ops, xs), bad(ops)), bad(ops)))
+
+def bend_ctr_t_n_58(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  match s:
+    case SNil{}: bad(ops)
+    case SCon{Chr{c}, r}: bend_ctr_t_go_59(ops, xs, c, r)
+
 def bend_ctr_t_go_5(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 74), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), bend_ctr_t_n_6(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), bend_ctr_t_n_14(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 70), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), bend_ctr_t_n_23(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 71), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 70), bend_ctr_t_n_34(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 71), bend_ctr_t_n_43(ops, xs, r), bad(ops))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 79), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 74), bend_ctr_t_n_46(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oConfig"), bc_K_NoConfig(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 79), bend_ctr_t_n_47(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 85), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "unProbe"), bc_K_RunProbe(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 85), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "seCached"), bc_K_UseCached(ops, xs), bad(ops)), bad(ops))))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 74), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 69), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 68), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 65), bend_ctr_t_n_6(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 68), bend_ctr_t_n_14(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 70), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 69), bend_ctr_t_n_23(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 71), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 70), bend_ctr_t_n_34(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 71), bend_ctr_t_n_43(ops, xs, r), bad(ops))))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 79), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 74), bend_ctr_t_n_46(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "oConfig"), bc_K_NoConfig(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 82), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 79), bend_ctr_t_n_47(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 85), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 82), bend_ctr_t_n_58(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 85), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "seCached"), bc_K_UseCached(ops, xs), bad(ops)), bad(ops))))))
 
 def bend_ctr_t_n_4(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3096,8 +3377,11 @@ def bend_call_t_n_2(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> V
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_call_t_go_3(ops, xs, c, r)
 
+def bend_call_t_n_30(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, String.eq(s, "odel_cache_action"), fn_decide_model_cache_action(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "odel_refresh_source"), fn_decide_model_refresh_source(ops, xs), bad(ops)))
+
 def bend_call_t_go_29(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 112), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ache_action"), fn_decide_cache_action(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "xecutable"), fn_decide_executable(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 112), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rovider_gate"), fn_decide_provider_gate(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ubscription_enabled"), fn_decide_subscription_enabled(ops, xs), bad(ops)), bad(ops))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 101), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 99), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ache_action"), fn_decide_cache_action(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "xecutable"), fn_decide_executable(ops, xs), bad(ops)), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 112), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), bend_call_t_n_30(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 112), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "rovider_gate"), fn_decide_provider_gate(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ubscription_enabled"), fn_decide_subscription_enabled(ops, xs), bad(ops)), bad(ops)))))
 
 def bend_call_t_n_28(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3168,78 +3452,78 @@ def bend_call_t_n_12(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> 
     case SNil{}: bad(ops)
     case SCon{Chr{c}, r}: bend_call_t_go_13(ops, xs, c, r)
 
-def bend_call_t_n_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "e"), p_geb(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "t"), p_gtb(ops, xs), bad(ops)))
 
-def bend_call_t_n_45(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, String.eq(s, "e"), p_leb(ops, xs), Bool.pick(Val<Ty, El(ops)>, String.eq(s, "t"), p_ltb(ops, xs), bad(ops)))
 
-def bend_call_t_go_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 103), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "q"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 103), bend_call_t_n_44(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), bend_call_t_n_45(ops, xs, r), bad(ops))))
+def bend_call_t_go_44(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 103), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 101), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "q"), p_eqb(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 108), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 103), bend_call_t_n_45(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 108), bend_call_t_n_46(ops, xs, r), bad(ops))))
 
-def bend_call_t_n_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_43(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_43(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_44(ops, xs, c, r)
 
-def bend_call_t_go_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), bend_call_t_n_42(ops, xs, r), bad(ops))
+def bend_call_t_go_42(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 95), bend_call_t_n_43(ops, xs, r), bad(ops))
 
-def bend_call_t_n_40(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_41(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_41(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_42(ops, xs, c, r)
 
-def bend_call_t_go_39(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_call_t_n_40(ops, xs, r), bad(ops))
+def bend_call_t_go_40(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), bend_call_t_n_41(ops, xs, r), bad(ops))
 
-def bend_call_t_n_38(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_39(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_39(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_40(ops, xs, c, r)
 
-def bend_call_t_go_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+def bend_call_t_go_48(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
   Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "x"), p_max(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 117), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "n"), p_min(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 117), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "l"), opfn_o_mul(ops, xs), bad(ops)), bad(ops))))
 
-def bend_call_t_n_46(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_47(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_47(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_48(ops, xs, c, r)
 
-def bend_call_t_go_37(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dd"), opfn_o_add(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_call_t_n_38(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), bend_call_t_n_46(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ub"), opfn_o_sub(ops, xs), bad(ops)), bad(ops))))
+def bend_call_t_go_38(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 109), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "dd"), opfn_o_add(ops, xs), bad(ops)), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), bend_call_t_n_39(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 115), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 109), bend_call_t_n_47(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 115), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "ub"), opfn_o_sub(ops, xs), bad(ops)), bad(ops))))
 
-def bend_call_t_n_36(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_37(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_37(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_38(ops, xs, c, r)
 
-def bend_call_t_go_35(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 46), bend_call_t_n_36(ops, xs, r), bad(ops))
+def bend_call_t_go_36(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 46), bend_call_t_n_37(ops, xs, r), bad(ops))
 
-def bend_call_t_n_34(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_35(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_35(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_36(ops, xs, c, r)
 
-def bend_call_t_go_33(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), bend_call_t_n_34(ops, xs, r), bad(ops))
+def bend_call_t_go_34(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 116), bend_call_t_n_35(ops, xs, r), bad(ops))
 
-def bend_call_t_n_32(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_33(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_33(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_34(ops, xs, c, r)
 
-def bend_call_t_go_31(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), bend_call_t_n_32(ops, xs, r), bad(ops))
+def bend_call_t_go_32(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
+  Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 97), bend_call_t_n_33(ops, xs, r), bad(ops))
 
-def bend_call_t_n_30(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
+def bend_call_t_n_31(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
     case SNil{}: bad(ops)
-    case SCon{Chr{c}, r}: bend_call_t_go_31(ops, xs, c, r)
+    case SCon{Chr{c}, r}: bend_call_t_go_32(ops, xs, c, r)
 
 def bend_call_t_go_1(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +c: U32, +r: String) -> Val<Ty, El(ops)>:
-  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), bend_call_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), bend_call_t_n_12(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), bend_call_t_n_30(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "s_gate_allow"), fn_is_gate_allow(ops, xs), bad(ops)), bad(ops))))
+  Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 78), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 75), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 66), bend_call_t_n_2(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 75), bend_call_t_n_12(ops, xs, r), bad(ops))), Bool.pick(Val<Ty, El(ops)>, U32.is_lt(c, 105), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 78), bend_call_t_n_31(ops, xs, r), bad(ops)), Bool.pick(Val<Ty, El(ops)>, U32.is_eq(c, 105), Bool.pick(Val<Ty, El(ops)>, String.eq(r, "s_gate_allow"), fn_is_gate_allow(ops, xs), bad(ops)), bad(ops))))
 
 def bend_call_t(+ops: Ops, +xs: List<&2, Val<Ty, El(ops)>>, +s: String) -> Val<Ty, El(ops)>:
   match s:
@@ -3981,6 +4265,44 @@ law data_iso_T_GateVerdict:
 def data_iso_T_GateVerdict():
   Tuple{iso_T_GateVerdict_step, in_fold_T_GateVerdict}
 
+def fold_T_ModelRefreshSource_go(-R: Type, -a_0: ctor_alg(real_ops(), "ModelRefreshSource", R, []), -a_1: ctor_alg(real_ops(), "ModelRefreshSource", R, []), -a_2: ctor_alg(real_ops(), "ModelRefreshSource", R, []), -a_3: ctor_alg(real_ops(), "ModelRefreshSource", R, []), x: K.ModelRefreshSource) -> Boxed<R>:
+  match x:
+    case K.RefreshUseProbed{}: Boxed{a_0}
+    case K.RefreshUseDisk{}: Boxed{a_1}
+    case K.RefreshRunProbe{}: Boxed{a_2}
+    case K.RefreshUseStatic{}: Boxed{a_3}
+
+def fold_T_ModelRefreshSource(-R: Type, algs: data_algs(real_ops(), "ModelRefreshSource", R, [CtorDecl{"RefreshUseProbed", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseDisk", [], "ModelRefreshSource"}, CtorDecl{"RefreshRunProbe", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseStatic", [], "ModelRefreshSource"}]), x: K.ModelRefreshSource) -> Boxed<R>:
+  match algs:
+    case AlgCons{a_0, AlgCons{a_1, AlgCons{a_2, AlgCons{a_3, AlgNil{}}}}}: fold_T_ModelRefreshSource_go(R, a_0, a_1, a_2, a_3, x)
+
+def in_T_ModelRefreshSource() -> data_algs(real_ops(), "ModelRefreshSource", K.ModelRefreshSource, [CtorDecl{"RefreshUseProbed", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseDisk", [], "ModelRefreshSource"}, CtorDecl{"RefreshRunProbe", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseStatic", [], "ModelRefreshSource"}]):
+  AlgCons{K.RefreshUseProbed{}, AlgCons{K.RefreshUseDisk{}, AlgCons{K.RefreshRunProbe{}, AlgCons{K.RefreshUseStatic{}, AlgNil{}}}}}
+
+law in_fold_T_ModelRefreshSource:
+  for x: K.ModelRefreshSource
+  {fold_T_ModelRefreshSource_go(K.ModelRefreshSource, (K.RefreshUseProbed{}), (K.RefreshUseDisk{}), (K.RefreshRunProbe{}), (K.RefreshUseStatic{}), x) == Boxed{x} : Boxed<K.ModelRefreshSource>}
+def in_fold_T_ModelRefreshSource(x):
+  match x:
+    case K.RefreshUseProbed{}: {==}
+    case K.RefreshUseDisk{}: {==}
+    case K.RefreshRunProbe{}: {==}
+    case K.RefreshUseStatic{}: {==}
+
+law iso_T_ModelRefreshSource_step:
+  for -R: Type
+  for algs: data_algs(real_ops(), "ModelRefreshSource", R, [CtorDecl{"RefreshUseProbed", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseDisk", [], "ModelRefreshSource"}, CtorDecl{"RefreshRunProbe", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseStatic", [], "ModelRefreshSource"}])
+  ctors_step(real_ops(), "ModelRefreshSource", T_ModelRefreshSource{}, R, fold_T_ModelRefreshSource(R, algs), [CtorDecl{"RefreshUseProbed", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseDisk", [], "ModelRefreshSource"}, CtorDecl{"RefreshRunProbe", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseStatic", [], "ModelRefreshSource"}], algs, in_T_ModelRefreshSource())
+def iso_T_ModelRefreshSource_step(R, algs):
+  match algs:
+    case AlgCons{a_0, AlgCons{a_1, AlgCons{a_2, AlgCons{a_3, AlgNil{}}}}}:
+      Tuple{{==}, Tuple{{==}, Tuple{{==}, Tuple{{==}, Unit{}}}}}
+
+law data_iso_T_ModelRefreshSource:
+  data_iso(real_ops(), spec_datas(), ty_name(T_ModelRefreshSource{}), T_ModelRefreshSource{}, fold_T_ModelRefreshSource, in_T_ModelRefreshSource())
+def data_iso_T_ModelRefreshSource():
+  Tuple{iso_T_ModelRefreshSource_step, in_fold_T_ModelRefreshSource}
+
 def fold_T_ProviderOp_go(-R: Type, -a_0: ctor_alg(real_ops(), "ProviderOp", R, []), -a_1: ctor_alg(real_ops(), "ProviderOp", R, []), -a_2: ctor_alg(real_ops(), "ProviderOp", R, []), -a_3: ctor_alg(real_ops(), "ProviderOp", R, []), -a_4: ctor_alg(real_ops(), "ProviderOp", R, []), -a_5: ctor_alg(real_ops(), "ProviderOp", R, []), -a_6: ctor_alg(real_ops(), "ProviderOp", R, []), -a_7: ctor_alg(real_ops(), "ProviderOp", R, []), x: K.ProviderOp) -> Boxed<R>:
   match x:
     case K.OpAvailability{}: Boxed{a_0}
@@ -4102,7 +4424,7 @@ def from_rattle_jsonc_dominates_json(ops, proved):
   match ops:
     case Ops{_, _, g2}:
       match g2:
-        case OpsG2{_}:
+        case OpsG2{_, _, _}:
           v0 => proved(v0)
 
 law to_rattle_jsonc_dominates_json:
@@ -4113,7 +4435,7 @@ def to_rattle_jsonc_dominates_json(ops, given):
   match ops:
     case Ops{_, _, g2}:
       match g2:
-        case OpsG2{_}:
+        case OpsG2{_, _, _}:
           v0 => given(v0)
 
 law real_from_rattle_jsonc_dominates_json:
@@ -4164,7 +4486,7 @@ def from_rattle_json_when_no_jsonc(ops, proved):
   match ops:
     case Ops{_, _, g2}:
       match g2:
-        case OpsG2{_}:
+        case OpsG2{_, _, _}:
           proved
 
 law to_rattle_json_when_no_jsonc:
@@ -4175,7 +4497,7 @@ def to_rattle_json_when_no_jsonc(ops, given):
   match ops:
     case Ops{_, _, g2}:
       match g2:
-        case OpsG2{_}:
+        case OpsG2{_, _, _}:
           given
 
 law real_from_rattle_json_when_no_jsonc:
@@ -4225,7 +4547,7 @@ def from_rattle_no_config_when_neither(ops, proved):
   match ops:
     case Ops{_, _, g2}:
       match g2:
-        case OpsG2{_}:
+        case OpsG2{_, _, _}:
           proved
 
 law to_rattle_no_config_when_neither:
@@ -4236,7 +4558,7 @@ def to_rattle_no_config_when_neither(ops, given):
   match ops:
     case Ops{_, _, g2}:
       match g2:
-        case OpsG2{_}:
+        case OpsG2{_, _, _}:
           given
 
 law real_from_rattle_no_config_when_neither:
@@ -4349,9 +4671,9 @@ law from_rattle_env_garbage_fails_closed_provider:
   says_bend(ops, bend_env_garbage_fails_closed_provider(), False{})
 def from_rattle_env_garbage_fails_closed_provider(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => proved(v0, v1, v2, v3)
 
 law to_rattle_env_garbage_fails_closed_provider:
@@ -4360,9 +4682,9 @@ law to_rattle_env_garbage_fails_closed_provider:
   says_rt(ops, rt_env_garbage_fails_closed_provider(), Nil{}, False{})
 def to_rattle_env_garbage_fails_closed_provider(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => given(v0, v1, v2, v3)
 
 law real_from_rattle_env_garbage_fails_closed_provider:
@@ -4414,9 +4736,9 @@ law from_rattle_env_garbage_fails_closed_sub:
   says_bend(ops, bend_env_garbage_fails_closed_sub(), False{})
 def from_rattle_env_garbage_fails_closed_sub(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, _, g2}:
+      match g2:
+        case OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => v4 => proved(v0, v1, v2, v3, v4)
 
 law to_rattle_env_garbage_fails_closed_sub:
@@ -4425,9 +4747,9 @@ law to_rattle_env_garbage_fails_closed_sub:
   says_rt(ops, rt_env_garbage_fails_closed_sub(), Nil{}, False{})
 def to_rattle_env_garbage_fails_closed_sub(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, _, g2}:
+      match g2:
+        case OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => v4 => given(v0, v1, v2, v3, v4)
 
 law real_from_rattle_env_garbage_fails_closed_sub:
@@ -4480,9 +4802,9 @@ law from_rattle_explicit_disable_dominates_sentinel:
   says_bend(ops, bend_explicit_disable_dominates_sentinel(), False{})
 def from_rattle_explicit_disable_dominates_sentinel(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => v2 => proved(v0, v1, v2)
 
 law to_rattle_explicit_disable_dominates_sentinel:
@@ -4491,9 +4813,9 @@ law to_rattle_explicit_disable_dominates_sentinel:
   says_rt(ops, rt_explicit_disable_dominates_sentinel(), Nil{}, False{})
 def to_rattle_explicit_disable_dominates_sentinel(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => v2 => given(v0, v1, v2)
 
 law real_from_rattle_explicit_disable_dominates_sentinel:
@@ -4544,9 +4866,9 @@ law from_rattle_env_false_dominates_global_on:
   says_bend(ops, bend_env_false_dominates_global_on(), False{})
 def from_rattle_env_false_dominates_global_on(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => v2 => proved(v0, v1, v2)
 
 law to_rattle_env_false_dominates_global_on:
@@ -4555,9 +4877,9 @@ law to_rattle_env_false_dominates_global_on:
   says_rt(ops, rt_env_false_dominates_global_on(), Nil{}, False{})
 def to_rattle_env_false_dominates_global_on(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => v2 => given(v0, v1, v2)
 
 law real_from_rattle_env_false_dominates_global_on:
@@ -4608,9 +4930,9 @@ law from_rattle_default_off_without_sentinel:
   says_bend(ops, bend_default_off_without_sentinel(), False{})
 def from_rattle_default_off_without_sentinel(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => proved(v0, v1)
 
 law to_rattle_default_off_without_sentinel:
@@ -4619,9 +4941,9 @@ law to_rattle_default_off_without_sentinel:
   says_rt(ops, rt_default_off_without_sentinel(), Nil{}, False{})
 def to_rattle_default_off_without_sentinel(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, g1, g2}:
+      match g1 g2:
+        case OpsG1{_, _, _, _, _, _, _, _} OpsG2{_, _, _}:
           v0 => v1 => given(v0, v1)
 
 law real_from_rattle_default_off_without_sentinel:
@@ -4671,9 +4993,9 @@ law from_rattle_subscription_non_interference:
   says_bend(ops, bend_subscription_non_interference(), False{})
 def from_rattle_subscription_non_interference(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, _, g2}:
+      match g2:
+        case OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => proved(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9)
 
 law to_rattle_subscription_non_interference:
@@ -4682,9 +5004,9 @@ law to_rattle_subscription_non_interference:
   says_rt(ops, rt_subscription_non_interference(), Nil{}, False{})
 def to_rattle_subscription_non_interference(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, _, g2}:
+      match g2:
+        case OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => given(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9)
 
 law real_from_rattle_subscription_non_interference:
@@ -4742,9 +5064,9 @@ law from_rattle_sub_default_off:
   says_bend(ops, bend_sub_default_off(), False{})
 def from_rattle_sub_default_off(ops, proved):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, _, g2}:
+      match g2:
+        case OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => proved(v0, v1, v2, v3)
 
 law to_rattle_sub_default_off:
@@ -4753,9 +5075,9 @@ law to_rattle_sub_default_off:
   says_rt(ops, rt_sub_default_off(), Nil{}, False{})
 def to_rattle_sub_default_off(ops, given):
   match ops:
-    case Ops{_, g1, _}:
-      match g1:
-        case OpsG1{_, _, _, _, _, _, _, _}:
+    case Ops{_, _, g2}:
+      match g2:
+        case OpsG2{_, _, _}:
           v0 => v1 => v2 => v3 => given(v0, v1, v2, v3)
 
 law real_from_rattle_sub_default_off:
@@ -5414,4 +5736,890 @@ law real_to_rattle_oauth_business_denied_when_disabled:
   says_rt(real_ops(), rt_oauth_business_denied_when_disabled(), Nil{}, False{})
 def real_to_rattle_oauth_business_denied_when_disabled(given):
   to_rattle_oauth_business_denied_when_disabled(real_ops(), op => sentinel => given(op, sentinel))
+
+# --- model_cache_mtime_mismatch_runs_probe ---
+def rt_model_cache_mtime_mismatch_runs_probe() -> RtLaw:
+  RtLaw{"model_cache_mtime_mismatch_runs_probe", None{}, LFor{["forced", "has_entries", "schema_ok", "exe_known", "exe_matches", "mtime_known", "auth_known", "auth_matches"], "Bool", LFor{["now", "fetched_at", "ttl"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"forced"}}, Nm{"has_entries"}}, Nm{"schema_ok"}}, Nm{"exe_known"}}, Nm{"exe_matches"}}, Nm{"mtime_known"}}, Nm{"false"}}, Nm{"auth_known"}}, Nm{"auth_matches"}}, Nm{"now"}}, Nm{"fetched_at"}}, Nm{"ttl"}}, Nm{"RunProbe"}}}}}}
+
+law text_rt_model_cache_mtime_mismatch_runs_probe:
+  {show_rt(rt_model_cache_mtime_mismatch_runs_probe()) == law_text(laws_in(laws_rt()), "model_cache_mtime_mismatch_runs_probe") : String}
+def text_rt_model_cache_mtime_mismatch_runs_probe():
+  {==}
+
+law reads_rt_model_cache_mtime_mismatch_runs_probe:
+  {is_rt_law(rt_model_cache_mtime_mismatch_runs_probe()) == True{} : Bool}
+def reads_rt_model_cache_mtime_mismatch_runs_probe():
+  {==}
+
+def bend_model_cache_mtime_mismatch_runs_probe() -> BendLaw:
+  BendLaw{"model_cache_mtime_mismatch_runs_probe", BLawForVal{BQ1{}, "forced", "Bool", BLawForVal{BQ1{}, "has_entries", "Bool", BLawForVal{BQ1{}, "schema_ok", "Bool", BLawForVal{BQ1{}, "exe_known", "Bool", BLawForVal{BQ1{}, "exe_matches", "Bool", BLawForVal{BQ1{}, "mtime_known", "Bool", BLawForVal{BQ1{}, "auth_known", "Bool", BLawForVal{BQ1{}, "auth_matches", "Bool", BLawForVal{BQ1{}, "now", "Nat", BLawForVal{BQ1{}, "fetched_at", "Nat", BLawForVal{BQ1{}, "ttl", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_cache_action", [], BTMore{Em{}, BVar{"forced"}, BTMore{Sp{1n}, BVar{"has_entries"}, BTMore{Sp{1n}, BVar{"schema_ok"}, BTMore{Sp{1n}, BVar{"exe_known"}, BTMore{Sp{1n}, BVar{"exe_matches"}, BTMore{Sp{1n}, BVar{"mtime_known"}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"auth_known"}, BTMore{Sp{1n}, BVar{"auth_matches"}, BTMore{Sp{1n}, BVar{"now"}, BTMore{Sp{1n}, BVar{"fetched_at"}, BTOne{Sp{1n}, BVar{"ttl"}}}}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.CacheAction", Em{}}}}}}}}}}}}}}}
+
+law text_bend_model_cache_mtime_mismatch_runs_probe:
+  {show_bend(bend_model_cache_mtime_mismatch_runs_probe()) == "law model_cache_mtime_mismatch_runs_probe:\n  for forced: Bool\n  for has_entries: Bool\n  for schema_ok: Bool\n  for exe_known: Bool\n  for exe_matches: Bool\n  for mtime_known: Bool\n  for auth_known: Bool\n  for auth_matches: Bool\n  for now: Nat\n  for fetched_at: Nat\n  for ttl: Nat\n  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, False{}, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}" : String}
+def text_bend_model_cache_mtime_mismatch_runs_probe():
+  {==}
+
+law reads_bend_model_cache_mtime_mismatch_runs_probe:
+  {is_bend_law(bend_model_cache_mtime_mismatch_runs_probe()) == True{} : Bool}
+def reads_bend_model_cache_mtime_mismatch_runs_probe():
+  {==}
+
+law from_rattle_model_cache_mtime_mismatch_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_model_cache_mtime_mismatch_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_model_cache_mtime_mismatch_runs_probe(), False{})
+def from_rattle_model_cache_mtime_mismatch_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => proved(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law to_rattle_model_cache_mtime_mismatch_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_model_cache_mtime_mismatch_runs_probe(), True{})
+  says_rt(ops, rt_model_cache_mtime_mismatch_runs_probe(), Nil{}, False{})
+def to_rattle_model_cache_mtime_mismatch_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => given(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law real_from_rattle_model_cache_mtime_mismatch_runs_probe:
+  for proved: says_rt(real_ops(), rt_model_cache_mtime_mismatch_runs_probe(), Nil{}, True{})
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, False{}, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+def real_from_rattle_model_cache_mtime_mismatch_runs_probe(proved, forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, auth_known, auth_matches, now, fetched_at, ttl):
+  from_rattle_model_cache_mtime_mismatch_runs_probe(real_ops(), proved, forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, auth_known, auth_matches, now, fetched_at, ttl)
+
+law real_to_rattle_model_cache_mtime_mismatch_runs_probe:
+  for given: @forced: Bool -> @has_entries: Bool -> @schema_ok: Bool -> @exe_known: Bool -> @exe_matches: Bool -> @mtime_known: Bool -> @auth_known: Bool -> @auth_matches: Bool -> @now: Nat -> @fetched_at: Nat -> @ttl: Nat -> {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, False{}, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  says_rt(real_ops(), rt_model_cache_mtime_mismatch_runs_probe(), Nil{}, False{})
+def real_to_rattle_model_cache_mtime_mismatch_runs_probe(given):
+  to_rattle_model_cache_mtime_mismatch_runs_probe(real_ops(), forced => has_entries => schema_ok => exe_known => exe_matches => mtime_known => auth_known => auth_matches => now => fetched_at => ttl => given(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, auth_known, auth_matches, now, fetched_at, ttl))
+
+# --- model_cache_exe_mismatch_runs_probe ---
+def rt_model_cache_exe_mismatch_runs_probe() -> RtLaw:
+  RtLaw{"model_cache_exe_mismatch_runs_probe", None{}, LFor{["forced", "has_entries", "schema_ok", "exe_known", "mtime_known", "mtime_matches", "auth_known", "auth_matches"], "Bool", LFor{["now", "fetched_at", "ttl"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"forced"}}, Nm{"has_entries"}}, Nm{"schema_ok"}}, Nm{"exe_known"}}, Nm{"false"}}, Nm{"mtime_known"}}, Nm{"mtime_matches"}}, Nm{"auth_known"}}, Nm{"auth_matches"}}, Nm{"now"}}, Nm{"fetched_at"}}, Nm{"ttl"}}, Nm{"RunProbe"}}}}}}
+
+law text_rt_model_cache_exe_mismatch_runs_probe:
+  {show_rt(rt_model_cache_exe_mismatch_runs_probe()) == law_text(laws_in(laws_rt()), "model_cache_exe_mismatch_runs_probe") : String}
+def text_rt_model_cache_exe_mismatch_runs_probe():
+  {==}
+
+law reads_rt_model_cache_exe_mismatch_runs_probe:
+  {is_rt_law(rt_model_cache_exe_mismatch_runs_probe()) == True{} : Bool}
+def reads_rt_model_cache_exe_mismatch_runs_probe():
+  {==}
+
+def bend_model_cache_exe_mismatch_runs_probe() -> BendLaw:
+  BendLaw{"model_cache_exe_mismatch_runs_probe", BLawForVal{BQ1{}, "forced", "Bool", BLawForVal{BQ1{}, "has_entries", "Bool", BLawForVal{BQ1{}, "schema_ok", "Bool", BLawForVal{BQ1{}, "exe_known", "Bool", BLawForVal{BQ1{}, "mtime_known", "Bool", BLawForVal{BQ1{}, "mtime_matches", "Bool", BLawForVal{BQ1{}, "auth_known", "Bool", BLawForVal{BQ1{}, "auth_matches", "Bool", BLawForVal{BQ1{}, "now", "Nat", BLawForVal{BQ1{}, "fetched_at", "Nat", BLawForVal{BQ1{}, "ttl", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_cache_action", [], BTMore{Em{}, BVar{"forced"}, BTMore{Sp{1n}, BVar{"has_entries"}, BTMore{Sp{1n}, BVar{"schema_ok"}, BTMore{Sp{1n}, BVar{"exe_known"}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"mtime_known"}, BTMore{Sp{1n}, BVar{"mtime_matches"}, BTMore{Sp{1n}, BVar{"auth_known"}, BTMore{Sp{1n}, BVar{"auth_matches"}, BTMore{Sp{1n}, BVar{"now"}, BTMore{Sp{1n}, BVar{"fetched_at"}, BTOne{Sp{1n}, BVar{"ttl"}}}}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.CacheAction", Em{}}}}}}}}}}}}}}}
+
+law text_bend_model_cache_exe_mismatch_runs_probe:
+  {show_bend(bend_model_cache_exe_mismatch_runs_probe()) == "law model_cache_exe_mismatch_runs_probe:\n  for forced: Bool\n  for has_entries: Bool\n  for schema_ok: Bool\n  for exe_known: Bool\n  for mtime_known: Bool\n  for mtime_matches: Bool\n  for auth_known: Bool\n  for auth_matches: Bool\n  for now: Nat\n  for fetched_at: Nat\n  for ttl: Nat\n  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, False{}, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}" : String}
+def text_bend_model_cache_exe_mismatch_runs_probe():
+  {==}
+
+law reads_bend_model_cache_exe_mismatch_runs_probe:
+  {is_bend_law(bend_model_cache_exe_mismatch_runs_probe()) == True{} : Bool}
+def reads_bend_model_cache_exe_mismatch_runs_probe():
+  {==}
+
+law from_rattle_model_cache_exe_mismatch_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_model_cache_exe_mismatch_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_model_cache_exe_mismatch_runs_probe(), False{})
+def from_rattle_model_cache_exe_mismatch_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => proved(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law to_rattle_model_cache_exe_mismatch_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_model_cache_exe_mismatch_runs_probe(), True{})
+  says_rt(ops, rt_model_cache_exe_mismatch_runs_probe(), Nil{}, False{})
+def to_rattle_model_cache_exe_mismatch_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => given(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law real_from_rattle_model_cache_exe_mismatch_runs_probe:
+  for proved: says_rt(real_ops(), rt_model_cache_exe_mismatch_runs_probe(), Nil{}, True{})
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, False{}, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+def real_from_rattle_model_cache_exe_mismatch_runs_probe(proved, forced, has_entries, schema_ok, exe_known, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  from_rattle_model_cache_exe_mismatch_runs_probe(real_ops(), proved, forced, has_entries, schema_ok, exe_known, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl)
+
+law real_to_rattle_model_cache_exe_mismatch_runs_probe:
+  for given: @forced: Bool -> @has_entries: Bool -> @schema_ok: Bool -> @exe_known: Bool -> @mtime_known: Bool -> @mtime_matches: Bool -> @auth_known: Bool -> @auth_matches: Bool -> @now: Nat -> @fetched_at: Nat -> @ttl: Nat -> {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, False{}, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  says_rt(real_ops(), rt_model_cache_exe_mismatch_runs_probe(), Nil{}, False{})
+def real_to_rattle_model_cache_exe_mismatch_runs_probe(given):
+  to_rattle_model_cache_exe_mismatch_runs_probe(real_ops(), forced => has_entries => schema_ok => exe_known => mtime_known => mtime_matches => auth_known => auth_matches => now => fetched_at => ttl => given(forced, has_entries, schema_ok, exe_known, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl))
+
+# --- model_cache_auth_mismatch_runs_probe ---
+def rt_model_cache_auth_mismatch_runs_probe() -> RtLaw:
+  RtLaw{"model_cache_auth_mismatch_runs_probe", None{}, LFor{["forced", "has_entries", "schema_ok", "exe_known", "exe_matches", "mtime_known", "mtime_matches", "auth_known"], "Bool", LFor{["now", "fetched_at", "ttl"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"forced"}}, Nm{"has_entries"}}, Nm{"schema_ok"}}, Nm{"exe_known"}}, Nm{"exe_matches"}}, Nm{"mtime_known"}}, Nm{"mtime_matches"}}, Nm{"auth_known"}}, Nm{"false"}}, Nm{"now"}}, Nm{"fetched_at"}}, Nm{"ttl"}}, Nm{"RunProbe"}}}}}}
+
+law text_rt_model_cache_auth_mismatch_runs_probe:
+  {show_rt(rt_model_cache_auth_mismatch_runs_probe()) == law_text(laws_in(laws_rt()), "model_cache_auth_mismatch_runs_probe") : String}
+def text_rt_model_cache_auth_mismatch_runs_probe():
+  {==}
+
+law reads_rt_model_cache_auth_mismatch_runs_probe:
+  {is_rt_law(rt_model_cache_auth_mismatch_runs_probe()) == True{} : Bool}
+def reads_rt_model_cache_auth_mismatch_runs_probe():
+  {==}
+
+def bend_model_cache_auth_mismatch_runs_probe() -> BendLaw:
+  BendLaw{"model_cache_auth_mismatch_runs_probe", BLawForVal{BQ1{}, "forced", "Bool", BLawForVal{BQ1{}, "has_entries", "Bool", BLawForVal{BQ1{}, "schema_ok", "Bool", BLawForVal{BQ1{}, "exe_known", "Bool", BLawForVal{BQ1{}, "exe_matches", "Bool", BLawForVal{BQ1{}, "mtime_known", "Bool", BLawForVal{BQ1{}, "mtime_matches", "Bool", BLawForVal{BQ1{}, "auth_known", "Bool", BLawForVal{BQ1{}, "now", "Nat", BLawForVal{BQ1{}, "fetched_at", "Nat", BLawForVal{BQ1{}, "ttl", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_cache_action", [], BTMore{Em{}, BVar{"forced"}, BTMore{Sp{1n}, BVar{"has_entries"}, BTMore{Sp{1n}, BVar{"schema_ok"}, BTMore{Sp{1n}, BVar{"exe_known"}, BTMore{Sp{1n}, BVar{"exe_matches"}, BTMore{Sp{1n}, BVar{"mtime_known"}, BTMore{Sp{1n}, BVar{"mtime_matches"}, BTMore{Sp{1n}, BVar{"auth_known"}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"now"}, BTMore{Sp{1n}, BVar{"fetched_at"}, BTOne{Sp{1n}, BVar{"ttl"}}}}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.CacheAction", Em{}}}}}}}}}}}}}}}
+
+law text_bend_model_cache_auth_mismatch_runs_probe:
+  {show_bend(bend_model_cache_auth_mismatch_runs_probe()) == "law model_cache_auth_mismatch_runs_probe:\n  for forced: Bool\n  for has_entries: Bool\n  for schema_ok: Bool\n  for exe_known: Bool\n  for exe_matches: Bool\n  for mtime_known: Bool\n  for mtime_matches: Bool\n  for auth_known: Bool\n  for now: Nat\n  for fetched_at: Nat\n  for ttl: Nat\n  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, False{}, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}" : String}
+def text_bend_model_cache_auth_mismatch_runs_probe():
+  {==}
+
+law reads_bend_model_cache_auth_mismatch_runs_probe:
+  {is_bend_law(bend_model_cache_auth_mismatch_runs_probe()) == True{} : Bool}
+def reads_bend_model_cache_auth_mismatch_runs_probe():
+  {==}
+
+law from_rattle_model_cache_auth_mismatch_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_model_cache_auth_mismatch_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_model_cache_auth_mismatch_runs_probe(), False{})
+def from_rattle_model_cache_auth_mismatch_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => proved(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law to_rattle_model_cache_auth_mismatch_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_model_cache_auth_mismatch_runs_probe(), True{})
+  says_rt(ops, rt_model_cache_auth_mismatch_runs_probe(), Nil{}, False{})
+def to_rattle_model_cache_auth_mismatch_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => given(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law real_from_rattle_model_cache_auth_mismatch_runs_probe:
+  for proved: says_rt(real_ops(), rt_model_cache_auth_mismatch_runs_probe(), Nil{}, True{})
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, False{}, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+def real_from_rattle_model_cache_auth_mismatch_runs_probe(proved, forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, now, fetched_at, ttl):
+  from_rattle_model_cache_auth_mismatch_runs_probe(real_ops(), proved, forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, now, fetched_at, ttl)
+
+law real_to_rattle_model_cache_auth_mismatch_runs_probe:
+  for given: @forced: Bool -> @has_entries: Bool -> @schema_ok: Bool -> @exe_known: Bool -> @exe_matches: Bool -> @mtime_known: Bool -> @mtime_matches: Bool -> @auth_known: Bool -> @now: Nat -> @fetched_at: Nat -> @ttl: Nat -> {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, False{}, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  says_rt(real_ops(), rt_model_cache_auth_mismatch_runs_probe(), Nil{}, False{})
+def real_to_rattle_model_cache_auth_mismatch_runs_probe(given):
+  to_rattle_model_cache_auth_mismatch_runs_probe(real_ops(), forced => has_entries => schema_ok => exe_known => exe_matches => mtime_known => mtime_matches => auth_known => now => fetched_at => ttl => given(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, now, fetched_at, ttl))
+
+# --- model_cache_legacy_schema_runs_probe ---
+def rt_model_cache_legacy_schema_runs_probe() -> RtLaw:
+  RtLaw{"model_cache_legacy_schema_runs_probe", None{}, LFor{["forced", "has_entries", "exe_known", "exe_matches", "mtime_known", "mtime_matches", "auth_known", "auth_matches"], "Bool", LFor{["now", "fetched_at", "ttl"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"forced"}}, Nm{"has_entries"}}, Nm{"false"}}, Nm{"exe_known"}}, Nm{"exe_matches"}}, Nm{"mtime_known"}}, Nm{"mtime_matches"}}, Nm{"auth_known"}}, Nm{"auth_matches"}}, Nm{"now"}}, Nm{"fetched_at"}}, Nm{"ttl"}}, Nm{"RunProbe"}}}}}}
+
+law text_rt_model_cache_legacy_schema_runs_probe:
+  {show_rt(rt_model_cache_legacy_schema_runs_probe()) == law_text(laws_in(laws_rt()), "model_cache_legacy_schema_runs_probe") : String}
+def text_rt_model_cache_legacy_schema_runs_probe():
+  {==}
+
+law reads_rt_model_cache_legacy_schema_runs_probe:
+  {is_rt_law(rt_model_cache_legacy_schema_runs_probe()) == True{} : Bool}
+def reads_rt_model_cache_legacy_schema_runs_probe():
+  {==}
+
+def bend_model_cache_legacy_schema_runs_probe() -> BendLaw:
+  BendLaw{"model_cache_legacy_schema_runs_probe", BLawForVal{BQ1{}, "forced", "Bool", BLawForVal{BQ1{}, "has_entries", "Bool", BLawForVal{BQ1{}, "exe_known", "Bool", BLawForVal{BQ1{}, "exe_matches", "Bool", BLawForVal{BQ1{}, "mtime_known", "Bool", BLawForVal{BQ1{}, "mtime_matches", "Bool", BLawForVal{BQ1{}, "auth_known", "Bool", BLawForVal{BQ1{}, "auth_matches", "Bool", BLawForVal{BQ1{}, "now", "Nat", BLawForVal{BQ1{}, "fetched_at", "Nat", BLawForVal{BQ1{}, "ttl", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_cache_action", [], BTMore{Em{}, BVar{"forced"}, BTMore{Sp{1n}, BVar{"has_entries"}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"exe_known"}, BTMore{Sp{1n}, BVar{"exe_matches"}, BTMore{Sp{1n}, BVar{"mtime_known"}, BTMore{Sp{1n}, BVar{"mtime_matches"}, BTMore{Sp{1n}, BVar{"auth_known"}, BTMore{Sp{1n}, BVar{"auth_matches"}, BTMore{Sp{1n}, BVar{"now"}, BTMore{Sp{1n}, BVar{"fetched_at"}, BTOne{Sp{1n}, BVar{"ttl"}}}}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.CacheAction", Em{}}}}}}}}}}}}}}}
+
+law text_bend_model_cache_legacy_schema_runs_probe:
+  {show_bend(bend_model_cache_legacy_schema_runs_probe()) == "law model_cache_legacy_schema_runs_probe:\n  for forced: Bool\n  for has_entries: Bool\n  for exe_known: Bool\n  for exe_matches: Bool\n  for mtime_known: Bool\n  for mtime_matches: Bool\n  for auth_known: Bool\n  for auth_matches: Bool\n  for now: Nat\n  for fetched_at: Nat\n  for ttl: Nat\n  {K.decide_model_cache_action(forced, has_entries, False{}, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}" : String}
+def text_bend_model_cache_legacy_schema_runs_probe():
+  {==}
+
+law reads_bend_model_cache_legacy_schema_runs_probe:
+  {is_bend_law(bend_model_cache_legacy_schema_runs_probe()) == True{} : Bool}
+def reads_bend_model_cache_legacy_schema_runs_probe():
+  {==}
+
+law from_rattle_model_cache_legacy_schema_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_model_cache_legacy_schema_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_model_cache_legacy_schema_runs_probe(), False{})
+def from_rattle_model_cache_legacy_schema_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => proved(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law to_rattle_model_cache_legacy_schema_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_model_cache_legacy_schema_runs_probe(), True{})
+  says_rt(ops, rt_model_cache_legacy_schema_runs_probe(), Nil{}, False{})
+def to_rattle_model_cache_legacy_schema_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => given(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law real_from_rattle_model_cache_legacy_schema_runs_probe:
+  for proved: says_rt(real_ops(), rt_model_cache_legacy_schema_runs_probe(), Nil{}, True{})
+  for forced: Bool
+  for has_entries: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, False{}, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+def real_from_rattle_model_cache_legacy_schema_runs_probe(proved, forced, has_entries, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  from_rattle_model_cache_legacy_schema_runs_probe(real_ops(), proved, forced, has_entries, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl)
+
+law real_to_rattle_model_cache_legacy_schema_runs_probe:
+  for given: @forced: Bool -> @has_entries: Bool -> @exe_known: Bool -> @exe_matches: Bool -> @mtime_known: Bool -> @mtime_matches: Bool -> @auth_known: Bool -> @auth_matches: Bool -> @now: Nat -> @fetched_at: Nat -> @ttl: Nat -> {K.decide_model_cache_action(forced, has_entries, False{}, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  says_rt(real_ops(), rt_model_cache_legacy_schema_runs_probe(), Nil{}, False{})
+def real_to_rattle_model_cache_legacy_schema_runs_probe(given):
+  to_rattle_model_cache_legacy_schema_runs_probe(real_ops(), forced => has_entries => exe_known => exe_matches => mtime_known => mtime_matches => auth_known => auth_matches => now => fetched_at => ttl => given(forced, has_entries, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl))
+
+# --- model_cache_unknown_mtime_runs_probe ---
+def rt_model_cache_unknown_mtime_runs_probe() -> RtLaw:
+  RtLaw{"model_cache_unknown_mtime_runs_probe", None{}, LFor{["forced", "has_entries", "schema_ok", "exe_known", "exe_matches", "mtime_matches", "auth_known", "auth_matches"], "Bool", LFor{["now", "fetched_at", "ttl"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"forced"}}, Nm{"has_entries"}}, Nm{"schema_ok"}}, Nm{"exe_known"}}, Nm{"exe_matches"}}, Nm{"false"}}, Nm{"mtime_matches"}}, Nm{"auth_known"}}, Nm{"auth_matches"}}, Nm{"now"}}, Nm{"fetched_at"}}, Nm{"ttl"}}, Nm{"RunProbe"}}}}}}
+
+law text_rt_model_cache_unknown_mtime_runs_probe:
+  {show_rt(rt_model_cache_unknown_mtime_runs_probe()) == law_text(laws_in(laws_rt()), "model_cache_unknown_mtime_runs_probe") : String}
+def text_rt_model_cache_unknown_mtime_runs_probe():
+  {==}
+
+law reads_rt_model_cache_unknown_mtime_runs_probe:
+  {is_rt_law(rt_model_cache_unknown_mtime_runs_probe()) == True{} : Bool}
+def reads_rt_model_cache_unknown_mtime_runs_probe():
+  {==}
+
+def bend_model_cache_unknown_mtime_runs_probe() -> BendLaw:
+  BendLaw{"model_cache_unknown_mtime_runs_probe", BLawForVal{BQ1{}, "forced", "Bool", BLawForVal{BQ1{}, "has_entries", "Bool", BLawForVal{BQ1{}, "schema_ok", "Bool", BLawForVal{BQ1{}, "exe_known", "Bool", BLawForVal{BQ1{}, "exe_matches", "Bool", BLawForVal{BQ1{}, "mtime_matches", "Bool", BLawForVal{BQ1{}, "auth_known", "Bool", BLawForVal{BQ1{}, "auth_matches", "Bool", BLawForVal{BQ1{}, "now", "Nat", BLawForVal{BQ1{}, "fetched_at", "Nat", BLawForVal{BQ1{}, "ttl", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_cache_action", [], BTMore{Em{}, BVar{"forced"}, BTMore{Sp{1n}, BVar{"has_entries"}, BTMore{Sp{1n}, BVar{"schema_ok"}, BTMore{Sp{1n}, BVar{"exe_known"}, BTMore{Sp{1n}, BVar{"exe_matches"}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"mtime_matches"}, BTMore{Sp{1n}, BVar{"auth_known"}, BTMore{Sp{1n}, BVar{"auth_matches"}, BTMore{Sp{1n}, BVar{"now"}, BTMore{Sp{1n}, BVar{"fetched_at"}, BTOne{Sp{1n}, BVar{"ttl"}}}}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.CacheAction", Em{}}}}}}}}}}}}}}}
+
+law text_bend_model_cache_unknown_mtime_runs_probe:
+  {show_bend(bend_model_cache_unknown_mtime_runs_probe()) == "law model_cache_unknown_mtime_runs_probe:\n  for forced: Bool\n  for has_entries: Bool\n  for schema_ok: Bool\n  for exe_known: Bool\n  for exe_matches: Bool\n  for mtime_matches: Bool\n  for auth_known: Bool\n  for auth_matches: Bool\n  for now: Nat\n  for fetched_at: Nat\n  for ttl: Nat\n  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, False{}, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}" : String}
+def text_bend_model_cache_unknown_mtime_runs_probe():
+  {==}
+
+law reads_bend_model_cache_unknown_mtime_runs_probe:
+  {is_bend_law(bend_model_cache_unknown_mtime_runs_probe()) == True{} : Bool}
+def reads_bend_model_cache_unknown_mtime_runs_probe():
+  {==}
+
+law from_rattle_model_cache_unknown_mtime_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_model_cache_unknown_mtime_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_model_cache_unknown_mtime_runs_probe(), False{})
+def from_rattle_model_cache_unknown_mtime_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => proved(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law to_rattle_model_cache_unknown_mtime_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_model_cache_unknown_mtime_runs_probe(), True{})
+  says_rt(ops, rt_model_cache_unknown_mtime_runs_probe(), Nil{}, False{})
+def to_rattle_model_cache_unknown_mtime_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => v8 => v9 => v10 => given(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+
+law real_from_rattle_model_cache_unknown_mtime_runs_probe:
+  for proved: says_rt(real_ops(), rt_model_cache_unknown_mtime_runs_probe(), Nil{}, True{})
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, False{}, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+def real_from_rattle_model_cache_unknown_mtime_runs_probe(proved, forced, has_entries, schema_ok, exe_known, exe_matches, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  from_rattle_model_cache_unknown_mtime_runs_probe(real_ops(), proved, forced, has_entries, schema_ok, exe_known, exe_matches, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl)
+
+law real_to_rattle_model_cache_unknown_mtime_runs_probe:
+  for given: @forced: Bool -> @has_entries: Bool -> @schema_ok: Bool -> @exe_known: Bool -> @exe_matches: Bool -> @mtime_matches: Bool -> @auth_known: Bool -> @auth_matches: Bool -> @now: Nat -> @fetched_at: Nat -> @ttl: Nat -> {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, False{}, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  says_rt(real_ops(), rt_model_cache_unknown_mtime_runs_probe(), Nil{}, False{})
+def real_to_rattle_model_cache_unknown_mtime_runs_probe(given):
+  to_rattle_model_cache_unknown_mtime_runs_probe(real_ops(), forced => has_entries => schema_ok => exe_known => exe_matches => mtime_matches => auth_known => auth_matches => now => fetched_at => ttl => given(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl))
+
+# --- model_cache_valid_within_ttl_uses_cached ---
+def rt_model_cache_valid_within_ttl_uses_cached() -> RtLaw:
+  RtLaw{"model_cache_valid_within_ttl_uses_cached", None{}, LFor{["fetched_at", "elapsed", "rem"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"false"}}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Pa{Op{"+", Nm{"fetched_at"}, Nm{"elapsed"}}}}, Nm{"fetched_at"}}, Pa{Op{"+", Nm{"elapsed"}, Pa{Op{"+", Nu{"1"}, Nm{"rem"}}}}}}, Nm{"UseCached"}}}}}
+
+law text_rt_model_cache_valid_within_ttl_uses_cached:
+  {show_rt(rt_model_cache_valid_within_ttl_uses_cached()) == law_text(laws_in(laws_rt()), "model_cache_valid_within_ttl_uses_cached") : String}
+def text_rt_model_cache_valid_within_ttl_uses_cached():
+  {==}
+
+law reads_rt_model_cache_valid_within_ttl_uses_cached:
+  {is_rt_law(rt_model_cache_valid_within_ttl_uses_cached()) == True{} : Bool}
+def reads_rt_model_cache_valid_within_ttl_uses_cached():
+  {==}
+
+def bend_model_cache_valid_within_ttl_uses_cached() -> BendLaw:
+  BendLaw{"model_cache_valid_within_ttl_uses_cached", BLawForVal{BQ2{}, "fetched_at", "Nat", BLawForVal{BQ2{}, "elapsed", "Nat", BLawForVal{BQ1{}, "rem", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_cache_action", [], BTMore{Em{}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCall{"Nat.add", [], BTMore{Em{}, BVar{"fetched_at"}, BTOne{Sp{1n}, BVar{"elapsed"}}}}, BTMore{Sp{1n}, BVar{"fetched_at"}, BTOne{Sp{1n}, BCall{"Nat.add", [], BTMore{Em{}, BVar{"elapsed"}, BTOne{Sp{1n}, BCall{"Nat.add", [], BTMore{Em{}, BNat{"1"}, BTOne{Sp{1n}, BVar{"rem"}}}}}}}}}}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.UseCached", BTNil{}}, Sp{1n}, Sp{1n}, "K.CacheAction", Em{}}}}}}}
+
+law text_bend_model_cache_valid_within_ttl_uses_cached:
+  {show_bend(bend_model_cache_valid_within_ttl_uses_cached()) == "law model_cache_valid_within_ttl_uses_cached:\n  for +fetched_at: Nat\n  for +elapsed: Nat\n  for rem: Nat\n  {K.decide_model_cache_action(False{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, Nat.add(fetched_at, elapsed), fetched_at, Nat.add(elapsed, Nat.add(1n, rem))) == K.UseCached{} : K.CacheAction}" : String}
+def text_bend_model_cache_valid_within_ttl_uses_cached():
+  {==}
+
+law reads_bend_model_cache_valid_within_ttl_uses_cached:
+  {is_bend_law(bend_model_cache_valid_within_ttl_uses_cached()) == True{} : Bool}
+def reads_bend_model_cache_valid_within_ttl_uses_cached():
+  {==}
+
+law from_rattle_model_cache_valid_within_ttl_uses_cached:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_model_cache_valid_within_ttl_uses_cached(), Nil{}, True{})
+  says_bend(ops, bend_model_cache_valid_within_ttl_uses_cached(), False{})
+def from_rattle_model_cache_valid_within_ttl_uses_cached(ops, proved):
+  match ops:
+    case Ops{g0, g1, _}:
+      match g0 g1:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => proved(v0, v1, v2)
+
+law to_rattle_model_cache_valid_within_ttl_uses_cached:
+  for +ops: Ops
+  for given: says_bend(ops, bend_model_cache_valid_within_ttl_uses_cached(), True{})
+  says_rt(ops, rt_model_cache_valid_within_ttl_uses_cached(), Nil{}, False{})
+def to_rattle_model_cache_valid_within_ttl_uses_cached(ops, given):
+  match ops:
+    case Ops{g0, g1, _}:
+      match g0 g1:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => given(v0, v1, v2)
+
+law real_from_rattle_model_cache_valid_within_ttl_uses_cached:
+  for proved: says_rt(real_ops(), rt_model_cache_valid_within_ttl_uses_cached(), Nil{}, True{})
+  for +fetched_at: Nat
+  for +elapsed: Nat
+  for rem: Nat
+  {K.decide_model_cache_action(False{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, Nat.add(fetched_at, elapsed), fetched_at, Nat.add(elapsed, Nat.add(1n, rem))) == K.UseCached{} : K.CacheAction}
+def real_from_rattle_model_cache_valid_within_ttl_uses_cached(proved, fetched_at, elapsed, rem):
+  from_rattle_model_cache_valid_within_ttl_uses_cached(real_ops(), proved, fetched_at, elapsed, rem)
+
+law real_to_rattle_model_cache_valid_within_ttl_uses_cached:
+  for given: @+fetched_at: Nat -> @+elapsed: Nat -> @rem: Nat -> {K.decide_model_cache_action(False{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, Nat.add(fetched_at, elapsed), fetched_at, Nat.add(elapsed, Nat.add(1n, rem))) == K.UseCached{} : K.CacheAction}
+  says_rt(real_ops(), rt_model_cache_valid_within_ttl_uses_cached(), Nil{}, False{})
+def real_to_rattle_model_cache_valid_within_ttl_uses_cached(given):
+  to_rattle_model_cache_valid_within_ttl_uses_cached(real_ops(), fetched_at => elapsed => rem => given(fetched_at, elapsed, rem))
+
+# --- refresh_denied_gate_uses_static ---
+def rt_refresh_denied_gate_uses_static() -> RtLaw:
+  RtLaw{"refresh_denied_gate_uses_static", None{}, LFor{["forced", "allow_network", "aborted"], "Bool", LFor{["disk_action"], "CacheAction", LFor{["probed_ok", "probed_meta"], "Bool", LFor{["probed_at", "disk_at"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"false"}}, Nm{"forced"}}, Nm{"allow_network"}}, Nm{"aborted"}}, Nm{"disk_action"}}, Nm{"probed_ok"}}, Nm{"probed_meta"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Nm{"RefreshUseStatic"}}}}}}}}
+
+law text_rt_refresh_denied_gate_uses_static:
+  {show_rt(rt_refresh_denied_gate_uses_static()) == law_text(laws_in(laws_rt()), "refresh_denied_gate_uses_static") : String}
+def text_rt_refresh_denied_gate_uses_static():
+  {==}
+
+law reads_rt_refresh_denied_gate_uses_static:
+  {is_rt_law(rt_refresh_denied_gate_uses_static()) == True{} : Bool}
+def reads_rt_refresh_denied_gate_uses_static():
+  {==}
+
+def bend_refresh_denied_gate_uses_static() -> BendLaw:
+  BendLaw{"refresh_denied_gate_uses_static", BLawForVal{BQ1{}, "forced", "Bool", BLawForVal{BQ1{}, "allow_network", "Bool", BLawForVal{BQ1{}, "aborted", "Bool", BLawForVal{BQ1{}, "disk_action", "K.CacheAction", BLawForVal{BQ1{}, "probed_ok", "Bool", BLawForVal{BQ1{}, "probed_meta", "Bool", BLawForVal{BQ1{}, "probed_at", "Nat", BLawForVal{BQ1{}, "disk_at", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"forced"}, BTMore{Sp{1n}, BVar{"allow_network"}, BTMore{Sp{1n}, BVar{"aborted"}, BTMore{Sp{1n}, BVar{"disk_action"}, BTMore{Sp{1n}, BVar{"probed_ok"}, BTMore{Sp{1n}, BVar{"probed_meta"}, BTMore{Sp{1n}, BVar{"probed_at"}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshUseStatic", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}}}}}}
+
+law text_bend_refresh_denied_gate_uses_static:
+  {show_bend(bend_refresh_denied_gate_uses_static()) == "law refresh_denied_gate_uses_static:\n  for forced: Bool\n  for allow_network: Bool\n  for aborted: Bool\n  for disk_action: K.CacheAction\n  for probed_ok: Bool\n  for probed_meta: Bool\n  for probed_at: Nat\n  for disk_at: Nat\n  {K.decide_model_refresh_source(False{}, forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_denied_gate_uses_static():
+  {==}
+
+law reads_bend_refresh_denied_gate_uses_static:
+  {is_bend_law(bend_refresh_denied_gate_uses_static()) == True{} : Bool}
+def reads_bend_refresh_denied_gate_uses_static():
+  {==}
+
+law from_rattle_refresh_denied_gate_uses_static:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_denied_gate_uses_static(), Nil{}, True{})
+  says_bend(ops, bend_refresh_denied_gate_uses_static(), False{})
+def from_rattle_refresh_denied_gate_uses_static(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => proved(v0, v1, v2, v3, v4, v5, v6, v7)
+
+law to_rattle_refresh_denied_gate_uses_static:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_denied_gate_uses_static(), True{})
+  says_rt(ops, rt_refresh_denied_gate_uses_static(), Nil{}, False{})
+def to_rattle_refresh_denied_gate_uses_static(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => v6 => v7 => given(v0, v1, v2, v3, v4, v5, v6, v7)
+
+law real_from_rattle_refresh_denied_gate_uses_static:
+  for proved: says_rt(real_ops(), rt_refresh_denied_gate_uses_static(), Nil{}, True{})
+  for forced: Bool
+  for allow_network: Bool
+  for aborted: Bool
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(False{}, forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_denied_gate_uses_static(proved, forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at):
+  from_rattle_refresh_denied_gate_uses_static(real_ops(), proved, forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at)
+
+law real_to_rattle_refresh_denied_gate_uses_static:
+  for given: @forced: Bool -> @allow_network: Bool -> @aborted: Bool -> @disk_action: K.CacheAction -> @probed_ok: Bool -> @probed_meta: Bool -> @probed_at: Nat -> @disk_at: Nat -> {K.decide_model_refresh_source(False{}, forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_denied_gate_uses_static(), Nil{}, False{})
+def real_to_rattle_refresh_denied_gate_uses_static(given):
+  to_rattle_refresh_denied_gate_uses_static(real_ops(), forced => allow_network => aborted => disk_action => probed_ok => probed_meta => probed_at => disk_at => given(forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at))
+
+# --- refresh_forced_with_network_runs_probe ---
+def rt_refresh_forced_with_network_runs_probe() -> RtLaw:
+  RtLaw{"refresh_forced_with_network_runs_probe", None{}, LFor{["disk_action"], "CacheAction", LFor{["probed_ok", "probed_meta"], "Bool", LFor{["probed_at", "disk_at"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"true"}}, Nm{"true"}}, Nm{"true"}}, Nm{"false"}}, Nm{"disk_action"}}, Nm{"probed_ok"}}, Nm{"probed_meta"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Nm{"RefreshRunProbe"}}}}}}}
+
+law text_rt_refresh_forced_with_network_runs_probe:
+  {show_rt(rt_refresh_forced_with_network_runs_probe()) == law_text(laws_in(laws_rt()), "refresh_forced_with_network_runs_probe") : String}
+def text_rt_refresh_forced_with_network_runs_probe():
+  {==}
+
+law reads_rt_refresh_forced_with_network_runs_probe:
+  {is_rt_law(rt_refresh_forced_with_network_runs_probe()) == True{} : Bool}
+def reads_rt_refresh_forced_with_network_runs_probe():
+  {==}
+
+def bend_refresh_forced_with_network_runs_probe() -> BendLaw:
+  BendLaw{"refresh_forced_with_network_runs_probe", BLawForVal{BQ1{}, "disk_action", "K.CacheAction", BLawForVal{BQ1{}, "probed_ok", "Bool", BLawForVal{BQ1{}, "probed_meta", "Bool", BLawForVal{BQ1{}, "probed_at", "Nat", BLawForVal{BQ1{}, "disk_at", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"disk_action"}, BTMore{Sp{1n}, BVar{"probed_ok"}, BTMore{Sp{1n}, BVar{"probed_meta"}, BTMore{Sp{1n}, BVar{"probed_at"}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshRunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}}}
+
+law text_bend_refresh_forced_with_network_runs_probe:
+  {show_bend(bend_refresh_forced_with_network_runs_probe()) == "law refresh_forced_with_network_runs_probe:\n  for disk_action: K.CacheAction\n  for probed_ok: Bool\n  for probed_meta: Bool\n  for probed_at: Nat\n  for disk_at: Nat\n  {K.decide_model_refresh_source(True{}, True{}, True{}, False{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_forced_with_network_runs_probe():
+  {==}
+
+law reads_bend_refresh_forced_with_network_runs_probe:
+  {is_bend_law(bend_refresh_forced_with_network_runs_probe()) == True{} : Bool}
+def reads_bend_refresh_forced_with_network_runs_probe():
+  {==}
+
+law from_rattle_refresh_forced_with_network_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_forced_with_network_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_refresh_forced_with_network_runs_probe(), False{})
+def from_rattle_refresh_forced_with_network_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => proved(v0, v1, v2, v3, v4)
+
+law to_rattle_refresh_forced_with_network_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_forced_with_network_runs_probe(), True{})
+  says_rt(ops, rt_refresh_forced_with_network_runs_probe(), Nil{}, False{})
+def to_rattle_refresh_forced_with_network_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => given(v0, v1, v2, v3, v4)
+
+law real_from_rattle_refresh_forced_with_network_runs_probe:
+  for proved: says_rt(real_ops(), rt_refresh_forced_with_network_runs_probe(), Nil{}, True{})
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, True{}, True{}, False{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_forced_with_network_runs_probe(proved, disk_action, probed_ok, probed_meta, probed_at, disk_at):
+  from_rattle_refresh_forced_with_network_runs_probe(real_ops(), proved, disk_action, probed_ok, probed_meta, probed_at, disk_at)
+
+law real_to_rattle_refresh_forced_with_network_runs_probe:
+  for given: @disk_action: K.CacheAction -> @probed_ok: Bool -> @probed_meta: Bool -> @probed_at: Nat -> @disk_at: Nat -> {K.decide_model_refresh_source(True{}, True{}, True{}, False{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_forced_with_network_runs_probe(), Nil{}, False{})
+def real_to_rattle_refresh_forced_with_network_runs_probe(given):
+  to_rattle_refresh_forced_with_network_runs_probe(real_ops(), disk_action => probed_ok => probed_meta => probed_at => disk_at => given(disk_action, probed_ok, probed_meta, probed_at, disk_at))
+
+# --- refresh_forced_aborted_never_probes ---
+def rt_refresh_forced_aborted_never_probes() -> RtLaw:
+  RtLaw{"refresh_forced_aborted_never_probes", None{}, LFor{["allow_network"], "Bool", LFor{["disk_action"], "CacheAction", LFor{["probed_ok", "probed_meta"], "Bool", LFor{["probed_at", "disk_at"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"true"}}, Nm{"true"}}, Nm{"allow_network"}}, Nm{"true"}}, Nm{"disk_action"}}, Nm{"probed_ok"}}, Nm{"probed_meta"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Nm{"RefreshUseStatic"}}}}}}}}
+
+law text_rt_refresh_forced_aborted_never_probes:
+  {show_rt(rt_refresh_forced_aborted_never_probes()) == law_text(laws_in(laws_rt()), "refresh_forced_aborted_never_probes") : String}
+def text_rt_refresh_forced_aborted_never_probes():
+  {==}
+
+law reads_rt_refresh_forced_aborted_never_probes:
+  {is_rt_law(rt_refresh_forced_aborted_never_probes()) == True{} : Bool}
+def reads_rt_refresh_forced_aborted_never_probes():
+  {==}
+
+def bend_refresh_forced_aborted_never_probes() -> BendLaw:
+  BendLaw{"refresh_forced_aborted_never_probes", BLawForVal{BQ1{}, "allow_network", "Bool", BLawForVal{BQ1{}, "disk_action", "K.CacheAction", BLawForVal{BQ1{}, "probed_ok", "Bool", BLawForVal{BQ1{}, "probed_meta", "Bool", BLawForVal{BQ1{}, "probed_at", "Nat", BLawForVal{BQ1{}, "disk_at", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BVar{"allow_network"}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BVar{"disk_action"}, BTMore{Sp{1n}, BVar{"probed_ok"}, BTMore{Sp{1n}, BVar{"probed_meta"}, BTMore{Sp{1n}, BVar{"probed_at"}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshUseStatic", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}}}}
+
+law text_bend_refresh_forced_aborted_never_probes:
+  {show_bend(bend_refresh_forced_aborted_never_probes()) == "law refresh_forced_aborted_never_probes:\n  for allow_network: Bool\n  for disk_action: K.CacheAction\n  for probed_ok: Bool\n  for probed_meta: Bool\n  for probed_at: Nat\n  for disk_at: Nat\n  {K.decide_model_refresh_source(True{}, True{}, allow_network, True{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_forced_aborted_never_probes():
+  {==}
+
+law reads_bend_refresh_forced_aborted_never_probes:
+  {is_bend_law(bend_refresh_forced_aborted_never_probes()) == True{} : Bool}
+def reads_bend_refresh_forced_aborted_never_probes():
+  {==}
+
+law from_rattle_refresh_forced_aborted_never_probes:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_forced_aborted_never_probes(), Nil{}, True{})
+  says_bend(ops, bend_refresh_forced_aborted_never_probes(), False{})
+def from_rattle_refresh_forced_aborted_never_probes(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => proved(v0, v1, v2, v3, v4, v5)
+
+law to_rattle_refresh_forced_aborted_never_probes:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_forced_aborted_never_probes(), True{})
+  says_rt(ops, rt_refresh_forced_aborted_never_probes(), Nil{}, False{})
+def to_rattle_refresh_forced_aborted_never_probes(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => v5 => given(v0, v1, v2, v3, v4, v5)
+
+law real_from_rattle_refresh_forced_aborted_never_probes:
+  for proved: says_rt(real_ops(), rt_refresh_forced_aborted_never_probes(), Nil{}, True{})
+  for allow_network: Bool
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, True{}, allow_network, True{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_forced_aborted_never_probes(proved, allow_network, disk_action, probed_ok, probed_meta, probed_at, disk_at):
+  from_rattle_refresh_forced_aborted_never_probes(real_ops(), proved, allow_network, disk_action, probed_ok, probed_meta, probed_at, disk_at)
+
+law real_to_rattle_refresh_forced_aborted_never_probes:
+  for given: @allow_network: Bool -> @disk_action: K.CacheAction -> @probed_ok: Bool -> @probed_meta: Bool -> @probed_at: Nat -> @disk_at: Nat -> {K.decide_model_refresh_source(True{}, True{}, allow_network, True{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_forced_aborted_never_probes(), Nil{}, False{})
+def real_to_rattle_refresh_forced_aborted_never_probes(given):
+  to_rattle_refresh_forced_aborted_never_probes(real_ops(), allow_network => disk_action => probed_ok => probed_meta => probed_at => disk_at => given(allow_network, disk_action, probed_ok, probed_meta, probed_at, disk_at))
+
+# --- refresh_probed_newer_beats_disk ---
+def rt_refresh_probed_newer_beats_disk() -> RtLaw:
+  RtLaw{"refresh_probed_newer_beats_disk", None{}, LFor{["allow_network", "aborted"], "Bool", LFor{["disk_at", "gap"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"true"}}, Nm{"false"}}, Nm{"allow_network"}}, Nm{"aborted"}}, Nm{"UseCached"}}, Nm{"true"}}, Nm{"true"}}, Pa{Op{"+", Nm{"disk_at"}, Pa{Op{"+", Nu{"1"}, Nm{"gap"}}}}}}, Nm{"disk_at"}}, Nm{"RefreshUseProbed"}}}}}}
+
+law text_rt_refresh_probed_newer_beats_disk:
+  {show_rt(rt_refresh_probed_newer_beats_disk()) == law_text(laws_in(laws_rt()), "refresh_probed_newer_beats_disk") : String}
+def text_rt_refresh_probed_newer_beats_disk():
+  {==}
+
+law reads_rt_refresh_probed_newer_beats_disk:
+  {is_rt_law(rt_refresh_probed_newer_beats_disk()) == True{} : Bool}
+def reads_rt_refresh_probed_newer_beats_disk():
+  {==}
+
+def bend_refresh_probed_newer_beats_disk() -> BendLaw:
+  BendLaw{"refresh_probed_newer_beats_disk", BLawForVal{BQ1{}, "allow_network", "Bool", BLawForVal{BQ1{}, "aborted", "Bool", BLawForVal{BQ2{}, "disk_at", "Nat", BLawForVal{BQ1{}, "gap", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"allow_network"}, BTMore{Sp{1n}, BVar{"aborted"}, BTMore{Sp{1n}, BCon{"K.UseCached", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCall{"Nat.add", [], BTMore{Em{}, BVar{"disk_at"}, BTOne{Sp{1n}, BCall{"Nat.add", [], BTMore{Em{}, BNat{"1"}, BTOne{Sp{1n}, BVar{"gap"}}}}}}}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshUseProbed", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}}
+
+law text_bend_refresh_probed_newer_beats_disk:
+  {show_bend(bend_refresh_probed_newer_beats_disk()) == "law refresh_probed_newer_beats_disk:\n  for allow_network: Bool\n  for aborted: Bool\n  for +disk_at: Nat\n  for gap: Nat\n  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, True{}, True{}, Nat.add(disk_at, Nat.add(1n, gap)), disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_probed_newer_beats_disk():
+  {==}
+
+law reads_bend_refresh_probed_newer_beats_disk:
+  {is_bend_law(bend_refresh_probed_newer_beats_disk()) == True{} : Bool}
+def reads_bend_refresh_probed_newer_beats_disk():
+  {==}
+
+law from_rattle_refresh_probed_newer_beats_disk:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_probed_newer_beats_disk(), Nil{}, True{})
+  says_bend(ops, bend_refresh_probed_newer_beats_disk(), False{})
+def from_rattle_refresh_probed_newer_beats_disk(ops, proved):
+  match ops:
+    case Ops{g0, g1, _}:
+      match g0 g1:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => proved(v0, v1, v2, v3)
+
+law to_rattle_refresh_probed_newer_beats_disk:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_probed_newer_beats_disk(), True{})
+  says_rt(ops, rt_refresh_probed_newer_beats_disk(), Nil{}, False{})
+def to_rattle_refresh_probed_newer_beats_disk(ops, given):
+  match ops:
+    case Ops{g0, g1, _}:
+      match g0 g1:
+        case OpsG0{_, _, _, _, _, _, _, _} OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => given(v0, v1, v2, v3)
+
+law real_from_rattle_refresh_probed_newer_beats_disk:
+  for proved: says_rt(real_ops(), rt_refresh_probed_newer_beats_disk(), Nil{}, True{})
+  for allow_network: Bool
+  for aborted: Bool
+  for +disk_at: Nat
+  for gap: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, True{}, True{}, Nat.add(disk_at, Nat.add(1n, gap)), disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_probed_newer_beats_disk(proved, allow_network, aborted, disk_at, gap):
+  from_rattle_refresh_probed_newer_beats_disk(real_ops(), proved, allow_network, aborted, disk_at, gap)
+
+law real_to_rattle_refresh_probed_newer_beats_disk:
+  for given: @allow_network: Bool -> @aborted: Bool -> @+disk_at: Nat -> @gap: Nat -> {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, True{}, True{}, Nat.add(disk_at, Nat.add(1n, gap)), disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_probed_newer_beats_disk(), Nil{}, False{})
+def real_to_rattle_refresh_probed_newer_beats_disk(given):
+  to_rattle_refresh_probed_newer_beats_disk(real_ops(), allow_network => aborted => disk_at => gap => given(allow_network, aborted, disk_at, gap))
+
+# --- refresh_stale_disk_uses_matching_probed ---
+def rt_refresh_stale_disk_uses_matching_probed() -> RtLaw:
+  RtLaw{"refresh_stale_disk_uses_matching_probed", None{}, LFor{["allow_network", "aborted"], "Bool", LFor{["probed_at", "disk_at"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"true"}}, Nm{"false"}}, Nm{"allow_network"}}, Nm{"aborted"}}, Nm{"RunProbe"}}, Nm{"true"}}, Nm{"true"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Nm{"RefreshUseProbed"}}}}}}
+
+law text_rt_refresh_stale_disk_uses_matching_probed:
+  {show_rt(rt_refresh_stale_disk_uses_matching_probed()) == law_text(laws_in(laws_rt()), "refresh_stale_disk_uses_matching_probed") : String}
+def text_rt_refresh_stale_disk_uses_matching_probed():
+  {==}
+
+law reads_rt_refresh_stale_disk_uses_matching_probed:
+  {is_rt_law(rt_refresh_stale_disk_uses_matching_probed()) == True{} : Bool}
+def reads_rt_refresh_stale_disk_uses_matching_probed():
+  {==}
+
+def bend_refresh_stale_disk_uses_matching_probed() -> BendLaw:
+  BendLaw{"refresh_stale_disk_uses_matching_probed", BLawForVal{BQ1{}, "allow_network", "Bool", BLawForVal{BQ1{}, "aborted", "Bool", BLawForVal{BQ1{}, "probed_at", "Nat", BLawForVal{BQ1{}, "disk_at", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"allow_network"}, BTMore{Sp{1n}, BVar{"aborted"}, BTMore{Sp{1n}, BCon{"K.RunProbe", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BVar{"probed_at"}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshUseProbed", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}}
+
+law text_bend_refresh_stale_disk_uses_matching_probed:
+  {show_bend(bend_refresh_stale_disk_uses_matching_probed()) == "law refresh_stale_disk_uses_matching_probed:\n  for allow_network: Bool\n  for aborted: Bool\n  for probed_at: Nat\n  for disk_at: Nat\n  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.RunProbe{}, True{}, True{}, probed_at, disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_stale_disk_uses_matching_probed():
+  {==}
+
+law reads_bend_refresh_stale_disk_uses_matching_probed:
+  {is_bend_law(bend_refresh_stale_disk_uses_matching_probed()) == True{} : Bool}
+def reads_bend_refresh_stale_disk_uses_matching_probed():
+  {==}
+
+law from_rattle_refresh_stale_disk_uses_matching_probed:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_stale_disk_uses_matching_probed(), Nil{}, True{})
+  says_bend(ops, bend_refresh_stale_disk_uses_matching_probed(), False{})
+def from_rattle_refresh_stale_disk_uses_matching_probed(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => proved(v0, v1, v2, v3)
+
+law to_rattle_refresh_stale_disk_uses_matching_probed:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_stale_disk_uses_matching_probed(), True{})
+  says_rt(ops, rt_refresh_stale_disk_uses_matching_probed(), Nil{}, False{})
+def to_rattle_refresh_stale_disk_uses_matching_probed(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => given(v0, v1, v2, v3)
+
+law real_from_rattle_refresh_stale_disk_uses_matching_probed:
+  for proved: says_rt(real_ops(), rt_refresh_stale_disk_uses_matching_probed(), Nil{}, True{})
+  for allow_network: Bool
+  for aborted: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.RunProbe{}, True{}, True{}, probed_at, disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_stale_disk_uses_matching_probed(proved, allow_network, aborted, probed_at, disk_at):
+  from_rattle_refresh_stale_disk_uses_matching_probed(real_ops(), proved, allow_network, aborted, probed_at, disk_at)
+
+law real_to_rattle_refresh_stale_disk_uses_matching_probed:
+  for given: @allow_network: Bool -> @aborted: Bool -> @probed_at: Nat -> @disk_at: Nat -> {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.RunProbe{}, True{}, True{}, probed_at, disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_stale_disk_uses_matching_probed(), Nil{}, False{})
+def real_to_rattle_refresh_stale_disk_uses_matching_probed(given):
+  to_rattle_refresh_stale_disk_uses_matching_probed(real_ops(), allow_network => aborted => probed_at => disk_at => given(allow_network, aborted, probed_at, disk_at))
+
+# --- refresh_valid_disk_without_probed_uses_disk ---
+def rt_refresh_valid_disk_without_probed_uses_disk() -> RtLaw:
+  RtLaw{"refresh_valid_disk_without_probed_uses_disk", None{}, LFor{["allow_network", "aborted", "probed_meta"], "Bool", LFor{["probed_at", "disk_at"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"true"}}, Nm{"false"}}, Nm{"allow_network"}}, Nm{"aborted"}}, Nm{"UseCached"}}, Nm{"false"}}, Nm{"probed_meta"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Nm{"RefreshUseDisk"}}}}}}
+
+law text_rt_refresh_valid_disk_without_probed_uses_disk:
+  {show_rt(rt_refresh_valid_disk_without_probed_uses_disk()) == law_text(laws_in(laws_rt()), "refresh_valid_disk_without_probed_uses_disk") : String}
+def text_rt_refresh_valid_disk_without_probed_uses_disk():
+  {==}
+
+law reads_rt_refresh_valid_disk_without_probed_uses_disk:
+  {is_rt_law(rt_refresh_valid_disk_without_probed_uses_disk()) == True{} : Bool}
+def reads_rt_refresh_valid_disk_without_probed_uses_disk():
+  {==}
+
+def bend_refresh_valid_disk_without_probed_uses_disk() -> BendLaw:
+  BendLaw{"refresh_valid_disk_without_probed_uses_disk", BLawForVal{BQ1{}, "allow_network", "Bool", BLawForVal{BQ1{}, "aborted", "Bool", BLawForVal{BQ1{}, "probed_meta", "Bool", BLawForVal{BQ1{}, "probed_at", "Nat", BLawForVal{BQ1{}, "disk_at", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"allow_network"}, BTMore{Sp{1n}, BVar{"aborted"}, BTMore{Sp{1n}, BCon{"K.UseCached", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"probed_meta"}, BTMore{Sp{1n}, BVar{"probed_at"}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshUseDisk", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}}}
+
+law text_bend_refresh_valid_disk_without_probed_uses_disk:
+  {show_bend(bend_refresh_valid_disk_without_probed_uses_disk()) == "law refresh_valid_disk_without_probed_uses_disk:\n  for allow_network: Bool\n  for aborted: Bool\n  for probed_meta: Bool\n  for probed_at: Nat\n  for disk_at: Nat\n  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, False{}, probed_meta, probed_at, disk_at) == K.RefreshUseDisk{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_valid_disk_without_probed_uses_disk():
+  {==}
+
+law reads_bend_refresh_valid_disk_without_probed_uses_disk:
+  {is_bend_law(bend_refresh_valid_disk_without_probed_uses_disk()) == True{} : Bool}
+def reads_bend_refresh_valid_disk_without_probed_uses_disk():
+  {==}
+
+law from_rattle_refresh_valid_disk_without_probed_uses_disk:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_valid_disk_without_probed_uses_disk(), Nil{}, True{})
+  says_bend(ops, bend_refresh_valid_disk_without_probed_uses_disk(), False{})
+def from_rattle_refresh_valid_disk_without_probed_uses_disk(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => proved(v0, v1, v2, v3, v4)
+
+law to_rattle_refresh_valid_disk_without_probed_uses_disk:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_valid_disk_without_probed_uses_disk(), True{})
+  says_rt(ops, rt_refresh_valid_disk_without_probed_uses_disk(), Nil{}, False{})
+def to_rattle_refresh_valid_disk_without_probed_uses_disk(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => v3 => v4 => given(v0, v1, v2, v3, v4)
+
+law real_from_rattle_refresh_valid_disk_without_probed_uses_disk:
+  for proved: says_rt(real_ops(), rt_refresh_valid_disk_without_probed_uses_disk(), Nil{}, True{})
+  for allow_network: Bool
+  for aborted: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, False{}, probed_meta, probed_at, disk_at) == K.RefreshUseDisk{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_valid_disk_without_probed_uses_disk(proved, allow_network, aborted, probed_meta, probed_at, disk_at):
+  from_rattle_refresh_valid_disk_without_probed_uses_disk(real_ops(), proved, allow_network, aborted, probed_meta, probed_at, disk_at)
+
+law real_to_rattle_refresh_valid_disk_without_probed_uses_disk:
+  for given: @allow_network: Bool -> @aborted: Bool -> @probed_meta: Bool -> @probed_at: Nat -> @disk_at: Nat -> {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, False{}, probed_meta, probed_at, disk_at) == K.RefreshUseDisk{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_valid_disk_without_probed_uses_disk(), Nil{}, False{})
+def real_to_rattle_refresh_valid_disk_without_probed_uses_disk(given):
+  to_rattle_refresh_valid_disk_without_probed_uses_disk(real_ops(), allow_network => aborted => probed_meta => probed_at => disk_at => given(allow_network, aborted, probed_meta, probed_at, disk_at))
+
+# --- refresh_stale_disk_mismatched_probe_runs_probe ---
+def rt_refresh_stale_disk_mismatched_probe_runs_probe() -> RtLaw:
+  RtLaw{"refresh_stale_disk_mismatched_probe_runs_probe", None{}, LFor{["probed_ok"], "Bool", LFor{["probed_at", "disk_at"], "ℕ", LClaim{CEq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"true"}}, Nm{"false"}}, Nm{"true"}}, Nm{"false"}}, Nm{"RunProbe"}}, Nm{"probed_ok"}}, Nm{"false"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Nm{"RefreshRunProbe"}}}}}}
+
+law text_rt_refresh_stale_disk_mismatched_probe_runs_probe:
+  {show_rt(rt_refresh_stale_disk_mismatched_probe_runs_probe()) == law_text(laws_in(laws_rt()), "refresh_stale_disk_mismatched_probe_runs_probe") : String}
+def text_rt_refresh_stale_disk_mismatched_probe_runs_probe():
+  {==}
+
+law reads_rt_refresh_stale_disk_mismatched_probe_runs_probe:
+  {is_rt_law(rt_refresh_stale_disk_mismatched_probe_runs_probe()) == True{} : Bool}
+def reads_rt_refresh_stale_disk_mismatched_probe_runs_probe():
+  {==}
+
+def bend_refresh_stale_disk_mismatched_probe_runs_probe() -> BendLaw:
+  BendLaw{"refresh_stale_disk_mismatched_probe_runs_probe", BLawForVal{BQ1{}, "probed_ok", "Bool", BLawForVal{BQ1{}, "probed_at", "Nat", BLawForVal{BQ1{}, "disk_at", "Nat", BLawEnd{Sp{2n}, BPEq{Em{}, BCall{"K.decide_model_refresh_source", [], BTMore{Em{}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BCon{"True", BTNil{}}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BCon{"K.RunProbe", BTNil{}}, BTMore{Sp{1n}, BVar{"probed_ok"}, BTMore{Sp{1n}, BCon{"False", BTNil{}}, BTMore{Sp{1n}, BVar{"probed_at"}, BTOne{Sp{1n}, BVar{"disk_at"}}}}}}}}}}}, Sp{1n}, Sp{1n}, BCon{"K.RefreshRunProbe", BTNil{}}, Sp{1n}, Sp{1n}, "K.ModelRefreshSource", Em{}}}}}}}
+
+law text_bend_refresh_stale_disk_mismatched_probe_runs_probe:
+  {show_bend(bend_refresh_stale_disk_mismatched_probe_runs_probe()) == "law refresh_stale_disk_mismatched_probe_runs_probe:\n  for probed_ok: Bool\n  for probed_at: Nat\n  for disk_at: Nat\n  {K.decide_model_refresh_source(True{}, False{}, True{}, False{}, K.RunProbe{}, probed_ok, False{}, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}" : String}
+def text_bend_refresh_stale_disk_mismatched_probe_runs_probe():
+  {==}
+
+law reads_bend_refresh_stale_disk_mismatched_probe_runs_probe:
+  {is_bend_law(bend_refresh_stale_disk_mismatched_probe_runs_probe()) == True{} : Bool}
+def reads_bend_refresh_stale_disk_mismatched_probe_runs_probe():
+  {==}
+
+law from_rattle_refresh_stale_disk_mismatched_probe_runs_probe:
+  for +ops: Ops
+  for proved: says_rt(ops, rt_refresh_stale_disk_mismatched_probe_runs_probe(), Nil{}, True{})
+  says_bend(ops, bend_refresh_stale_disk_mismatched_probe_runs_probe(), False{})
+def from_rattle_refresh_stale_disk_mismatched_probe_runs_probe(ops, proved):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => proved(v0, v1, v2)
+
+law to_rattle_refresh_stale_disk_mismatched_probe_runs_probe:
+  for +ops: Ops
+  for given: says_bend(ops, bend_refresh_stale_disk_mismatched_probe_runs_probe(), True{})
+  says_rt(ops, rt_refresh_stale_disk_mismatched_probe_runs_probe(), Nil{}, False{})
+def to_rattle_refresh_stale_disk_mismatched_probe_runs_probe(ops, given):
+  match ops:
+    case Ops{_, g1, _}:
+      match g1:
+        case OpsG1{_, _, _, _, _, _, _, _}:
+          v0 => v1 => v2 => given(v0, v1, v2)
+
+law real_from_rattle_refresh_stale_disk_mismatched_probe_runs_probe:
+  for proved: says_rt(real_ops(), rt_refresh_stale_disk_mismatched_probe_runs_probe(), Nil{}, True{})
+  for probed_ok: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, True{}, False{}, K.RunProbe{}, probed_ok, False{}, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}
+def real_from_rattle_refresh_stale_disk_mismatched_probe_runs_probe(proved, probed_ok, probed_at, disk_at):
+  from_rattle_refresh_stale_disk_mismatched_probe_runs_probe(real_ops(), proved, probed_ok, probed_at, disk_at)
+
+law real_to_rattle_refresh_stale_disk_mismatched_probe_runs_probe:
+  for given: @probed_ok: Bool -> @probed_at: Nat -> @disk_at: Nat -> {K.decide_model_refresh_source(True{}, False{}, True{}, False{}, K.RunProbe{}, probed_ok, False{}, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}
+  says_rt(real_ops(), rt_refresh_stale_disk_mismatched_probe_runs_probe(), Nil{}, False{})
+def real_to_rattle_refresh_stale_disk_mismatched_probe_runs_probe(given):
+  to_rattle_refresh_stale_disk_mismatched_probe_runs_probe(real_ops(), probed_ok => probed_at => disk_at => given(probed_ok, probed_at, disk_at))
 

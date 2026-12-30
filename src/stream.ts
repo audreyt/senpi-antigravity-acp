@@ -71,6 +71,7 @@ import {
   stepNotice,
 } from "./core/protocol.ts";
 import {
+  type AgyModelEntry,
   agyTierToTierTag,
   extractConfigOptionValues,
   resolveAgyModelTarget,
@@ -120,6 +121,7 @@ import {
 } from "./session.ts";
 import {
   type AntigravityAcpSettings,
+  type AntigravityAuthMethod,
   DEFAULT_ANTIGRAVITY_AUTH_METHOD,
   evaluateProviderGate,
 } from "./settings.ts";
@@ -191,6 +193,10 @@ export type AntigravityStreamDeps = {
   ) => readonly InputContent[];
   readonly onSessionKey?: (key: string) => void;
   readonly onBinding?: (key: string, binding: AntigravityBinding) => void;
+  readonly onCatalog?: (
+    entries: readonly AgyModelEntry[],
+    info: { readonly executable: string; readonly authMethod: AntigravityAuthMethod },
+  ) => void;
   readonly hasSentinel?: () => boolean;
 };
 
@@ -573,6 +579,7 @@ async function runStream(
             holdLimitMs: deps.holdLimitMs,
             cancelTimeoutMs: deps.cancelTimeoutMs,
             signal: options?.signal,
+            ...(deps.onCatalog !== undefined ? { onCatalog: deps.onCatalog } : {}),
           });
           if (!session.resumedFromConversation) {
             fellBackToFreshSession = true;
@@ -655,6 +662,7 @@ async function runStream(
           holdLimitMs: deps.holdLimitMs,
           cancelTimeoutMs: deps.cancelTimeoutMs,
           signal: options?.signal,
+          ...(deps.onCatalog !== undefined ? { onCatalog: deps.onCatalog } : {}),
         });
         if (decision === "reattach" && !session.resumedFromConversation) {
           decision = "bootstrap";

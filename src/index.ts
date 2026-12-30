@@ -6,8 +6,7 @@
  * `src/search-binding-marshal.ts`.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import {
   type ExtensionAPI,
   getAgentDir,
@@ -18,9 +17,10 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { createAntigravityAuthConfig } from "./auth.ts";
 import {
   createAgyAuthStatusReader,
-  lastProbedModels,
+  lastProbedModelCatalog,
   probeAgyAuthStatus,
   probeAgyModels,
+  statExecutableMtimeMs,
 } from "./availability.ts";
 import { stopBridgeServerIfIdle } from "./bridge-server.ts";
 import {
@@ -39,11 +39,15 @@ import {
   scanNewestBinding,
   stepHostEvent,
 } from "./core/lifecycle.ts";
+import { decideModelCacheAction, decideModelRefreshSource } from "./core/policy.ts";
 import { agyChildEnvironment } from "./environment.ts";
 import { resolveAgyExecutable } from "./executable.ts";
 import {
+  type AgyModelEntry,
+  MODEL_CACHE_TTL_MS,
+  type ModelCacheMetadata,
   parseAgyModels,
-  readCachedAgyModels,
+  readCachedAgyModelCatalog,
   readCachedAgyModelsSync,
   rememberCatalogEntries,
   STATIC_AGY_MODELS,
@@ -64,6 +68,8 @@ import {
 } from "./session.ts";
 import {
   type AntigravityAcpSettings,
+  type AntigravityAuthMethod,
+  authKindTagToMethod,
   DEFAULT_ANTIGRAVITY_AUTH_METHOD,
   evaluateProviderGate,
   loadAntigravityAcpSettingsFromDisk,
@@ -157,16 +163,59 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
     readStoredCredential(agentDir);
   const hasSentinel = (): boolean =>
     readStoredCredential(agentDir)?.access === SENTINEL_API_KEY;
+  const resolveExpectedCacheMeta = (
+    settings: AntigravityAcpSettings,
+    authMethod: AntigravityAuthMethod,
+  ): ModelCacheMetadata | undefined => {
+    try {
+      const executable = resolveExecutable(settings);
+      const executableMtimeMs = statExecutableMtimeMs(executable);
+      if (executableMtimeMs === undefined) return undefined;
+      return { executable, executableMtimeMs, authMethod };
+    } catch {
+      return undefined;
+    }
+  };
+  const persistCatalogBestEffort = async (
+    entries: readonly AgyModelEntry[],
+    now: number,
+    meta: ModelCacheMetadata | undefined,
+  ): Promise<void> => {
+    if (meta === undefined || entries.length === 0) return;
+    try {
+      await writeCachedAgyModels(cachePath, entries, now, meta);
+    } catch {
+      // Cache persistence is best-effort; never fail provider ops on read-only paths.
+    }
+  };
   const readAuthStatus = createAgyAuthStatusReader((options) =>
     probeAgyAuthStatus({
       settings: loadSettings(),
       cachePath: availabilityCachePath,
       force: options?.force,
       signal: options?.signal,
+      onModels: async (entries, info) => {
+        rememberCatalogEntries(entries);
+        if (info.executableMtimeMs !== undefined) {
+          await persistCatalogBestEffort(entries, info.fetchedAt, {
+            executable: info.executable,
+            executableMtimeMs: info.executableMtimeMs,
+            authMethod: info.authMethod,
+          });
+        }
+      },
     }),
   );
 
-  const initialEntries = readCachedAgyModelsSync(cachePath, Date.now()) ?? STATIC_AGY_MODELS;
+  const startupSettings = loadSettings();
+  const startupGate = evaluateProviderGate("OpRefreshModels", startupSettings, hasSentinel());
+  const startupMeta = startupGate.allowed
+    ? resolveExpectedCacheMeta(startupSettings, authKindTagToMethod(startupGate.auth))
+    : undefined;
+  const initialEntries =
+    (startupMeta !== undefined
+      ? readCachedAgyModelsSync(cachePath, Date.now(), { expectedMeta: startupMeta })
+      : undefined) ?? STATIC_AGY_MODELS;
   rememberCatalogEntries(initialEntries);
 
   const streamSimple = createAntigravityStream({
@@ -212,6 +261,17 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
         } satisfies StoredBindingEntry);
       }
     },
+    onCatalog: (entries, info) => {
+      rememberCatalogEntries(entries);
+      const executableMtimeMs = statExecutableMtimeMs(info.executable);
+      if (executableMtimeMs !== undefined) {
+        void persistCatalogBestEffort(entries, Date.now(), {
+          executable: info.executable,
+          executableMtimeMs,
+          authMethod: info.authMethod,
+        });
+      }
+    },
   });
 
   const config: ProviderConfig = {
@@ -223,41 +283,88 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
     streamSimple,
     refreshModels: async (context) => {
       const now = Date.now();
-      const cached = await readCachedAgyModels(cachePath, now);
-      if (cached !== undefined && cached.length > 0) {
-        rememberCatalogEntries(cached);
-        return toProviderModels(cached);
-      }
-      if (context.signal.aborted || !context.allowNetwork) {
-        return toProviderModels(STATIC_AGY_MODELS);
-      }
       const settings = loadSettings();
-      // A5: invalid auth or disabled/non-opted-in state denies refresh via `decideProviderGate`.
+      // A5/M2: gate, disk-cache metadata validity, and refresh source route strictly through `core/policy`.
       const gate = evaluateProviderGate("OpRefreshModels", settings, hasSentinel());
-      if (!gate.allowed) {
-        return toProviderModels(STATIC_AGY_MODELS);
-      }
+      const authMethod = gate.allowed ? authKindTagToMethod(gate.auth) : undefined;
+      const expectedMeta =
+        authMethod !== undefined ? resolveExpectedCacheMeta(settings, authMethod) : undefined;
+      const forced = context.force === true;
+      const diskCatalog =
+        gate.allowed && expectedMeta !== undefined
+          ? await readCachedAgyModelCatalog(cachePath, now, {
+              expectedMeta,
+              force: forced,
+            })
+          : undefined;
+      const probed = gate.allowed ? lastProbedModelCatalog() : undefined;
+      const probedValid =
+        probed !== undefined &&
+        expectedMeta !== undefined &&
+        Number.isFinite(probed.fetchedAt) &&
+        probed.fetchedAt >= 0 &&
+        decideModelCacheAction(
+          forced,
+          probed.entries.length > 0,
+          true,
+          probed.executable.length > 0 && expectedMeta.executable.length > 0,
+          probed.executable === expectedMeta.executable,
+          probed.executableMtimeMs !== undefined && Number.isFinite(probed.executableMtimeMs),
+          probed.executableMtimeMs === expectedMeta.executableMtimeMs,
+          probed.authMethod !== undefined,
+          probed.authMethod === expectedMeta.authMethod,
+          Math.trunc(now),
+          Math.trunc(probed.fetchedAt),
+          MODEL_CACHE_TTL_MS,
+        ) === "UseCached";
+      const source = decideModelRefreshSource(
+        gate.allowed,
+        forced,
+        context.allowNetwork === true,
+        context.signal.aborted,
+        diskCatalog !== undefined ? "UseCached" : "RunProbe",
+        probed !== undefined && probed.entries.length > 0,
+        probedValid,
+        probed !== undefined && Number.isFinite(probed.fetchedAt) && probed.fetchedAt >= 0
+          ? Math.trunc(probed.fetchedAt)
+          : 0,
+        diskCatalog !== undefined && Number.isFinite(diskCatalog.fetchedAt) && diskCatalog.fetchedAt >= 0
+          ? Math.trunc(diskCatalog.fetchedAt)
+          : 0,
+      );
 
-      const remembered = lastProbedModels();
-      if (remembered !== undefined && remembered.length > 0) {
-        rememberCatalogEntries(remembered);
-        await cacheModels(cachePath, remembered, now);
-        return toProviderModels(remembered);
+      if (source === "RefreshUseProbed" && probed !== undefined && probed.entries.length > 0) {
+        rememberCatalogEntries(probed.entries);
+        await persistCatalogBestEffort(probed.entries, probed.fetchedAt, expectedMeta);
+        return toProviderModels(probed.entries);
+      }
+      if (source === "RefreshUseDisk" && diskCatalog !== undefined && diskCatalog.entries.length > 0) {
+        rememberCatalogEntries(diskCatalog.entries);
+        return toProviderModels(diskCatalog.entries);
+      }
+      if (source !== "RefreshRunProbe") {
+        return toProviderModels(STATIC_AGY_MODELS);
       }
       try {
-        const executable = resolveExecutable(settings);
+        const executable = expectedMeta?.executable ?? resolveExecutable(settings);
+        const effectiveAuth = authMethod ?? settings.authMethod ?? DEFAULT_ANTIGRAVITY_AUTH_METHOD;
+        const executableMtimeMs = expectedMeta?.executableMtimeMs ?? statExecutableMtimeMs(executable);
         const result = await probeAgyModels({
           executable,
-          env: agyChildEnvironment(process.env, {
-            authMethod: settings.authMethod ?? DEFAULT_ANTIGRAVITY_AUTH_METHOD,
-          }),
+          executableMtimeMs,
+          authMethod: effectiveAuth,
+          env: agyChildEnvironment(process.env, { authMethod: effectiveAuth }),
           signal: context.signal,
         });
         if (!result.ok || context.signal.aborted) return toProviderModels(STATIC_AGY_MODELS);
         const entries = parseAgyModels(result.stdout);
         if (entries.length === 0) return toProviderModels(STATIC_AGY_MODELS);
         rememberCatalogEntries(entries);
-        await cacheModels(cachePath, entries, now);
+        const metaToWrite =
+          executableMtimeMs !== undefined
+            ? { executable, executableMtimeMs, authMethod: effectiveAuth }
+            : undefined;
+        await persistCatalogBestEffort(entries, now, metaToWrite);
         return toProviderModels(entries);
       } catch {
         return toProviderModels(STATIC_AGY_MODELS);
@@ -376,15 +483,6 @@ export default function antigravityAcpExtension(pi: ExtensionAPI): void {
     await closeOwnedSessions(keys);
     if (activeSessionCount() === 0) await stopBridgeServerIfIdle();
   });
-}
-
-async function cacheModels(
-  path: string,
-  entries: Parameters<typeof toProviderModels>[0],
-  now: number,
-): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeCachedAgyModels(path, entries, now);
 }
 
 function newestBinding(branch: readonly unknown[]): StoredBindingEntry | undefined {

@@ -60,6 +60,12 @@ type CacheAction is Data:
   UseCached{}
   RunProbe{}
 
+type ModelRefreshSource is Data:
+  RefreshUseProbed{}
+  RefreshUseDisk{}
+  RefreshRunProbe{}
+  RefreshUseStatic{}
+
 # ExeMissing means not configured; ExeNotExecutable means configured path is missing or not X_OK (S3).
 type ExeSlot is Data:
   ExeMissing{}
@@ -164,6 +170,40 @@ def decide_cache_action(forced: Bool, cached_ok: Bool, meta_matches: Bool, +now:
         Bool.pick(CacheAction, Nat.is_lt(Nat.sub(now, checked_at), ttl), UseCached{}, RunProbe{}))
     case _ _ _:
       RunProbe{}
+
+# Model catalog cache metadata requires v2 schema plus known, matching executable, mtime, and authMethod (M2).
+def model_cache_meta_matches(schema_ok: Bool, exe_known: Bool, exe_matches: Bool, mtime_known: Bool, mtime_matches: Bool, auth_known: Bool, auth_matches: Bool) -> Bool:
+  Bool.and(schema_ok,
+    Bool.and(exe_known,
+      Bool.and(exe_matches,
+        Bool.and(mtime_known,
+          Bool.and(mtime_matches,
+            Bool.and(auth_known, auth_matches))))))
+
+# Disk models.json validity refuses legacy payloads, binary upgrades (mtime mismatch), exe/auth switches, clock skew, expiry, or forced probes (M2).
+def decide_model_cache_action(forced: Bool, has_entries: Bool, schema_ok: Bool, exe_known: Bool, exe_matches: Bool, mtime_known: Bool, mtime_matches: Bool, auth_known: Bool, auth_matches: Bool, +now: Nat, +fetched_at: Nat, ttl: Nat) -> CacheAction:
+  decide_cache_action(
+    forced,
+    has_entries,
+    model_cache_meta_matches(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches),
+    now,
+    fetched_at,
+    ttl)
+
+# Refresh source selection (M2/A5): denied gate uses static; forced runs live probe; newer matching in-memory probe beats older disk cache.
+def decide_model_refresh_source(gate_allowed: Bool, forced: Bool, allow_network: Bool, aborted: Bool, disk_action: CacheAction, probed_ok: Bool, probed_meta_matches: Bool, +probed_at: Nat, +disk_at: Nat) -> ModelRefreshSource:
+  match gate_allowed forced:
+    case False{} _:
+      RefreshUseStatic{}
+    case True{} True{}:
+      Bool.pick(ModelRefreshSource, Bool.and(allow_network, Bool.not(aborted)), RefreshRunProbe{}, RefreshUseStatic{})
+    case True{} False{}:
+      match disk_action:
+        case UseCached{}:
+          Bool.pick(ModelRefreshSource, Bool.and(Bool.and(probed_ok, probed_meta_matches), Nat.is_lt(disk_at, probed_at)), RefreshUseProbed{}, RefreshUseDisk{})
+        case RunProbe{}:
+          Bool.pick(ModelRefreshSource, Bool.and(probed_ok, probed_meta_matches), RefreshUseProbed{},
+            Bool.pick(ModelRefreshSource, Bool.and(allow_network, Bool.not(aborted)), RefreshRunProbe{}, RefreshUseStatic{}))
 
 # Explicit env/setting executable paths fail closed instead of silently falling back to PATH (S3).
 def decide_executable(env_slot: ExeSlot, setting_slot: ExeSlot) -> ExeDecision:

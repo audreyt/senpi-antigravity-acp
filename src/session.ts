@@ -48,6 +48,7 @@ import {
 } from "./core/lifecycle.ts";
 import { agyChildEnvironment } from "./environment.ts";
 import {
+  type AgyModelEntry,
   agyTierToTierTag,
   extractCatalogEntries,
   extractConfigOptionValues,
@@ -123,6 +124,10 @@ export type StartAgySessionInput = {
   readonly holdLimitMs?: number;
   readonly cancelTimeoutMs?: number;
   readonly signal?: AbortSignal;
+  readonly onCatalog?: (
+    entries: readonly AgyModelEntry[],
+    info: { readonly executable: string; readonly authMethod: AntigravityAuthMethod },
+  ) => void;
 };
 
 export type PrepareAgySessionInput = {
@@ -707,7 +712,7 @@ export function sessionNeedsControlReconfiguration(
   const plan = planReconfig(
     fields.controlState,
     fields.internModelId(target.configModelId),
-    reasoningToEffortReq(desiredThought ?? reasoning),
+    reasoningToEffortReq(desiredThought),
     mask,
     hasThoughtControl || desiredThought !== undefined,
   );
@@ -767,11 +772,20 @@ function applyConfigOptions(
 function applySessionMetadata(
   session: Pick<AgySession, "conversationId"> & ControlStateSession,
   result: AcpSessionResult,
+  onFullCatalog?: (entries: readonly AgyModelEntry[]) => void,
 ): void {
   session.conversationId = result.sessionId;
   applyConfigOptions(session, result.configOptions);
   const catalog = extractCatalogEntries(result.models?.availableModels, result.configOptions);
   if (catalog.length > 0) rememberCatalogEntries(catalog);
+  if (
+    onFullCatalog !== undefined &&
+    result.models?.availableModels !== undefined &&
+    result.models.availableModels.length > 0
+  ) {
+    const fullEntries = extractCatalogEntries(result.models.availableModels, undefined);
+    if (fullEntries.length > 0) onFullCatalog(fullEntries);
+  }
 }
 
 // A replacement can reuse the retired session's bridge token, so the owner record is keyed by
@@ -1001,7 +1015,13 @@ export async function startAgySession(input: StartAgySessionInput): Promise<AgyS
         );
         session.resumedFromConversation = false;
       }
-      applySessionMetadata(session, sessionRes);
+      applySessionMetadata(
+        session,
+        sessionRes,
+        input.onCatalog !== undefined
+          ? (entries) => input.onCatalog?.(entries, { executable: input.executable, authMethod })
+          : undefined,
+      );
       return session;
     } catch (error) {
       const preserveBinding = input.conversationId !== undefined && !resumeRejectedByServer;
@@ -1095,7 +1115,7 @@ export async function configureSessionModel(
     const initialPlan = planReconfig(
       fields.controlState,
       targetModelNum,
-      reasoningToEffortReq(initialReconfig.desiredThought ?? reasoning),
+      reasoningToEffortReq(initialReconfig.desiredThought),
       tierMaskFromAdvertised(session.advertisedThoughtLevels),
       initialReconfig.hasThoughtControl || initialReconfig.desiredThought !== undefined,
     );

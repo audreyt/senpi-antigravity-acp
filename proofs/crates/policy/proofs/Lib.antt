@@ -42,6 +42,18 @@ pub kernel-decide_cache_action-returns-clause-def_eq {𝓁} : needs.kernel-decid
 unfolding specs.decide_cache_action
 kernel-decide_cache_action-returns-clause-def_eq known = grind (default_tactic)
 
+pub kernel-model_cache_meta_matches-returns-clause-def_eq {𝓁} : needs.kernel-model_cache_meta_matches-returns-clause-def_eq-goal {𝓁}
+unfolding specs.model_cache_meta_matches
+kernel-model_cache_meta_matches-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_model_cache_action-returns-clause-def_eq {𝓁} : needs.kernel-decide_model_cache_action-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_model_cache_action
+kernel-decide_model_cache_action-returns-clause-def_eq known = grind (default_tactic)
+
+pub kernel-decide_model_refresh_source-returns-clause-def_eq {𝓁} : needs.kernel-decide_model_refresh_source-returns-clause-def_eq-goal {𝓁}
+unfolding specs.decide_model_refresh_source
+kernel-decide_model_refresh_source-returns-clause-def_eq known = grind (default_tactic)
+
 pub kernel-decide_executable-returns-clause-def_eq {𝓁} : needs.kernel-decide_executable-returns-clause-def_eq-goal {𝓁}
 unfolding specs.decide_executable
 kernel-decide_executable-returns-clause-def_eq known = grind (default_tactic)
@@ -200,3 +212,94 @@ law-oauth_business_denied_when_disabled b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 = 
 
 pub laws-oauth_business_denied_when_disabled-returns {𝓁} : needs.laws-oauth_business_denied_when_disabled-returns-goal {𝓁}
 laws-oauth_business_denied_when_disabled-returns known = law-oauth_business_denied_when_disabled
+
+law-model_cache_mtime_mismatch_runs_probe : (forced : Bool) → (has_entries : Bool) → (schema_ok : Bool) → (exe_known : Bool) → (exe_matches : Bool) → (mtime_known : Bool) → (auth_known : Bool) → (auth_matches : Bool) → (now : ℕ) → (fetched_at : ℕ) → (ttl : ℕ) → ((specs.decide_model_cache_action (forced) (has_entries) (schema_ok) (exe_known) (exe_matches) (mtime_known) (false) (auth_known) (auth_matches) (now) (fetched_at) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_model_cache_action specs.decide_cache_action specs.model_cache_meta_matches
+law-model_cache_mtime_mismatch_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 b2r_argvvvvvvvvvv8 b2r_argvvvvvvvvvv9 b2r_argvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-model_cache_mtime_mismatch_runs_probe-returns {𝓁} : needs.laws-model_cache_mtime_mismatch_runs_probe-returns-goal {𝓁}
+laws-model_cache_mtime_mismatch_runs_probe-returns known = law-model_cache_mtime_mismatch_runs_probe
+
+law-model_cache_exe_mismatch_runs_probe : (forced : Bool) → (has_entries : Bool) → (schema_ok : Bool) → (exe_known : Bool) → (mtime_known : Bool) → (mtime_matches : Bool) → (auth_known : Bool) → (auth_matches : Bool) → (now : ℕ) → (fetched_at : ℕ) → (ttl : ℕ) → ((specs.decide_model_cache_action (forced) (has_entries) (schema_ok) (exe_known) (false) (mtime_known) (mtime_matches) (auth_known) (auth_matches) (now) (fetched_at) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_model_cache_action specs.decide_cache_action specs.model_cache_meta_matches
+law-model_cache_exe_mismatch_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 b2r_argvvvvvvvvvv8 b2r_argvvvvvvvvvv9 b2r_argvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-model_cache_exe_mismatch_runs_probe-returns {𝓁} : needs.laws-model_cache_exe_mismatch_runs_probe-returns-goal {𝓁}
+laws-model_cache_exe_mismatch_runs_probe-returns known = law-model_cache_exe_mismatch_runs_probe
+
+law-model_cache_auth_mismatch_runs_probe : (forced : Bool) → (has_entries : Bool) → (schema_ok : Bool) → (exe_known : Bool) → (exe_matches : Bool) → (mtime_known : Bool) → (mtime_matches : Bool) → (auth_known : Bool) → (now : ℕ) → (fetched_at : ℕ) → (ttl : ℕ) → ((specs.decide_model_cache_action (forced) (has_entries) (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (false) (now) (fetched_at) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_model_cache_action specs.decide_cache_action specs.model_cache_meta_matches
+law-model_cache_auth_mismatch_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 b2r_argvvvvvvvvvv8 b2r_argvvvvvvvvvv9 b2r_argvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-model_cache_auth_mismatch_runs_probe-returns {𝓁} : needs.laws-model_cache_auth_mismatch_runs_probe-returns-goal {𝓁}
+laws-model_cache_auth_mismatch_runs_probe-returns known = law-model_cache_auth_mismatch_runs_probe
+
+law-model_cache_legacy_schema_runs_probe : (forced : Bool) → (has_entries : Bool) → (exe_known : Bool) → (exe_matches : Bool) → (mtime_known : Bool) → (mtime_matches : Bool) → (auth_known : Bool) → (auth_matches : Bool) → (now : ℕ) → (fetched_at : ℕ) → (ttl : ℕ) → ((specs.decide_model_cache_action (forced) (has_entries) (false) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches) (now) (fetched_at) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_model_cache_action specs.decide_cache_action specs.model_cache_meta_matches
+law-model_cache_legacy_schema_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 b2r_argvvvvvvvvvv8 b2r_argvvvvvvvvvv9 b2r_argvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-model_cache_legacy_schema_runs_probe-returns {𝓁} : needs.laws-model_cache_legacy_schema_runs_probe-returns-goal {𝓁}
+laws-model_cache_legacy_schema_runs_probe-returns known = law-model_cache_legacy_schema_runs_probe
+
+law-model_cache_unknown_mtime_runs_probe : (forced : Bool) → (has_entries : Bool) → (schema_ok : Bool) → (exe_known : Bool) → (exe_matches : Bool) → (mtime_matches : Bool) → (auth_known : Bool) → (auth_matches : Bool) → (now : ℕ) → (fetched_at : ℕ) → (ttl : ℕ) → ((specs.decide_model_cache_action (forced) (has_entries) (schema_ok) (exe_known) (exe_matches) (false) (mtime_matches) (auth_known) (auth_matches) (now) (fetched_at) (ttl)) ≡ specs.RunProbe)
+unfolding specs.decide_model_cache_action specs.decide_cache_action specs.model_cache_meta_matches
+law-model_cache_unknown_mtime_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 b2r_argvvvvvvvvvv8 b2r_argvvvvvvvvvv9 b2r_argvvvvvvvvvv10 = grind (default_tactic)
+
+pub laws-model_cache_unknown_mtime_runs_probe-returns {𝓁} : needs.laws-model_cache_unknown_mtime_runs_probe-returns-goal {𝓁}
+laws-model_cache_unknown_mtime_runs_probe-returns known = law-model_cache_unknown_mtime_runs_probe
+
+law-model_cache_valid_within_ttl_uses_cached : (fetched_at : ℕ) → (elapsed : ℕ) → (rem : ℕ) → ((specs.decide_model_cache_action (false) (true) (true) (true) (true) (true) (true) (true) (true) (((fetched_at) + (elapsed))) (fetched_at) (((elapsed) + (((1) + (rem)))))) ≡ specs.UseCached)
+unfolding specs.decide_model_cache_action specs.decide_cache_action specs.model_cache_meta_matches
+law-model_cache_valid_within_ttl_uses_cached b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-model_cache_valid_within_ttl_uses_cached-returns {𝓁} : needs.laws-model_cache_valid_within_ttl_uses_cached-returns-goal {𝓁}
+laws-model_cache_valid_within_ttl_uses_cached-returns known = law-model_cache_valid_within_ttl_uses_cached
+
+law-refresh_denied_gate_uses_static : (forced : Bool) → (allow_network : Bool) → (aborted : Bool) → (disk_action : specs.CacheAction) → (probed_ok : Bool) → (probed_meta : Bool) → (probed_at : ℕ) → (disk_at : ℕ) → ((specs.decide_model_refresh_source (false) (forced) (allow_network) (aborted) (disk_action) (probed_ok) (probed_meta) (probed_at) (disk_at)) ≡ specs.RefreshUseStatic)
+unfolding specs.decide_model_refresh_source
+law-refresh_denied_gate_uses_static b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 b2r_argvvvvvvvvvv6 b2r_argvvvvvvvvvv7 = grind (default_tactic)
+
+pub laws-refresh_denied_gate_uses_static-returns {𝓁} : needs.laws-refresh_denied_gate_uses_static-returns-goal {𝓁}
+laws-refresh_denied_gate_uses_static-returns known = law-refresh_denied_gate_uses_static
+
+law-refresh_forced_with_network_runs_probe : (disk_action : specs.CacheAction) → (probed_ok : Bool) → (probed_meta : Bool) → (probed_at : ℕ) → (disk_at : ℕ) → ((specs.decide_model_refresh_source (true) (true) (true) (false) (disk_action) (probed_ok) (probed_meta) (probed_at) (disk_at)) ≡ specs.RefreshRunProbe)
+unfolding specs.decide_model_refresh_source
+law-refresh_forced_with_network_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-refresh_forced_with_network_runs_probe-returns {𝓁} : needs.laws-refresh_forced_with_network_runs_probe-returns-goal {𝓁}
+laws-refresh_forced_with_network_runs_probe-returns known = law-refresh_forced_with_network_runs_probe
+
+law-refresh_forced_aborted_never_probes : (allow_network : Bool) → (disk_action : specs.CacheAction) → (probed_ok : Bool) → (probed_meta : Bool) → (probed_at : ℕ) → (disk_at : ℕ) → ((specs.decide_model_refresh_source (true) (true) (allow_network) (true) (disk_action) (probed_ok) (probed_meta) (probed_at) (disk_at)) ≡ specs.RefreshUseStatic)
+unfolding specs.decide_model_refresh_source
+law-refresh_forced_aborted_never_probes b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 b2r_argvvvvvvvvvv5 = grind (default_tactic)
+
+pub laws-refresh_forced_aborted_never_probes-returns {𝓁} : needs.laws-refresh_forced_aborted_never_probes-returns-goal {𝓁}
+laws-refresh_forced_aborted_never_probes-returns known = law-refresh_forced_aborted_never_probes
+
+law-refresh_probed_newer_beats_disk : (allow_network : Bool) → (aborted : Bool) → (disk_at : ℕ) → (gap : ℕ) → ((specs.decide_model_refresh_source (true) (false) (allow_network) (aborted) (specs.UseCached) (true) (true) (((disk_at) + (((1) + (gap))))) (disk_at)) ≡ specs.RefreshUseProbed)
+unfolding specs.decide_model_refresh_source
+law-refresh_probed_newer_beats_disk b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-refresh_probed_newer_beats_disk-returns {𝓁} : needs.laws-refresh_probed_newer_beats_disk-returns-goal {𝓁}
+laws-refresh_probed_newer_beats_disk-returns known = law-refresh_probed_newer_beats_disk
+
+law-refresh_stale_disk_uses_matching_probed : (allow_network : Bool) → (aborted : Bool) → (probed_at : ℕ) → (disk_at : ℕ) → ((specs.decide_model_refresh_source (true) (false) (allow_network) (aborted) (specs.RunProbe) (true) (true) (probed_at) (disk_at)) ≡ specs.RefreshUseProbed)
+unfolding specs.decide_model_refresh_source
+law-refresh_stale_disk_uses_matching_probed b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 = grind (default_tactic)
+
+pub laws-refresh_stale_disk_uses_matching_probed-returns {𝓁} : needs.laws-refresh_stale_disk_uses_matching_probed-returns-goal {𝓁}
+laws-refresh_stale_disk_uses_matching_probed-returns known = law-refresh_stale_disk_uses_matching_probed
+
+law-refresh_valid_disk_without_probed_uses_disk : (allow_network : Bool) → (aborted : Bool) → (probed_meta : Bool) → (probed_at : ℕ) → (disk_at : ℕ) → ((specs.decide_model_refresh_source (true) (false) (allow_network) (aborted) (specs.UseCached) (false) (probed_meta) (probed_at) (disk_at)) ≡ specs.RefreshUseDisk)
+unfolding specs.decide_model_refresh_source
+law-refresh_valid_disk_without_probed_uses_disk b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 b2r_argvvvvvvvvvv3 b2r_argvvvvvvvvvv4 = grind (default_tactic)
+
+pub laws-refresh_valid_disk_without_probed_uses_disk-returns {𝓁} : needs.laws-refresh_valid_disk_without_probed_uses_disk-returns-goal {𝓁}
+laws-refresh_valid_disk_without_probed_uses_disk-returns known = law-refresh_valid_disk_without_probed_uses_disk
+
+law-refresh_stale_disk_mismatched_probe_runs_probe : (probed_ok : Bool) → (probed_at : ℕ) → (disk_at : ℕ) → ((specs.decide_model_refresh_source (true) (false) (true) (false) (specs.RunProbe) (probed_ok) (false) (probed_at) (disk_at)) ≡ specs.RefreshRunProbe)
+unfolding specs.decide_model_refresh_source
+law-refresh_stale_disk_mismatched_probe_runs_probe b2r_argvvvvvvvvvv0 b2r_argvvvvvvvvvv1 b2r_argvvvvvvvvvv2 = grind (default_tactic)
+
+pub laws-refresh_stale_disk_mismatched_probe_runs_probe-returns {𝓁} : needs.laws-refresh_stale_disk_mismatched_probe_runs_probe-returns-goal {𝓁}
+laws-refresh_stale_disk_mismatched_probe_runs_probe-returns known = law-refresh_stale_disk_mismatched_probe_runs_probe

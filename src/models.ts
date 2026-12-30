@@ -7,8 +7,10 @@
  * non-zero static `contextWindow` (avoids `pi-agy-acp` compaction abort), and
  * `cost.unknown: true` gated via `providerCostIsUnknown("CtrlProvider")` (M1).
  */
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import type { ThinkingLevel } from "@earendil-works/pi-ai";
 import type { ProviderModelConfig } from "@code-yeongyu/senpi";
 import type { AcpAvailableModel, AcpConfigOption } from "./acp-client.ts";
@@ -21,7 +23,7 @@ import {
   type TierMaskInput,
   type TierTag,
 } from "./core/controls.ts";
-import { decideCacheAction } from "./core/policy.ts";
+import { decideModelCacheAction } from "./core/policy.ts";
 import {
   contextWindowForModelId,
   maxTokensForModelId,
@@ -29,13 +31,29 @@ import {
   parseModelLineStrict,
   splitModelTierSuffix,
 } from "./models-marshal.ts";
+import type { AntigravityAuthMethod } from "./settings.ts";
 
 const ANSI_ESCAPE_SEQUENCE = /\u001B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
 const LABEL_TIER_SUFFIX = /\s*\((Low|Medium|High|XHigh)\)\s*$/i;
-const DAY_MS = 24 * 60 * 60 * 1_000;
+export const MODEL_CACHE_TTL_MS = 24 * 60 * 60 * 1_000;
+export const MODEL_CACHE_SCHEMA_VERSION = 2 as const;
 
 export type AgyThinkingTier = ModelTier;
 export type AgyModelEntry = { id: string; label: string };
+export type ModelCacheMetadata = {
+  readonly executable: string;
+  readonly executableMtimeMs: number;
+  readonly authMethod: AntigravityAuthMethod;
+};
+export type CachedAgyModelCatalog = {
+  readonly entries: AgyModelEntry[];
+  readonly fetchedAt: number;
+};
+export type ReadCachedAgyModelsOptions = {
+  readonly expectedMeta?: ModelCacheMetadata;
+  readonly ttlMs?: number;
+  readonly force?: boolean;
+};
 
 export const STATIC_AGY_MODELS: readonly AgyModelEntry[] = [
   { id: "gemini-4-neon-xhigh", label: "Gemini 4 Neon (XHigh)" },
@@ -430,7 +448,20 @@ export function resolveAgyModelTarget(
   };
 }
 
-function parseCachedPayload(raw: string, now: number, ttlMs: number): AgyModelEntry[] | undefined {
+function isSupportedAuthMethod(value: unknown): value is AntigravityAuthMethod {
+  return (
+    value === "gemini-api-key" ||
+    value === "agent-platform" ||
+    value === "oauth-personal" ||
+    value === "oauth-business"
+  );
+}
+
+function parseCachedCatalog(
+  raw: string,
+  now: number,
+  options?: ReadCachedAgyModelsOptions,
+): CachedAgyModelCatalog | undefined {
   const parsed: unknown = JSON.parse(raw);
   if (
     typeof parsed !== "object" ||
@@ -440,10 +471,14 @@ function parseCachedPayload(raw: string, now: number, ttlMs: number): AgyModelEn
   ) {
     return undefined;
   }
-  const { fetchedAt, entries } = parsed as { fetchedAt: unknown; entries: unknown };
+  const rec = parsed as Record<string, unknown>;
+  const { fetchedAt, entries } = rec;
   if (
     typeof fetchedAt !== "number" ||
     !Number.isFinite(fetchedAt) ||
+    fetchedAt < 0 ||
+    !Number.isFinite(now) ||
+    now < 0 ||
     !Array.isArray(entries) ||
     !entries.every(
       (entry) =>
@@ -451,45 +486,116 @@ function parseCachedPayload(raw: string, now: number, ttlMs: number): AgyModelEn
         entry !== null &&
         "id" in entry &&
         typeof entry.id === "string" &&
+        entry.id.length > 0 &&
         "label" in entry &&
         typeof entry.label === "string",
     )
   ) {
     return undefined;
   }
-  const action = decideCacheAction(false, true, true, now, fetchedAt, ttlMs);
+  const ttlMs = options?.ttlMs ?? MODEL_CACHE_TTL_MS;
+  if (!Number.isFinite(ttlMs) || ttlMs < 0) {
+    return undefined;
+  }
+  const expected = options?.expectedMeta;
+  const schemaOk = rec.schemaVersion === MODEL_CACHE_SCHEMA_VERSION;
+  const exeKnown =
+    expected !== undefined &&
+    expected.executable.length > 0 &&
+    typeof rec.executable === "string" &&
+    rec.executable.length > 0;
+  const exeMatches = exeKnown && rec.executable === expected.executable;
+  const mtimeKnown =
+    expected !== undefined &&
+    Number.isFinite(expected.executableMtimeMs) &&
+    typeof rec.executableMtimeMs === "number" &&
+    Number.isFinite(rec.executableMtimeMs);
+  const mtimeMatches = mtimeKnown && rec.executableMtimeMs === expected.executableMtimeMs;
+  const authKnown =
+    expected !== undefined &&
+    isSupportedAuthMethod(expected.authMethod) &&
+    isSupportedAuthMethod(rec.authMethod);
+  const authMatches = authKnown && rec.authMethod === expected.authMethod;
+
+  const action = decideModelCacheAction(
+    options?.force === true,
+    entries.length > 0,
+    schemaOk,
+    exeKnown,
+    exeMatches,
+    mtimeKnown,
+    mtimeMatches,
+    authKnown,
+    authMatches,
+    Math.trunc(now),
+    Math.trunc(fetchedAt),
+    Math.trunc(ttlMs),
+  );
   if (action !== "UseCached") return undefined;
-  return entries as AgyModelEntry[];
+  return { entries: entries as AgyModelEntry[], fetchedAt };
+}
+
+export function readCachedAgyModelCatalogSync(
+  path: string,
+  now: number,
+  options?: ReadCachedAgyModelsOptions,
+): CachedAgyModelCatalog | undefined {
+  try {
+    return parseCachedCatalog(readFileSync(path, "utf8"), now, options);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readCachedAgyModelCatalog(
+  path: string,
+  now: number,
+  options?: ReadCachedAgyModelsOptions,
+): Promise<CachedAgyModelCatalog | undefined> {
+  try {
+    return parseCachedCatalog(await readFile(path, "utf8"), now, options);
+  } catch {
+    return undefined;
+  }
 }
 
 export function readCachedAgyModelsSync(
   path: string,
   now: number,
-  ttlMs = DAY_MS,
+  options?: ReadCachedAgyModelsOptions,
 ): AgyModelEntry[] | undefined {
-  try {
-    return parseCachedPayload(readFileSync(path, "utf8"), now, ttlMs);
-  } catch {
-    return undefined;
-  }
+  return readCachedAgyModelCatalogSync(path, now, options)?.entries;
 }
 
 export async function readCachedAgyModels(
   path: string,
   now: number,
-  ttlMs = DAY_MS,
+  options?: ReadCachedAgyModelsOptions,
 ): Promise<AgyModelEntry[] | undefined> {
-  try {
-    return parseCachedPayload(await readFile(path, "utf8"), now, ttlMs);
-  } catch {
-    return undefined;
-  }
+  return (await readCachedAgyModelCatalog(path, now, options))?.entries;
 }
 
 export async function writeCachedAgyModels(
   path: string,
   entries: readonly AgyModelEntry[],
   now: number,
+  meta: ModelCacheMetadata,
 ): Promise<void> {
-  await writeFile(path, JSON.stringify({ fetchedAt: now, entries }), "utf8");
+  const payload = JSON.stringify({
+    schemaVersion: MODEL_CACHE_SCHEMA_VERSION,
+    executable: meta.executable,
+    executableMtimeMs: meta.executableMtimeMs,
+    authMethod: meta.authMethod,
+    fetchedAt: now,
+    entries,
+  });
+  await mkdir(dirname(path), { recursive: true });
+  const tmpPath = `${path}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(tmpPath, payload, "utf8");
+    await rename(tmpPath, path);
+  } catch (error) {
+    await rm(tmpPath, { force: true }).catch(() => {});
+    throw error;
+  }
 }

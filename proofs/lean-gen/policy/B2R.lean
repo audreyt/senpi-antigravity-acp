@@ -54,6 +54,12 @@ inductive CacheAction where
   | UseCached : CacheAction
   | RunProbe : CacheAction
 
+inductive ModelRefreshSource where
+  | RefreshUseProbed : ModelRefreshSource
+  | RefreshUseDisk : ModelRefreshSource
+  | RefreshRunProbe : ModelRefreshSource
+  | RefreshUseStatic : ModelRefreshSource
+
 inductive ExeSlot where
   | ExeMissing : ExeSlot
   | ExePresent : ExeSlot
@@ -92,6 +98,15 @@ def decide_subscription_enabled (provider_flag : TriFlag) (provider_env : EnvBoo
 
 def decide_cache_action (forced : Bool) (cached_ok : Bool) (meta_matches : Bool) (now : Nat) (checked_at : Nat) (ttl : Nat) : CacheAction :=
   (match forced with | false => (match cached_ok with | true => (match meta_matches with | true => (if (Nat.blt now checked_at) then CacheAction.RunProbe else (if (Nat.blt (now - checked_at) ttl) then CacheAction.UseCached else CacheAction.RunProbe)) | _ => CacheAction.RunProbe) | _ => CacheAction.RunProbe) | _ => CacheAction.RunProbe)
+
+def model_cache_meta_matches (schema_ok : Bool) (exe_known : Bool) (exe_matches : Bool) (mtime_known : Bool) (mtime_matches : Bool) (auth_known : Bool) (auth_matches : Bool) : Bool :=
+  (schema_ok && (exe_known && (exe_matches && (mtime_known && (mtime_matches && (auth_known && auth_matches))))))
+
+def decide_model_cache_action (forced : Bool) (has_entries : Bool) (schema_ok : Bool) (exe_known : Bool) (exe_matches : Bool) (mtime_known : Bool) (mtime_matches : Bool) (auth_known : Bool) (auth_matches : Bool) (now : Nat) (fetched_at : Nat) (ttl : Nat) : CacheAction :=
+  (decide_cache_action forced has_entries (model_cache_meta_matches schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches) now fetched_at ttl)
+
+def decide_model_refresh_source (gate_allowed : Bool) (forced : Bool) (allow_network : Bool) (aborted : Bool) (disk_action : CacheAction) (probed_ok : Bool) (probed_meta_matches : Bool) (probed_at : Nat) (disk_at : Nat) : ModelRefreshSource :=
+  (match gate_allowed with | false => ModelRefreshSource.RefreshUseStatic | true => (match forced with | true => (if (allow_network && (!aborted)) then ModelRefreshSource.RefreshRunProbe else ModelRefreshSource.RefreshUseStatic) | false => (match disk_action with | CacheAction.UseCached => (if ((probed_ok && probed_meta_matches) && (Nat.blt disk_at probed_at)) then ModelRefreshSource.RefreshUseProbed else ModelRefreshSource.RefreshUseDisk) | CacheAction.RunProbe => (if (probed_ok && probed_meta_matches) then ModelRefreshSource.RefreshUseProbed else (if (allow_network && (!aborted)) then ModelRefreshSource.RefreshRunProbe else ModelRefreshSource.RefreshUseStatic)))))
 
 def decide_executable (env_slot : ExeSlot) (setting_slot : ExeSlot) : ExeDecision :=
   (match env_slot with | ExeSlot.ExePresent => ExeDecision.ExeUseEnv | ExeSlot.ExeNotExecutable => ExeDecision.ExeFailClosed | ExeSlot.ExeMissing => (match setting_slot with | ExeSlot.ExePresent => ExeDecision.ExeUseSetting | ExeSlot.ExeNotExecutable => ExeDecision.ExeFailClosed | ExeSlot.ExeMissing => ExeDecision.ExeSearchPath))
@@ -280,6 +295,148 @@ theorem law_oauth_business_denied_when_disabled (op : ProviderOp) (sentinel : Bo
   all_goals try simp
   all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
 
+theorem law_model_cache_mtime_mismatch_runs_probe (forced : Bool) (has_entries : Bool) (schema_ok : Bool) (exe_known : Bool) (exe_matches : Bool) (mtime_known : Bool) (auth_known : Bool) (auth_matches : Bool) (now : Nat) (fetched_at : Nat) (ttl : Nat) :
+    (((decide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known false auth_known auth_matches now fetched_at ttl) : CacheAction) = CacheAction.RunProbe) := by
+  cases forced
+  all_goals cases has_entries
+  all_goals cases schema_ok
+  all_goals cases exe_known
+  all_goals cases exe_matches
+  all_goals cases mtime_known
+  all_goals try simp [decide_cache_action, model_cache_meta_matches, decide_model_cache_action, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_model_cache_exe_mismatch_runs_probe (forced : Bool) (has_entries : Bool) (schema_ok : Bool) (exe_known : Bool) (mtime_known : Bool) (mtime_matches : Bool) (auth_known : Bool) (auth_matches : Bool) (now : Nat) (fetched_at : Nat) (ttl : Nat) :
+    (((decide_model_cache_action forced has_entries schema_ok exe_known false mtime_known mtime_matches auth_known auth_matches now fetched_at ttl) : CacheAction) = CacheAction.RunProbe) := by
+  cases forced
+  all_goals cases has_entries
+  all_goals cases schema_ok
+  all_goals cases exe_known
+  all_goals cases mtime_known
+  all_goals cases mtime_matches
+  all_goals try simp [decide_cache_action, model_cache_meta_matches, decide_model_cache_action, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_model_cache_auth_mismatch_runs_probe (forced : Bool) (has_entries : Bool) (schema_ok : Bool) (exe_known : Bool) (exe_matches : Bool) (mtime_known : Bool) (mtime_matches : Bool) (auth_known : Bool) (now : Nat) (fetched_at : Nat) (ttl : Nat) :
+    (((decide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known false now fetched_at ttl) : CacheAction) = CacheAction.RunProbe) := by
+  cases forced
+  all_goals cases has_entries
+  all_goals cases schema_ok
+  all_goals cases exe_known
+  all_goals cases exe_matches
+  all_goals cases mtime_known
+  all_goals try simp [decide_cache_action, model_cache_meta_matches, decide_model_cache_action, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_model_cache_legacy_schema_runs_probe (forced : Bool) (has_entries : Bool) (exe_known : Bool) (exe_matches : Bool) (mtime_known : Bool) (mtime_matches : Bool) (auth_known : Bool) (auth_matches : Bool) (now : Nat) (fetched_at : Nat) (ttl : Nat) :
+    (((decide_model_cache_action forced has_entries false exe_known exe_matches mtime_known mtime_matches auth_known auth_matches now fetched_at ttl) : CacheAction) = CacheAction.RunProbe) := by
+  cases forced
+  all_goals cases has_entries
+  all_goals cases exe_known
+  all_goals cases exe_matches
+  all_goals cases mtime_known
+  all_goals cases mtime_matches
+  all_goals try simp [decide_cache_action, model_cache_meta_matches, decide_model_cache_action, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_model_cache_unknown_mtime_runs_probe (forced : Bool) (has_entries : Bool) (schema_ok : Bool) (exe_known : Bool) (exe_matches : Bool) (mtime_matches : Bool) (auth_known : Bool) (auth_matches : Bool) (now : Nat) (fetched_at : Nat) (ttl : Nat) :
+    (((decide_model_cache_action forced has_entries schema_ok exe_known exe_matches false mtime_matches auth_known auth_matches now fetched_at ttl) : CacheAction) = CacheAction.RunProbe) := by
+  cases forced
+  all_goals cases has_entries
+  all_goals cases schema_ok
+  all_goals cases exe_known
+  all_goals cases exe_matches
+  all_goals cases mtime_matches
+  all_goals try simp [decide_cache_action, model_cache_meta_matches, decide_model_cache_action, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_model_cache_valid_within_ttl_uses_cached (fetched_at : Nat) (elapsed : Nat) (rem : Nat) :
+    (((decide_model_cache_action false true true true true true true true true (fetched_at + elapsed) fetched_at (elapsed + ((1 : Nat) + rem))) : CacheAction) = CacheAction.UseCached) := by
+  try simp [decide_cache_action, model_cache_meta_matches, decide_model_cache_action, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_denied_gate_uses_static (forced : Bool) (allow_network : Bool) (aborted : Bool) (disk_action : CacheAction) (probed_ok : Bool) (probed_meta : Bool) (probed_at : Nat) (disk_at : Nat) :
+    (((decide_model_refresh_source false forced allow_network aborted disk_action probed_ok probed_meta probed_at disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshUseStatic) := by
+  cases forced
+  all_goals cases allow_network
+  all_goals cases aborted
+  all_goals cases disk_action
+  all_goals cases probed_ok
+  all_goals cases probed_meta
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_forced_with_network_runs_probe (disk_action : CacheAction) (probed_ok : Bool) (probed_meta : Bool) (probed_at : Nat) (disk_at : Nat) :
+    (((decide_model_refresh_source true true true false disk_action probed_ok probed_meta probed_at disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshRunProbe) := by
+  cases disk_action
+  all_goals cases probed_ok
+  all_goals cases probed_meta
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_forced_aborted_never_probes (allow_network : Bool) (disk_action : CacheAction) (probed_ok : Bool) (probed_meta : Bool) (probed_at : Nat) (disk_at : Nat) :
+    (((decide_model_refresh_source true true allow_network true disk_action probed_ok probed_meta probed_at disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshUseStatic) := by
+  cases allow_network
+  all_goals cases disk_action
+  all_goals cases probed_ok
+  all_goals cases probed_meta
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_probed_newer_beats_disk (allow_network : Bool) (aborted : Bool) (disk_at : Nat) (gap : Nat) :
+    (((decide_model_refresh_source true false allow_network aborted CacheAction.UseCached true true (disk_at + ((1 : Nat) + gap)) disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshUseProbed) := by
+  cases allow_network
+  all_goals cases aborted
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_stale_disk_uses_matching_probed (allow_network : Bool) (aborted : Bool) (probed_at : Nat) (disk_at : Nat) :
+    (((decide_model_refresh_source true false allow_network aborted CacheAction.RunProbe true true probed_at disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshUseProbed) := by
+  cases allow_network
+  all_goals cases aborted
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_valid_disk_without_probed_uses_disk (allow_network : Bool) (aborted : Bool) (probed_meta : Bool) (probed_at : Nat) (disk_at : Nat) :
+    (((decide_model_refresh_source true false allow_network aborted CacheAction.UseCached false probed_meta probed_at disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshUseDisk) := by
+  cases allow_network
+  all_goals cases aborted
+  all_goals cases probed_meta
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
+theorem law_refresh_stale_disk_mismatched_probe_runs_probe (probed_ok : Bool) (probed_at : Nat) (disk_at : Nat) :
+    (((decide_model_refresh_source true false true false CacheAction.RunProbe probed_ok false probed_at disk_at) : ModelRefreshSource) = ModelRefreshSource.RefreshRunProbe) := by
+  cases probed_ok
+  all_goals try simp [decide_model_refresh_source, Bool.eq_false_iff]
+  repeat (any_goals split)
+  all_goals try simp
+  all_goals first | rfl | assumption | decide | omega | ac_rfl | (simp_all; done) | (simp_all; omega)
+
 end B2R
 
 #print axioms B2R.law_jsonc_dominates_json
@@ -303,3 +460,16 @@ end B2R
 #print axioms B2R.law_oauth_business_allowed_when_enabled
 #print axioms B2R.law_oauth_personal_denied_when_disabled
 #print axioms B2R.law_oauth_business_denied_when_disabled
+#print axioms B2R.law_model_cache_mtime_mismatch_runs_probe
+#print axioms B2R.law_model_cache_exe_mismatch_runs_probe
+#print axioms B2R.law_model_cache_auth_mismatch_runs_probe
+#print axioms B2R.law_model_cache_legacy_schema_runs_probe
+#print axioms B2R.law_model_cache_unknown_mtime_runs_probe
+#print axioms B2R.law_model_cache_valid_within_ttl_uses_cached
+#print axioms B2R.law_refresh_denied_gate_uses_static
+#print axioms B2R.law_refresh_forced_with_network_runs_probe
+#print axioms B2R.law_refresh_forced_aborted_never_probes
+#print axioms B2R.law_refresh_probed_newer_beats_disk
+#print axioms B2R.law_refresh_stale_disk_uses_matching_probed
+#print axioms B2R.law_refresh_valid_disk_without_probed_uses_disk
+#print axioms B2R.law_refresh_stale_disk_mismatched_probe_runs_probe

@@ -204,5 +204,83 @@ def L.oauth_business_allowed_when_enabled(op, sentinel):
 def L.oauth_personal_denied_when_disabled(op, sentinel):
   {==}
 
+def bool_and_false_right(b: Bool) -> {Bool.and(b, False{}) == False{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def cache_meta_false(forced: Bool, ok: Bool, now: Nat, checked: Nat, ttl: Nat) -> {K.decide_cache_action(forced, ok, False{}, now, checked, ttl) == K.RunProbe{} : K.CacheAction}:
+  match forced ok:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
 def L.oauth_business_denied_when_disabled(op, sentinel):
+  {==}
+
+def L.model_cache_mtime_mismatch_runs_probe(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, auth_known, auth_matches, now, fetched_at, ttl):
+  %Equal.sym(Bool, Bool.and(mtime_known, Bool.and(False{}, Bool.and(auth_known, auth_matches))), False{}, bool_and_false_right(mtime_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, Bool.and(exe_matches, _))), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(exe_matches, False{}), False{}, bool_and_false_right(exe_matches)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, _)), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(exe_known, False{}), False{}, bool_and_false_right(exe_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, _), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(schema_ok, False{}), False{}, bool_and_false_right(schema_ok)) : {K.decide_cache_action(forced, has_entries, _, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  cache_meta_false(forced, has_entries, now, fetched_at, ttl)
+
+def L.model_cache_exe_mismatch_runs_probe(forced, has_entries, schema_ok, exe_known, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  %Equal.sym(Bool, Bool.and(exe_known, Bool.and(False{}, Bool.and(mtime_known, Bool.and(mtime_matches, Bool.and(auth_known, auth_matches))))), False{}, bool_and_false_right(exe_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, _), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(schema_ok, False{}), False{}, bool_and_false_right(schema_ok)) : {K.decide_cache_action(forced, has_entries, _, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  cache_meta_false(forced, has_entries, now, fetched_at, ttl)
+
+def L.model_cache_auth_mismatch_runs_probe(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, now, fetched_at, ttl):
+  %Equal.sym(Bool, Bool.and(auth_known, False{}), False{}, bool_and_false_right(auth_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, Bool.and(exe_matches, Bool.and(mtime_known, Bool.and(mtime_matches, _))))), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(mtime_matches, False{}), False{}, bool_and_false_right(mtime_matches)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, Bool.and(exe_matches, Bool.and(mtime_known, _)))), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(mtime_known, False{}), False{}, bool_and_false_right(mtime_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, Bool.and(exe_matches, _))), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(exe_matches, False{}), False{}, bool_and_false_right(exe_matches)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, _)), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(exe_known, False{}), False{}, bool_and_false_right(exe_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, _), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(schema_ok, False{}), False{}, bool_and_false_right(schema_ok)) : {K.decide_cache_action(forced, has_entries, _, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  cache_meta_false(forced, has_entries, now, fetched_at, ttl)
+
+def L.model_cache_legacy_schema_runs_probe(forced, has_entries, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  cache_meta_false(forced, has_entries, now, fetched_at, ttl)
+
+def L.model_cache_unknown_mtime_runs_probe(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  %Equal.sym(Bool, Bool.and(exe_matches, False{}), False{}, bool_and_false_right(exe_matches)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, Bool.and(exe_known, _)), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(exe_known, False{}), False{}, bool_and_false_right(exe_known)) : {K.decide_cache_action(forced, has_entries, Bool.and(schema_ok, _), now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  %Equal.sym(Bool, Bool.and(schema_ok, False{}), False{}, bool_and_false_right(schema_ok)) : {K.decide_cache_action(forced, has_entries, _, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+  cache_meta_false(forced, has_entries, now, fetched_at, ttl)
+
+def L.model_cache_valid_within_ttl_uses_cached(fetched_at, elapsed, rem):
+  %Equal.sym(Bool, Nat.is_lt(Nat.add(fetched_at, elapsed), fetched_at), False{}, is_lt_add_right(fetched_at, elapsed)) : {Bool.pick(K.CacheAction, _, K.RunProbe{}, Bool.pick(K.CacheAction, Nat.is_lt(Nat.sub(Nat.add(fetched_at, elapsed), fetched_at), Nat.add(elapsed, Nat.add(1n, rem))), K.UseCached{}, K.RunProbe{})) == K.UseCached{} : K.CacheAction}
+  %Equal.sym(Nat, Nat.sub(Nat.add(fetched_at, elapsed), fetched_at), elapsed, sub_add_left(fetched_at, elapsed)) : {Bool.pick(K.CacheAction, Nat.is_lt(_, Nat.add(elapsed, Nat.add(1n, rem))), K.UseCached{}, K.RunProbe{}) == K.UseCached{} : K.CacheAction}
+  %Equal.sym(Bool, Nat.is_lt(elapsed, Nat.add(elapsed, Nat.add(1n, rem))), True{}, is_lt_add_succ(elapsed, rem)) : {Bool.pick(K.CacheAction, _, K.UseCached{}, K.RunProbe{}) == K.UseCached{} : K.CacheAction}
+  {==}
+
+def L.refresh_denied_gate_uses_static(forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at):
+  {==}
+
+def L.refresh_forced_with_network_runs_probe(disk_action, probed_ok, probed_meta, probed_at, disk_at):
+  {==}
+
+def L.refresh_forced_aborted_never_probes(allow_network, disk_action, probed_ok, probed_meta, probed_at, disk_at):
+  %Equal.sym(Bool, Bool.and(allow_network, False{}), False{}, bool_and_false_right(allow_network)) : {Bool.pick(K.ModelRefreshSource, _, K.RefreshRunProbe{}, K.RefreshUseStatic{}) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+  {==}
+
+def L.refresh_probed_newer_beats_disk(allow_network, aborted, disk_at, gap):
+  %Equal.sym(Bool, Nat.is_lt(disk_at, Nat.add(disk_at, Nat.add(1n, gap))), True{}, is_lt_add_succ(disk_at, gap)) : {Bool.pick(K.ModelRefreshSource, _, K.RefreshUseProbed{}, K.RefreshUseDisk{}) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+  {==}
+
+def L.refresh_stale_disk_uses_matching_probed(allow_network, aborted, probed_at, disk_at):
+  {==}
+
+def L.refresh_valid_disk_without_probed_uses_disk(allow_network, aborted, probed_meta, probed_at, disk_at):
+  {==}
+
+def L.refresh_stale_disk_mismatched_probe_runs_probe(probed_ok, probed_at, disk_at):
+  %Equal.sym(Bool, Bool.and(probed_ok, False{}), False{}, bool_and_false_right(probed_ok)) : {Bool.pick(K.ModelRefreshSource, _, K.RefreshUseProbed{}, K.RefreshRunProbe{}) == K.RefreshRunProbe{} : K.ModelRefreshSource}
   {==}

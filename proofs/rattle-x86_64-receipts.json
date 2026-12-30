@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-27T16:36:37.479Z",
-  "host": "Try Omarchy (local offline kit ~/rattle-upstream)",
-  "driver": "rattle-prove-upstream (anthropics/rattle x86-64-v3 static-pie, no Bazel)",
+  "verifiedAt": "2026-12-30T03:07:32.003Z",
+  "host": "MSI (native x86-64-v3 Linux, /mnt/msi-ssd/ruoshui-rattle-20261219)",
+  "driver": "upstream anthropics/rattle x86-64-v3 Bazel (--define checked=off, native + qemu-x86_64-static)",
   "rattleBinarySha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",
   "rattleBinaryBytes": 111869920,
   "logicHashesSha256": "594b7a278027d0b69d339ed250c1ccbd0c09dc88aaf6ab6019e3d89fc8e5963f",
@@ -11,16 +11,16 @@
     {
       "lane": "policy",
       "crateName": "senpi_policy",
-      "specSha256": "5a5afd1eb43ecac6eef6cd878931452a97ff6e4887f8c8184c69c87ea93ceab5",
-      "kernelRtSha256": "6775e4468e3bc79e6ef8267f3f019a620f4a938fd393ad90c4088076b10aec83",
-      "lawsRtSha256": "63b92eefb9da111e058becf99235095b2c9d55378d8d5fcd05cb52eefe959d36",
-      "proofsLibSha256": "965496e5c9cae64cd78bba494e9d3ae25092162761074b780298c6226fc6c242",
+      "specSha256": "49d3ac54f3af4bcaba75d8bf2d4287b0cd6df260639efd5eeb53065b035ea058",
+      "kernelRtSha256": "2978fae7fd09b2818b9e00865bfdacac0d056d980d89267341f2234f3bcfbfbf",
+      "lawsRtSha256": "566aa7d8f10de31867cd3f2fd7e0787b2516573f21414c50a4549e0111a31391",
+      "proofsLibSha256": "f03c1450f7302480babde3a84b2c85a93287a9e14b3867b992691a67a4f82f12",
       "elfSha256": "55096792cda9d92d8ea859da5cc3281044f56eb3f4df73e67993e6d975faa490",
       "elfBytes": 79528,
-      "theoremBytes": 6126209,
+      "theoremBytes": 6980370,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 27,
+      "wallSec": 6,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     },
@@ -36,7 +36,7 @@
       "theoremBytes": 4257684,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 26,
+      "wallSec": 5,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     },
@@ -52,7 +52,7 @@
       "theoremBytes": 6201358,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 28,
+      "wallSec": 5,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     },
@@ -68,7 +68,7 @@
       "theoremBytes": 5565634,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 33,
+      "wallSec": 5,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     },
@@ -84,7 +84,7 @@
       "theoremBytes": 6528286,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 33,
+      "wallSec": 5,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     },
@@ -100,7 +100,7 @@
       "theoremBytes": 9535263,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 45,
+      "wallSec": 6,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     },
@@ -116,7 +116,7 @@
       "theoremBytes": 6323110,
       "axioms": 0,
       "qemuExitCode": 0,
-      "wallSec": 40,
+      "wallSec": 5,
       "target": "x86_64-linux",
       "processor": "x86-64-v3"
     }

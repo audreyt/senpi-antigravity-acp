@@ -7,9 +7,9 @@
     "lock_sha256": "f9980ebf605852713f254bcccb91d940c60353cbcf688b428688f6acce98199c"
   },
   "inputs": {
-    "kernel.bend": "1dc6df375dc833860e3bd9ba2eb3e26bf9d65e8a055287048f25e967fe8195a3",
-    "LAWS.bend": "4633801f0dbdf8d2ebb40e07ad97602dba49fa67c6ed397949af75c15e4bac71",
-    "PROOF.bend": "5e0e41f3a34060c82e719f05b33b7aa0f8a0d15e204ed8b265d457fcba840571"
+    "kernel.bend": "bdb2f842d22625967461e446c4c327aee0bd30f870541539aead19ee6e4f8572",
+    "LAWS.bend": "67a4c75e2fa63536f0a70cbbb6ee0ce82c3e2d267a245ea7677b871c1cfeb342",
+    "PROOF.bend": "ecabc691f6512c64406a0d6b891f8819a87b024f47e385325f8c30f43eb83ff7"
   },
   "bend_proof_verified": true,
   "assumptions": {
@@ -110,6 +110,16 @@
       ]
     },
     {
+      "name": "ModelRefreshSource",
+      "kind": "enum",
+      "constructors": [
+        "RefreshUseProbed",
+        "RefreshUseDisk",
+        "RefreshRunProbe",
+        "RefreshUseStatic"
+      ]
+    },
+    {
       "name": "ExeSlot",
       "kind": "enum",
       "constructors": [
@@ -184,6 +194,24 @@
       "bend_name": "decide_cache_action",
       "rust_name": "decide_cache_action",
       "antt_name": "decide_cache_action",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "model_cache_meta_matches",
+      "rust_name": "model_cache_meta_matches",
+      "antt_name": "model_cache_meta_matches",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_model_cache_action",
+      "rust_name": "decide_model_cache_action",
+      "antt_name": "decide_model_cache_action",
+      "attached_laws": []
+    },
+    {
+      "bend_name": "decide_model_refresh_source",
+      "rust_name": "decide_model_refresh_source",
+      "antt_name": "decide_model_refresh_source",
       "attached_laws": []
     },
     {
@@ -315,19 +343,84 @@
       "name": "oauth_business_denied_when_disabled",
       "placement": "laws_module",
       "rattle_fn": "laws::oauth_business_denied_when_disabled"
+    },
+    {
+      "name": "model_cache_mtime_mismatch_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::model_cache_mtime_mismatch_runs_probe"
+    },
+    {
+      "name": "model_cache_exe_mismatch_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::model_cache_exe_mismatch_runs_probe"
+    },
+    {
+      "name": "model_cache_auth_mismatch_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::model_cache_auth_mismatch_runs_probe"
+    },
+    {
+      "name": "model_cache_legacy_schema_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::model_cache_legacy_schema_runs_probe"
+    },
+    {
+      "name": "model_cache_unknown_mtime_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::model_cache_unknown_mtime_runs_probe"
+    },
+    {
+      "name": "model_cache_valid_within_ttl_uses_cached",
+      "placement": "laws_module",
+      "rattle_fn": "laws::model_cache_valid_within_ttl_uses_cached"
+    },
+    {
+      "name": "refresh_denied_gate_uses_static",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_denied_gate_uses_static"
+    },
+    {
+      "name": "refresh_forced_with_network_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_forced_with_network_runs_probe"
+    },
+    {
+      "name": "refresh_forced_aborted_never_probes",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_forced_aborted_never_probes"
+    },
+    {
+      "name": "refresh_probed_newer_beats_disk",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_probed_newer_beats_disk"
+    },
+    {
+      "name": "refresh_stale_disk_uses_matching_probed",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_stale_disk_uses_matching_probed"
+    },
+    {
+      "name": "refresh_valid_disk_without_probed_uses_disk",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_valid_disk_without_probed_uses_disk"
+    },
+    {
+      "name": "refresh_stale_disk_mismatched_probe_runs_probe",
+      "placement": "laws_module",
+      "rattle_fn": "laws::refresh_stale_disk_mismatched_probe_runs_probe"
     }
   ],
   "generated_files": {
     "BUILD.bazel": "03f6fac7d00c90ad952c331be7e860563bfb530d643deea9f4d45e8861608a75",
-    "proofs/Lib.antt": "965496e5c9cae64cd78bba494e9d3ae25092162761074b780298c6226fc6c242",
-    "roundtrip/Back.bend": "0ade074f35f0499134e61041841b8386cbc88af6666f80b8a1a15412e4a1d805",
+    "proofs/Lib.antt": "f03c1450f7302480babde3a84b2c85a93287a9e14b3867b992691a67a4f82f12",
+    "roundtrip/Back.bend": "24e8c7a98bee1a49cfb5d698affc721db846916191e28b72f1b5be2b09a00bda",
     "roundtrip/bin.bend": "6aef990fc51db18e5393215e083f5c54ea3dc28eb55bdcd56f006fee08367168",
     "roundtrip/Laws.bend": "6ee4820c76d9b213c8a0f7a609562e29944c0086f5ff7cda3119a2c105dd68e3",
-    "roundtrip/LawsCore.bend": "bbee5493064da1ad32dfd62c04864f3f0439cef519ed36c2de195d1986793b26",
-    "roundtrip/Original.bend": "1dc6df375dc833860e3bd9ba2eb3e26bf9d65e8a055287048f25e967fe8195a3",
-    "specs/Lib.antt": "5a5afd1eb43ecac6eef6cd878931452a97ff6e4887f8c8184c69c87ea93ceab5",
-    "src/kernel.rt": "6775e4468e3bc79e6ef8267f3f019a620f4a938fd393ad90c4088076b10aec83",
-    "src/laws.rt": "63b92eefb9da111e058becf99235095b2c9d55378d8d5fcd05cb52eefe959d36",
+    "roundtrip/LawsCore.bend": "6628d1f89eb7579579faf61f4cbe489ffb74f2d34fa092f74e1cb225eab6c590",
+    "roundtrip/Original.bend": "bdb2f842d22625967461e446c4c327aee0bd30f870541539aead19ee6e4f8572",
+    "specs/Lib.antt": "49d3ac54f3af4bcaba75d8bf2d4287b0cd6df260639efd5eeb53065b035ea058",
+    "src/kernel.rt": "2978fae7fd09b2818b9e00865bfdacac0d056d980d89267341f2234f3bcfbfbf",
+    "src/laws.rt": "566aa7d8f10de31867cd3f2fd7e0787b2516573f21414c50a4549e0111a31391",
     "src/lib.rt": "c3a447118d21e7adfaf45b80ab9c0bbc6f75657c0155fe763e2ed2b017487c34"
   }
 }

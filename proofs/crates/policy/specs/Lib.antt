@@ -61,6 +61,12 @@ pub data CacheAction : Type 0 where
   UseCached : CacheAction
   RunProbe : CacheAction
 
+pub data ModelRefreshSource : Type 0 where
+  RefreshUseProbed : ModelRefreshSource
+  RefreshUseDisk : ModelRefreshSource
+  RefreshRunProbe : ModelRefreshSource
+  RefreshUseStatic : ModelRefreshSource
+
 pub data ExeSlot : Type 0 where
   ExeMissing : ExeSlot
   ExePresent : ExeSlot
@@ -100,6 +106,15 @@ decide_subscription_enabled provider_flag provider_env provider_auth has_sentine
 unfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction
 decide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])
 
+unfoldable pub model_cache_meta_matches : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool
+model_cache_meta_matches schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches = ((schema_ok) && (((exe_known) && (((exe_matches) && (((mtime_known) && (((mtime_matches) && (((auth_known) && (auth_matches))))))))))))
+
+unfoldable pub decide_model_cache_action : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction
+decide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches now fetched_at ttl = (decide_cache_action (forced) (has_entries) ((model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches))) (now) (fetched_at) (ttl))
+
+unfoldable pub decide_model_refresh_source : Bool → Bool → Bool → Bool → CacheAction → Bool → Bool → ℕ → ℕ → ModelRefreshSource
+decide_model_refresh_source gate_allowed forced allow_network aborted disk_action probed_ok probed_meta_matches probed_at disk_at = (elim (gate_allowed) [ false ↦ RefreshUseStatic | true ↦ (elim (forced) [ true ↦ (cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)) | false ↦ (elim (disk_action) [ UseCached ↦ (cond (((((probed_ok) && (probed_meta_matches))) && ((ltb (disk_at) (probed_at))))) (RefreshUseProbed) (RefreshUseDisk)) | RunProbe ↦ (cond (((probed_ok) && (probed_meta_matches))) (RefreshUseProbed) ((cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)))) ]) ]) ])
+
 unfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision
 decide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])
 
@@ -107,4 +122,4 @@ unfoldable pub should_resume_conversation : ResumeSetting → Bool → Bool
 should_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])
 
 unfoldable pub is_gate_allow : GateVerdict → Bool
-is_gate_allow v = (elim (v) [ GateAllow b2r_local75 ↦ true | GateDeny b2r_local76 ↦ false ])
+is_gate_allow v = (elim (v) [ GateAllow b2r_local168 ↦ true | GateDeny b2r_local169 ↦ false ])

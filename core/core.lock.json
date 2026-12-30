@@ -17,9 +17,9 @@
     "core/permissions/kernel.bend": "d052dd25645463a4079ebe683d28692958868ae09807cde1584905ebae0b26a2",
     "core/permissions/LAWS.bend": "1ae8bd8b1155e401356c500965f62391fe0792dc414baeb3835c3c70570e40da",
     "core/permissions/PROOF.bend": "14de9c645c7e749126c7b5710414e2453f7a2f2c524ade1ba0fa6b74f05205f6",
-    "core/policy/kernel.bend": "1dc6df375dc833860e3bd9ba2eb3e26bf9d65e8a055287048f25e967fe8195a3",
-    "core/policy/LAWS.bend": "4633801f0dbdf8d2ebb40e07ad97602dba49fa67c6ed397949af75c15e4bac71",
-    "core/policy/PROOF.bend": "5e0e41f3a34060c82e719f05b33b7aa0f8a0d15e204ed8b265d457fcba840571",
+    "core/policy/kernel.bend": "bdb2f842d22625967461e446c4c327aee0bd30f870541539aead19ee6e4f8572",
+    "core/policy/LAWS.bend": "67a4c75e2fa63536f0a70cbbb6ee0ce82c3e2d267a245ea7677b871c1cfeb342",
+    "core/policy/PROOF.bend": "ecabc691f6512c64406a0d6b891f8819a87b024f47e385325f8c30f43eb83ff7",
     "core/protocol/kernel.bend": "b3f924c5b2df774007e3c08c8fa660a34a575f6e22f719180950ef82538ee0da",
     "core/protocol/LAWS.bend": "48f2c72a7bc611e171f1dfa05bd9cc617a69cb743b261fa41df37f0ae0c412c5",
     "core/protocol/PROOF.bend": "0f2c48e18db01e2e2c1ecba99200261a66c2a6eca1f5243fc786f64bb0388d70",
@@ -28,7 +28,7 @@
     "src/core/env.generated.mjs": "c67b416653afd8560a056e1ecb330c62daec056632a7151c55b073e834a17861",
     "src/core/lifecycle.generated.mjs": "c631ad3e2bc7d2ef91543c92e6bba34a0ca6a0609f8730c1d1f405356f183daa",
     "src/core/permissions.generated.mjs": "196daedd8ab3648b5b8ce538babf5afe132a7488905d3f7139e7d44c19c83633",
-    "src/core/policy.generated.mjs": "9c373bbbab5432fb51433707c6ade232aeefa7507bb1c8ff8c4e9c98c9800129",
+    "src/core/policy.generated.mjs": "689f6451186245395f6191307730eee20a2a09be99f14b6efa0f009ca2b9ec17",
     "src/core/protocol.generated.mjs": "fa2cc7a8252d96719a34b6e1dfed90d2c5091820df352e410fdf1a7a25f6a29a"
   }
 }

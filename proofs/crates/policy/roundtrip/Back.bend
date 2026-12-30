@@ -550,6 +550,7 @@ type Ty is Data:
   T_GateVerdict{}
   T_ProviderOp{}
   T_CacheAction{}
+  T_ModelRefreshSource{}
   T_ExeSlot{}
   T_ExeDecision{}
   T_ResumeSetting{}
@@ -568,6 +569,7 @@ def El(t: Ty) -> Data:
     case T_GateVerdict{}: K.GateVerdict
     case T_ProviderOp{}: K.ProviderOp
     case T_CacheAction{}: K.CacheAction
+    case T_ModelRefreshSource{}: K.ModelRefreshSource
     case T_ExeSlot{}: K.ExeSlot
     case T_ExeDecision{}: K.ExeDecision
     case T_ResumeSetting{}: K.ResumeSetting
@@ -586,6 +588,7 @@ def OrigTy(t: Ty) -> Type:
     case T_GateVerdict{}: K.GateVerdict
     case T_ProviderOp{}: K.ProviderOp
     case T_CacheAction{}: K.CacheAction
+    case T_ModelRefreshSource{}: K.ModelRefreshSource
     case T_ExeSlot{}: K.ExeSlot
     case T_ExeDecision{}: K.ExeDecision
     case T_ResumeSetting{}: K.ResumeSetting
@@ -604,6 +607,7 @@ def antt_type(t: Ty) -> String:
     case T_GateVerdict{}: "GateVerdict"
     case T_ProviderOp{}: "ProviderOp"
     case T_CacheAction{}: "CacheAction"
+    case T_ModelRefreshSource{}: "ModelRefreshSource"
     case T_ExeSlot{}: "ExeSlot"
     case T_ExeDecision{}: "ExeDecision"
     case T_ResumeSetting{}: "ResumeSetting"
@@ -823,6 +827,26 @@ def c_RunProbe(xs: List<&2, Val>) -> Val:
     case Nil{}: Ok{T_CacheAction{}, K.RunProbe{}}
     case _: Bad{}
 
+def c_RefreshUseProbed(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_ModelRefreshSource{}, K.RefreshUseProbed{}}
+    case _: Bad{}
+
+def c_RefreshUseDisk(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_ModelRefreshSource{}, K.RefreshUseDisk{}}
+    case _: Bad{}
+
+def c_RefreshRunProbe(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_ModelRefreshSource{}, K.RefreshRunProbe{}}
+    case _: Bad{}
+
+def c_RefreshUseStatic(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Nil{}: Ok{T_ModelRefreshSource{}, K.RefreshUseStatic{}}
+    case _: Bad{}
+
 def c_ExeMissing(xs: List<&2, Val>) -> Val:
   match xs:
     case Nil{}: Ok{T_ExeSlot{}, K.ExeMissing{}}
@@ -906,6 +930,21 @@ def f_decide_subscription_enabled(xs: List<&2, Val>) -> Val:
 def f_decide_cache_action(xs: List<&2, Val>) -> Val:
   match xs:
     case Con{Ok{Boo{}, +a0}, Con{Ok{Boo{}, +a1}, Con{Ok{Boo{}, +a2}, Con{Ok{Num{}, +a3}, Con{Ok{Num{}, +a4}, Con{Ok{Num{}, +a5}, Nil{}}}}}}}: Ok{T_CacheAction{}, K.decide_cache_action(a0, a1, a2, a3, a4, a5)}
+    case _: Bad{}
+
+def f_model_cache_meta_matches(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{Boo{}, +a0}, Con{Ok{Boo{}, +a1}, Con{Ok{Boo{}, +a2}, Con{Ok{Boo{}, +a3}, Con{Ok{Boo{}, +a4}, Con{Ok{Boo{}, +a5}, Con{Ok{Boo{}, +a6}, Nil{}}}}}}}}: Ok{Boo{}, K.model_cache_meta_matches(a0, a1, a2, a3, a4, a5, a6)}
+    case _: Bad{}
+
+def f_decide_model_cache_action(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{Boo{}, +a0}, Con{Ok{Boo{}, +a1}, Con{Ok{Boo{}, +a2}, Con{Ok{Boo{}, +a3}, Con{Ok{Boo{}, +a4}, Con{Ok{Boo{}, +a5}, Con{Ok{Boo{}, +a6}, Con{Ok{Boo{}, +a7}, Con{Ok{Boo{}, +a8}, Con{Ok{Num{}, +a9}, Con{Ok{Num{}, +a10}, Con{Ok{Num{}, +a11}, Nil{}}}}}}}}}}}}}: Ok{T_CacheAction{}, K.decide_model_cache_action(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11)}
+    case _: Bad{}
+
+def f_decide_model_refresh_source(xs: List<&2, Val>) -> Val:
+  match xs:
+    case Con{Ok{Boo{}, +a0}, Con{Ok{Boo{}, +a1}, Con{Ok{Boo{}, +a2}, Con{Ok{Boo{}, +a3}, Con{Ok{T_CacheAction{}, +a4}, Con{Ok{Boo{}, +a5}, Con{Ok{Boo{}, +a6}, Con{Ok{Num{}, +a7}, Con{Ok{Num{}, +a8}, Nil{}}}}}}}}}}: Ok{T_ModelRefreshSource{}, K.decide_model_refresh_source(a0, a1, a2, a3, a4, a5, a6, a7, a8)}
     case _: Bad{}
 
 def f_decide_executable(xs: List<&2, Val>) -> Val:
@@ -1005,6 +1044,7 @@ def p_cond(xs: List<&2, Val>) -> Val:
     case Con{Ok{Boo{}, c}, Con{Ok{T_GateVerdict{}, x}, Con{Ok{T_GateVerdict{}, y}, Nil{}}}}: Ok{T_GateVerdict{}, Bool.pick(K.GateVerdict, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_ProviderOp{}, x}, Con{Ok{T_ProviderOp{}, y}, Nil{}}}}: Ok{T_ProviderOp{}, Bool.pick(K.ProviderOp, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_CacheAction{}, x}, Con{Ok{T_CacheAction{}, y}, Nil{}}}}: Ok{T_CacheAction{}, Bool.pick(K.CacheAction, c, x, y)}
+    case Con{Ok{Boo{}, c}, Con{Ok{T_ModelRefreshSource{}, x}, Con{Ok{T_ModelRefreshSource{}, y}, Nil{}}}}: Ok{T_ModelRefreshSource{}, Bool.pick(K.ModelRefreshSource, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_ExeSlot{}, x}, Con{Ok{T_ExeSlot{}, y}, Nil{}}}}: Ok{T_ExeSlot{}, Bool.pick(K.ExeSlot, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_ExeDecision{}, x}, Con{Ok{T_ExeDecision{}, y}, Nil{}}}}: Ok{T_ExeDecision{}, Bool.pick(K.ExeDecision, c, x, y)}
     case Con{Ok{Boo{}, c}, Con{Ok{T_ResumeSetting{}, x}, Con{Ok{T_ResumeSetting{}, y}, Nil{}}}}: Ok{T_ResumeSetting{}, Bool.pick(K.ResumeSetting, c, x, y)}
@@ -1146,22 +1186,11 @@ def name_t_n_28(+xs: List<&2, Val>, +s: String) -> Val:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: name_t_go_29(xs, c, r)
 
-def name_t_n_35(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "unProbe"), _ => c_RunProbe(xs), _ => lazy_val(String.eq(s, "esumeAuto"), _ => c_ResumeAuto(xs), _ => lazy_val(String.eq(s, "esumeOff"), _ => c_ResumeOff(xs), _ => Bad{})))
-
-def name_t_n_36(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "it_and"), _ => p_bit_and(xs), _ => lazy_val(String.eq(s, "it_or"), _ => p_bit_or(xs), _ => lazy_val(String.eq(s, "it_xor"), _ => p_bit_xor(xs), _ => Bad{})))
-
-def name_t_go_50(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 112), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "ache_action"), _ => f_decide_cache_action(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 101), _ => lazy_val(String.eq(r, "xecutable"), _ => f_decide_executable(xs), _ => Bad{}), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_eq(c, 112), _ => lazy_val(String.eq(r, "rovider_gate"), _ => f_decide_provider_gate(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 115), _ => lazy_val(String.eq(r, "ubscription_enabled"), _ => f_decide_subscription_enabled(xs), _ => Bad{}), _ => Bad{})))
-
 def name_t_n_49(+xs: List<&2, Val>, +s: String) -> Val:
-  match s:
-    case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_50(xs, c, r)
+  lazy_val(String.eq(s, "seProbed"), _ => c_RefreshUseProbed(xs), _ => lazy_val(String.eq(s, "seDisk"), _ => c_RefreshUseDisk(xs), _ => lazy_val(String.eq(s, "seStatic"), _ => c_RefreshUseStatic(xs), _ => Bad{})))
 
 def name_t_go_48(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 95), _ => name_t_n_49(xs, r), _ => Bad{})
+  lazy_val(U32.is_lt(c, 85), _ => lazy_val(U32.is_eq(c, 82), _ => lazy_val(String.eq(r, "unProbe"), _ => c_RefreshRunProbe(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 85), _ => name_t_n_49(xs, r), _ => Bad{}))
 
 def name_t_n_47(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1169,7 +1198,7 @@ def name_t_n_47(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_48(xs, c, r)
 
 def name_t_go_46(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 101), _ => name_t_n_47(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 104), _ => name_t_n_47(xs, r), _ => Bad{})
 
 def name_t_n_45(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1177,7 +1206,7 @@ def name_t_n_45(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_46(xs, c, r)
 
 def name_t_go_44(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 100), _ => name_t_n_45(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 115), _ => name_t_n_45(xs, r), _ => Bad{})
 
 def name_t_n_43(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1185,7 +1214,7 @@ def name_t_n_43(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_44(xs, c, r)
 
 def name_t_go_42(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 105), _ => name_t_n_43(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_43(xs, r), _ => Bad{})
 
 def name_t_n_41(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1193,43 +1222,116 @@ def name_t_n_41(+xs: List<&2, Val>, +s: String) -> Val:
     case SCon{Chr{c}, r}: name_t_go_42(xs, c, r)
 
 def name_t_go_40(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 99), _ => name_t_n_41(xs, r), _ => Bad{})
+  lazy_val(U32.is_eq(c, 114), _ => name_t_n_41(xs, r), _ => Bad{})
 
 def name_t_n_39(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: name_t_go_40(xs, c, r)
 
+def name_t_n_50(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "umeAuto"), _ => c_ResumeAuto(xs), _ => lazy_val(String.eq(s, "umeOff"), _ => c_ResumeOff(xs), _ => Bad{}))
+
 def name_t_go_38(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_eq(c, 101), _ => name_t_n_39(xs, r), _ => Bad{})
+  lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_eq(c, 102), _ => name_t_n_39(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_50(xs, r), _ => Bad{}))
 
 def name_t_n_37(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
     case SCon{Chr{c}, r}: name_t_go_38(xs, c, r)
 
-def name_t_n_51(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "ffective_auth_kind"), _ => f_effective_auth_kind(xs), _ => lazy_val(String.eq(s, "qb"), _ => p_eqb(xs), _ => Bad{}))
+def name_t_go_36(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 117), _ => lazy_val(U32.is_eq(c, 101), _ => name_t_n_37(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 117), _ => lazy_val(String.eq(r, "nProbe"), _ => c_RunProbe(xs), _ => Bad{}), _ => Bad{}))
 
-def name_t_n_52(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "eb"), _ => p_leb(xs), _ => lazy_val(String.eq(s, "tb"), _ => p_ltb(xs), _ => Bad{}))
-
-def name_t_n_55(+xs: List<&2, Val>, +s: String) -> Val:
-  lazy_val(String.eq(s, "rge_env_enabled"), _ => f_merge_env_enabled(xs), _ => lazy_val(String.eq(s, "rge_auth_setting"), _ => f_merge_auth_setting(xs), _ => Bad{}))
-
-def name_t_go_54(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 97), _ => lazy_val(String.eq(r, "x"), _ => p_max(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 101), _ => name_t_n_55(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 105), _ => lazy_val(String.eq(r, "n"), _ => p_min(xs), _ => Bad{}), _ => Bad{})))
-
-def name_t_n_53(+xs: List<&2, Val>, +s: String) -> Val:
+def name_t_n_35(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
     case SNil{}: Bad{}
-    case SCon{Chr{c}, r}: name_t_go_54(xs, c, r)
+    case SCon{Chr{c}, r}: name_t_go_36(xs, c, r)
+
+def name_t_n_51(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "it_and"), _ => p_bit_and(xs), _ => lazy_val(String.eq(s, "it_or"), _ => p_bit_or(xs), _ => lazy_val(String.eq(s, "it_xor"), _ => p_bit_xor(xs), _ => Bad{})))
+
+def name_t_n_66(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "odel_cache_action"), _ => f_decide_model_cache_action(xs), _ => lazy_val(String.eq(s, "odel_refresh_source"), _ => f_decide_model_refresh_source(xs), _ => Bad{}))
+
+def name_t_go_65(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 109), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "ache_action"), _ => f_decide_cache_action(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 101), _ => lazy_val(String.eq(r, "xecutable"), _ => f_decide_executable(xs), _ => Bad{}), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 112), _ => lazy_val(U32.is_eq(c, 109), _ => name_t_n_66(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_eq(c, 112), _ => lazy_val(String.eq(r, "rovider_gate"), _ => f_decide_provider_gate(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 115), _ => lazy_val(String.eq(r, "ubscription_enabled"), _ => f_decide_subscription_enabled(xs), _ => Bad{}), _ => Bad{}))))
+
+def name_t_n_64(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_65(xs, c, r)
+
+def name_t_go_63(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 95), _ => name_t_n_64(xs, r), _ => Bad{})
+
+def name_t_n_62(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_63(xs, c, r)
+
+def name_t_go_61(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_62(xs, r), _ => Bad{})
+
+def name_t_n_60(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_61(xs, c, r)
+
+def name_t_go_59(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 100), _ => name_t_n_60(xs, r), _ => Bad{})
+
+def name_t_n_58(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_59(xs, c, r)
+
+def name_t_go_57(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 105), _ => name_t_n_58(xs, r), _ => Bad{})
 
 def name_t_n_56(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_57(xs, c, r)
+
+def name_t_go_55(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 99), _ => name_t_n_56(xs, r), _ => Bad{})
+
+def name_t_n_54(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_55(xs, c, r)
+
+def name_t_go_53(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_eq(c, 101), _ => name_t_n_54(xs, r), _ => Bad{})
+
+def name_t_n_52(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_53(xs, c, r)
+
+def name_t_n_67(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "ffective_auth_kind"), _ => f_effective_auth_kind(xs), _ => lazy_val(String.eq(s, "qb"), _ => p_eqb(xs), _ => Bad{}))
+
+def name_t_n_68(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "eb"), _ => p_leb(xs), _ => lazy_val(String.eq(s, "tb"), _ => p_ltb(xs), _ => Bad{}))
+
+def name_t_n_71(+xs: List<&2, Val>, +s: String) -> Val:
+  lazy_val(String.eq(s, "rge_env_enabled"), _ => f_merge_env_enabled(xs), _ => lazy_val(String.eq(s, "rge_auth_setting"), _ => f_merge_auth_setting(xs), _ => Bad{}))
+
+def name_t_go_70(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
+  lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 97), _ => lazy_val(String.eq(r, "x"), _ => p_max(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 101), _ => name_t_n_71(xs, r), _ => Bad{})), _ => lazy_val(U32.is_lt(c, 111), _ => lazy_val(U32.is_eq(c, 105), _ => lazy_val(String.eq(r, "n"), _ => p_min(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 111), _ => lazy_val(String.eq(r, "del_cache_meta_matches"), _ => f_model_cache_meta_matches(xs), _ => Bad{}), _ => Bad{})))
+
+def name_t_n_69(+xs: List<&2, Val>, +s: String) -> Val:
+  match s:
+    case SNil{}: Bad{}
+    case SCon{Chr{c}, r}: name_t_go_70(xs, c, r)
+
+def name_t_n_72(+xs: List<&2, Val>, +s: String) -> Val:
   lazy_val(String.eq(s, "uc"), _ => c_suc(xs), _ => lazy_val(String.eq(s, "hould_resume_conversation"), _ => f_should_resume_conversation(xs), _ => Bad{}))
 
 def name_t_go_1(+xs: List<&2, Val>, +c: U32, +r: String) -> Val:
-  lazy_val(U32.is_lt(c, 100), _ => lazy_val(U32.is_lt(c, 78), _ => lazy_val(U32.is_lt(c, 70), _ => lazy_val(U32.is_lt(c, 68), _ => lazy_val(U32.is_eq(c, 65), _ => name_t_n_2(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 69), _ => lazy_val(U32.is_eq(c, 68), _ => name_t_n_5(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 69), _ => name_t_n_14(xs, r), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 71), _ => lazy_val(U32.is_eq(c, 70), _ => name_t_n_25(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 74), _ => lazy_val(U32.is_eq(c, 71), _ => name_t_n_26(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 74), _ => name_t_n_27(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 85), _ => lazy_val(U32.is_lt(c, 79), _ => lazy_val(U32.is_eq(c, 78), _ => lazy_val(String.eq(r, "oConfig"), _ => c_NoConfig(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 82), _ => lazy_val(U32.is_eq(c, 79), _ => name_t_n_28(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 82), _ => name_t_n_35(xs, r), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 98), _ => lazy_val(U32.is_eq(c, 85), _ => lazy_val(String.eq(r, "seCached"), _ => c_UseCached(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 99), _ => lazy_val(U32.is_eq(c, 98), _ => name_t_n_36(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "ond"), _ => p_cond(xs), _ => Bad{}), _ => Bad{}))))), _ => lazy_val(U32.is_lt(c, 109), _ => lazy_val(U32.is_lt(c, 103), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 100), _ => name_t_n_37(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 102), _ => lazy_val(U32.is_eq(c, 101), _ => name_t_n_51(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 102), _ => lazy_val(String.eq(r, "alse"), _ => c_false(xs), _ => Bad{}), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 103), _ => lazy_val(String.eq(r, "ate_with_kind"), _ => f_gate_with_kind(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 108), _ => lazy_val(U32.is_eq(c, 105), _ => lazy_val(String.eq(r, "s_gate_allow"), _ => f_is_gate_allow(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 108), _ => name_t_n_52(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_lt(c, 110), _ => lazy_val(U32.is_eq(c, 109), _ => name_t_n_53(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 114), _ => lazy_val(U32.is_eq(c, 110), _ => lazy_val(String.eq(r, "ot"), _ => p_not(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 114), _ => lazy_val(String.eq(r, "esolve_global_source"), _ => f_resolve_global_source(xs), _ => Bad{}), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_56(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 122), _ => lazy_val(U32.is_eq(c, 116), _ => lazy_val(String.eq(r, "rue"), _ => c_true(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 122), _ => lazy_val(String.eq(r, "ero"), _ => c_zero(xs), _ => Bad{}), _ => Bad{}))))))
+  lazy_val(U32.is_lt(c, 100), _ => lazy_val(U32.is_lt(c, 78), _ => lazy_val(U32.is_lt(c, 70), _ => lazy_val(U32.is_lt(c, 68), _ => lazy_val(U32.is_eq(c, 65), _ => name_t_n_2(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 69), _ => lazy_val(U32.is_eq(c, 68), _ => name_t_n_5(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 69), _ => name_t_n_14(xs, r), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 71), _ => lazy_val(U32.is_eq(c, 70), _ => name_t_n_25(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 74), _ => lazy_val(U32.is_eq(c, 71), _ => name_t_n_26(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 74), _ => name_t_n_27(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 85), _ => lazy_val(U32.is_lt(c, 79), _ => lazy_val(U32.is_eq(c, 78), _ => lazy_val(String.eq(r, "oConfig"), _ => c_NoConfig(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 82), _ => lazy_val(U32.is_eq(c, 79), _ => name_t_n_28(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 82), _ => name_t_n_35(xs, r), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 98), _ => lazy_val(U32.is_eq(c, 85), _ => lazy_val(String.eq(r, "seCached"), _ => c_UseCached(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 99), _ => lazy_val(U32.is_eq(c, 98), _ => name_t_n_51(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 99), _ => lazy_val(String.eq(r, "ond"), _ => p_cond(xs), _ => Bad{}), _ => Bad{}))))), _ => lazy_val(U32.is_lt(c, 109), _ => lazy_val(U32.is_lt(c, 103), _ => lazy_val(U32.is_lt(c, 101), _ => lazy_val(U32.is_eq(c, 100), _ => name_t_n_52(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 102), _ => lazy_val(U32.is_eq(c, 101), _ => name_t_n_67(xs, r), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 102), _ => lazy_val(String.eq(r, "alse"), _ => c_false(xs), _ => Bad{}), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 105), _ => lazy_val(U32.is_eq(c, 103), _ => lazy_val(String.eq(r, "ate_with_kind"), _ => f_gate_with_kind(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 108), _ => lazy_val(U32.is_eq(c, 105), _ => lazy_val(String.eq(r, "s_gate_allow"), _ => f_is_gate_allow(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 108), _ => name_t_n_68(xs, r), _ => Bad{})))), _ => lazy_val(U32.is_lt(c, 115), _ => lazy_val(U32.is_lt(c, 110), _ => lazy_val(U32.is_eq(c, 109), _ => name_t_n_69(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 114), _ => lazy_val(U32.is_eq(c, 110), _ => lazy_val(String.eq(r, "ot"), _ => p_not(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 114), _ => lazy_val(String.eq(r, "esolve_global_source"), _ => f_resolve_global_source(xs), _ => Bad{}), _ => Bad{}))), _ => lazy_val(U32.is_lt(c, 116), _ => lazy_val(U32.is_eq(c, 115), _ => name_t_n_72(xs, r), _ => Bad{}), _ => lazy_val(U32.is_lt(c, 122), _ => lazy_val(U32.is_eq(c, 116), _ => lazy_val(String.eq(r, "rue"), _ => c_true(xs), _ => Bad{}), _ => Bad{}), _ => lazy_val(U32.is_eq(c, 122), _ => lazy_val(String.eq(r, "ero"), _ => c_zero(xs), _ => Bad{}), _ => Bad{}))))))
 
 def name_t(+xs: List<&2, Val>, +s: String) -> Val:
   match s:
@@ -1343,6 +1445,10 @@ def open(v: Val) -> Maybe<&2, Open>:
     case Ok{T_ProviderOp{}, K.OpStream{}}: Some{Open{"OpStream", []}}
     case Ok{T_CacheAction{}, K.UseCached{}}: Some{Open{"UseCached", []}}
     case Ok{T_CacheAction{}, K.RunProbe{}}: Some{Open{"RunProbe", []}}
+    case Ok{T_ModelRefreshSource{}, K.RefreshUseProbed{}}: Some{Open{"RefreshUseProbed", []}}
+    case Ok{T_ModelRefreshSource{}, K.RefreshUseDisk{}}: Some{Open{"RefreshUseDisk", []}}
+    case Ok{T_ModelRefreshSource{}, K.RefreshRunProbe{}}: Some{Open{"RefreshRunProbe", []}}
+    case Ok{T_ModelRefreshSource{}, K.RefreshUseStatic{}}: Some{Open{"RefreshUseStatic", []}}
     case Ok{T_ExeSlot{}, K.ExeMissing{}}: Some{Open{"ExeMissing", []}}
     case Ok{T_ExeSlot{}, K.ExePresent{}}: Some{Open{"ExePresent", []}}
     case Ok{T_ExeSlot{}, K.ExeNotExecutable{}}: Some{Open{"ExeNotExecutable", []}}
@@ -1477,8 +1583,67 @@ def is_constructor_n_28(+s: String) -> Bool:
     case SNil{}: False{}
     case SCon{Chr{c}, r}: is_constructor_go_29(c, r)
 
+def is_constructor_n_49(+s: String) -> Bool:
+  lazy_bool(String.eq(s, "seProbed"), _ => True{}, _ => lazy_bool(String.eq(s, "seDisk"), _ => True{}, _ => lazy_bool(String.eq(s, "seStatic"), _ => True{}, _ => False{})))
+
+def is_constructor_go_48(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 85), _ => lazy_bool(U32.is_eq(c, 82), _ => lazy_bool(String.eq(r, "unProbe"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 85), _ => is_constructor_n_49(r), _ => False{}))
+
+def is_constructor_n_47(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_48(c, r)
+
+def is_constructor_go_46(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 104), _ => is_constructor_n_47(r), _ => False{})
+
+def is_constructor_n_45(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_46(c, r)
+
+def is_constructor_go_44(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 115), _ => is_constructor_n_45(r), _ => False{})
+
+def is_constructor_n_43(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_44(c, r)
+
+def is_constructor_go_42(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 101), _ => is_constructor_n_43(r), _ => False{})
+
+def is_constructor_n_41(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_42(c, r)
+
+def is_constructor_go_40(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_eq(c, 114), _ => is_constructor_n_41(r), _ => False{})
+
+def is_constructor_n_39(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_40(c, r)
+
+def is_constructor_n_50(+s: String) -> Bool:
+  lazy_bool(String.eq(s, "umeAuto"), _ => True{}, _ => lazy_bool(String.eq(s, "umeOff"), _ => True{}, _ => False{}))
+
+def is_constructor_go_38(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 115), _ => lazy_bool(U32.is_eq(c, 102), _ => is_constructor_n_39(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 115), _ => is_constructor_n_50(r), _ => False{}))
+
+def is_constructor_n_37(+s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_38(c, r)
+
+def is_constructor_go_36(+c: U32, +r: String) -> Bool:
+  lazy_bool(U32.is_lt(c, 117), _ => lazy_bool(U32.is_eq(c, 101), _ => is_constructor_n_37(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 117), _ => lazy_bool(String.eq(r, "nProbe"), _ => True{}, _ => False{}), _ => False{}))
+
 def is_constructor_n_35(+s: String) -> Bool:
-  lazy_bool(String.eq(s, "unProbe"), _ => True{}, _ => lazy_bool(String.eq(s, "esumeAuto"), _ => True{}, _ => lazy_bool(String.eq(s, "esumeOff"), _ => True{}, _ => False{})))
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{c}, r}: is_constructor_go_36(c, r)
 
 def is_constructor_go_1(+c: U32, +r: String) -> Bool:
   lazy_bool(U32.is_lt(c, 79), _ => lazy_bool(U32.is_lt(c, 70), _ => lazy_bool(U32.is_lt(c, 68), _ => lazy_bool(U32.is_eq(c, 65), _ => is_constructor_n_2(r), _ => False{}), _ => lazy_bool(U32.is_lt(c, 69), _ => lazy_bool(U32.is_eq(c, 68), _ => is_constructor_n_5(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 69), _ => is_constructor_n_14(r), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 74), _ => lazy_bool(U32.is_lt(c, 71), _ => lazy_bool(U32.is_eq(c, 70), _ => is_constructor_n_25(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 71), _ => is_constructor_n_26(r), _ => False{})), _ => lazy_bool(U32.is_lt(c, 78), _ => lazy_bool(U32.is_eq(c, 74), _ => is_constructor_n_27(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 78), _ => lazy_bool(String.eq(r, "oConfig"), _ => True{}, _ => False{}), _ => False{})))), _ => lazy_bool(U32.is_lt(c, 102), _ => lazy_bool(U32.is_lt(c, 82), _ => lazy_bool(U32.is_eq(c, 79), _ => is_constructor_n_28(r), _ => False{}), _ => lazy_bool(U32.is_lt(c, 85), _ => lazy_bool(U32.is_eq(c, 82), _ => is_constructor_n_35(r), _ => False{}), _ => lazy_bool(U32.is_eq(c, 85), _ => lazy_bool(String.eq(r, "seCached"), _ => True{}, _ => False{}), _ => False{}))), _ => lazy_bool(U32.is_lt(c, 116), _ => lazy_bool(U32.is_lt(c, 115), _ => lazy_bool(U32.is_eq(c, 102), _ => lazy_bool(String.eq(r, "alse"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 115), _ => lazy_bool(String.eq(r, "uc"), _ => True{}, _ => False{}), _ => False{})), _ => lazy_bool(U32.is_lt(c, 122), _ => lazy_bool(U32.is_eq(c, 116), _ => lazy_bool(String.eq(r, "rue"), _ => True{}, _ => False{}), _ => False{}), _ => lazy_bool(U32.is_eq(c, 122), _ => lazy_bool(String.eq(r, "ero"), _ => True{}, _ => False{}), _ => False{})))))
@@ -2100,6 +2265,82 @@ law back_decide_cache_action_4:
 def back_decide_cache_action_4(cached_ok, meta_matches, now, checked_at, ttl):
   {==}
 
+law back_model_cache_meta_matches_1:
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  {K.model_cache_meta_matches(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches) == Bool.and(schema_ok, Bool.and(exe_known, Bool.and(exe_matches, Bool.and(mtime_known, Bool.and(mtime_matches, Bool.and(auth_known, auth_matches)))))) : Bool}
+def back_model_cache_meta_matches_1(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches):
+  {==}
+
+law back_decide_model_cache_action_1:
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.decide_cache_action(forced, has_entries, K.model_cache_meta_matches(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches), now, fetched_at, ttl) : K.CacheAction}
+def back_decide_model_cache_action_1(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl):
+  {==}
+
+law back_decide_model_refresh_source_1:
+  for forced: Bool
+  for allow_network: Bool
+  for aborted: Bool
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta_matches: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(False{}, forced, allow_network, aborted, disk_action, probed_ok, probed_meta_matches, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+def back_decide_model_refresh_source_1(forced, allow_network, aborted, disk_action, probed_ok, probed_meta_matches, probed_at, disk_at):
+  {==}
+
+law back_decide_model_refresh_source_2:
+  for allow_network: Bool
+  for aborted: Bool
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta_matches: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, True{}, allow_network, aborted, disk_action, probed_ok, probed_meta_matches, probed_at, disk_at) == Bool.pick(K.ModelRefreshSource, Bool.and(allow_network, Bool.not(aborted)), K.RefreshRunProbe{}, K.RefreshUseStatic{}) : K.ModelRefreshSource}
+def back_decide_model_refresh_source_2(allow_network, aborted, disk_action, probed_ok, probed_meta_matches, probed_at, disk_at):
+  {==}
+
+law back_decide_model_refresh_source_3:
+  for allow_network: Bool
+  for aborted: Bool
+  for probed_ok: Bool
+  for probed_meta_matches: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, probed_ok, probed_meta_matches, probed_at, disk_at) == Bool.pick(K.ModelRefreshSource, Bool.and(Bool.and(probed_ok, probed_meta_matches), Nat.is_lt(disk_at, probed_at)), K.RefreshUseProbed{}, K.RefreshUseDisk{}) : K.ModelRefreshSource}
+def back_decide_model_refresh_source_3(allow_network, aborted, probed_ok, probed_meta_matches, probed_at, disk_at):
+  {==}
+
+law back_decide_model_refresh_source_4:
+  for allow_network: Bool
+  for aborted: Bool
+  for probed_ok: Bool
+  for probed_meta_matches: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.RunProbe{}, probed_ok, probed_meta_matches, probed_at, disk_at) == Bool.pick(K.ModelRefreshSource, Bool.and(probed_ok, probed_meta_matches), K.RefreshUseProbed{}, Bool.pick(K.ModelRefreshSource, Bool.and(allow_network, Bool.not(aborted)), K.RefreshRunProbe{}, K.RefreshUseStatic{})) : K.ModelRefreshSource}
+def back_decide_model_refresh_source_4(allow_network, aborted, probed_ok, probed_meta_matches, probed_at, disk_at):
+  {==}
+
 law back_decide_executable_1:
   for setting_slot: K.ExeSlot
   {K.decide_executable(K.ExePresent{}, setting_slot) == K.ExeUseEnv{} : K.ExeDecision}
@@ -2181,6 +2422,15 @@ def d_decide_subscription_enabled() -> List<&2, Eq>:
 def d_decide_cache_action() -> List<&2, Eq>:
   [Eq{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_cache_action"}, Nm{"forced"}}, Nm{"cached_ok"}}, Nm{"meta_matches"}}, Nm{"now"}}, Nm{"checked_at"}}, Nm{"ttl"}}, Pa{El{Pa{Nm{"forced"}}, Ar{"false", [], Pa{El{Pa{Nm{"cached_ok"}}, Ar{"true", [], Pa{El{Pa{Nm{"meta_matches"}}, Ar{"true", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Ap{Ap{Nm{"ltb"}, Pa{Nm{"now"}}}, Pa{Nm{"checked_at"}}}}}}, Pa{Nm{"RunProbe"}}}, Pa{Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Ap{Ap{Nm{"ltb"}, Pa{Pa{Op{"-", Pa{Nm{"now"}}, Pa{Nm{"checked_at"}}}}}}, Pa{Nm{"ttl"}}}}}}, Pa{Nm{"UseCached"}}}, Pa{Nm{"RunProbe"}}}}}}}, Ar{"false", [], Nm{"RunProbe"}, No{}}}}}, Ar{"false", [], Nm{"RunProbe"}, No{}}}}}, Ar{"true", [], Nm{"RunProbe"}, No{}}}}}}]
 
+def d_model_cache_meta_matches() -> List<&2, Eq>:
+  [Eq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"model_cache_meta_matches"}, Nm{"schema_ok"}}, Nm{"exe_known"}}, Nm{"exe_matches"}}, Nm{"mtime_known"}}, Nm{"mtime_matches"}}, Nm{"auth_known"}}, Nm{"auth_matches"}}, Pa{Op{"&&", Pa{Nm{"schema_ok"}}, Pa{Pa{Op{"&&", Pa{Nm{"exe_known"}}, Pa{Pa{Op{"&&", Pa{Nm{"exe_matches"}}, Pa{Pa{Op{"&&", Pa{Nm{"mtime_known"}}, Pa{Pa{Op{"&&", Pa{Nm{"mtime_matches"}}, Pa{Pa{Op{"&&", Pa{Nm{"auth_known"}}, Pa{Nm{"auth_matches"}}}}}}}}}}}}}}}}}}}}]
+
+def d_decide_model_cache_action() -> List<&2, Eq>:
+  [Eq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_cache_action"}, Nm{"forced"}}, Nm{"has_entries"}}, Nm{"schema_ok"}}, Nm{"exe_known"}}, Nm{"exe_matches"}}, Nm{"mtime_known"}}, Nm{"mtime_matches"}}, Nm{"auth_known"}}, Nm{"auth_matches"}}, Nm{"now"}}, Nm{"fetched_at"}}, Nm{"ttl"}}, Pa{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_cache_action"}, Pa{Nm{"forced"}}}, Pa{Nm{"has_entries"}}}, Pa{Pa{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"model_cache_meta_matches"}, Pa{Nm{"schema_ok"}}}, Pa{Nm{"exe_known"}}}, Pa{Nm{"exe_matches"}}}, Pa{Nm{"mtime_known"}}}, Pa{Nm{"mtime_matches"}}}, Pa{Nm{"auth_known"}}}, Pa{Nm{"auth_matches"}}}}}}, Pa{Nm{"now"}}}, Pa{Nm{"fetched_at"}}}, Pa{Nm{"ttl"}}}}}]
+
+def d_decide_model_refresh_source() -> List<&2, Eq>:
+  [Eq{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Ap{Nm{"decide_model_refresh_source"}, Nm{"gate_allowed"}}, Nm{"forced"}}, Nm{"allow_network"}}, Nm{"aborted"}}, Nm{"disk_action"}}, Nm{"probed_ok"}}, Nm{"probed_meta_matches"}}, Nm{"probed_at"}}, Nm{"disk_at"}}, Pa{El{Pa{Nm{"gate_allowed"}}, Ar{"false", [], Nm{"RefreshUseStatic"}, Ar{"true", [], Pa{El{Pa{Nm{"forced"}}, Ar{"true", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Op{"&&", Pa{Nm{"allow_network"}}, Pa{Pa{Ap{Nm{"not"}, Pa{Nm{"aborted"}}}}}}}}}, Pa{Nm{"RefreshRunProbe"}}}, Pa{Nm{"RefreshUseStatic"}}}}, Ar{"false", [], Pa{El{Pa{Nm{"disk_action"}}, Ar{"UseCached", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Op{"&&", Pa{Pa{Op{"&&", Pa{Nm{"probed_ok"}}, Pa{Nm{"probed_meta_matches"}}}}}, Pa{Pa{Ap{Ap{Nm{"ltb"}, Pa{Nm{"disk_at"}}}, Pa{Nm{"probed_at"}}}}}}}}}, Pa{Nm{"RefreshUseProbed"}}}, Pa{Nm{"RefreshUseDisk"}}}}, Ar{"RunProbe", [], Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Op{"&&", Pa{Nm{"probed_ok"}}, Pa{Nm{"probed_meta_matches"}}}}}}, Pa{Nm{"RefreshUseProbed"}}}, Pa{Pa{Ap{Ap{Ap{Nm{"cond"}, Pa{Pa{Op{"&&", Pa{Nm{"allow_network"}}, Pa{Pa{Ap{Nm{"not"}, Pa{Nm{"aborted"}}}}}}}}}, Pa{Nm{"RefreshRunProbe"}}}, Pa{Nm{"RefreshUseStatic"}}}}}}}, No{}}}}}, No{}}}}}, No{}}}}}}]
+
 def d_decide_executable() -> List<&2, Eq>:
   [Eq{Ap{Ap{Nm{"decide_executable"}, Nm{"env_slot"}}, Nm{"setting_slot"}}, Pa{El{Pa{Nm{"env_slot"}}, Ar{"ExePresent", [], Nm{"ExeUseEnv"}, Ar{"ExeNotExecutable", [], Nm{"ExeFailClosed"}, Ar{"ExeMissing", [], Pa{El{Pa{Nm{"setting_slot"}}, Ar{"ExePresent", [], Nm{"ExeUseSetting"}, Ar{"ExeNotExecutable", [], Nm{"ExeFailClosed"}, Ar{"ExeMissing", [], Nm{"ExeSearchPath"}, No{}}}}}}, No{}}}}}}}]
 
@@ -2188,7 +2438,7 @@ def d_should_resume_conversation() -> List<&2, Eq>:
   [Eq{Ap{Ap{Nm{"should_resume_conversation"}, Nm{"mode"}}, Nm{"has_conversation"}}, Pa{El{Pa{Nm{"mode"}}, Ar{"ResumeAuto", [], Pa{El{Pa{Nm{"has_conversation"}}, Ar{"true", [], Nm{"true"}, Ar{"false", [], Nm{"false"}, No{}}}}}, Ar{"ResumeOff", [], Nm{"false"}, No{}}}}}}]
 
 def d_is_gate_allow() -> List<&2, Eq>:
-  [Eq{Ap{Nm{"is_gate_allow"}, Nm{"v"}}, Pa{El{Pa{Nm{"v"}}, Ar{"GateAllow", ["b2r_local75"], Nm{"true"}, Ar{"GateDeny", ["b2r_local76"], Nm{"false"}, No{}}}}}}]
+  [Eq{Ap{Nm{"is_gate_allow"}, Nm{"v"}}, Pa{El{Pa{Nm{"v"}}, Ar{"GateAllow", ["b2r_local168"], Nm{"true"}, Ar{"GateDeny", ["b2r_local169"], Nm{"false"}, No{}}}}}}]
 
 def spec() -> SpecFile:
   SpecFile{
@@ -2205,6 +2455,7 @@ def spec() -> SpecFile:
     IData{DataDecl{"GateVerdict", [CtorDecl{"GateAllow", ["AuthKind"], "GateVerdict"}, CtorDecl{"GateDeny", ["DenyCode"], "GateVerdict"}]}},
     IData{DataDecl{"ProviderOp", [CtorDecl{"OpAvailability", [], "ProviderOp"}, CtorDecl{"OpAuthCheck", [], "ProviderOp"}, CtorDecl{"OpResolveAmbient", [], "ProviderOp"}, CtorDecl{"OpLogin", [], "ProviderOp"}, CtorDecl{"OpRefreshToken", [], "ProviderOp"}, CtorDecl{"OpRefreshModels", [], "ProviderOp"}, CtorDecl{"OpFallback", [], "ProviderOp"}, CtorDecl{"OpStream", [], "ProviderOp"}]}},
     IData{DataDecl{"CacheAction", [CtorDecl{"UseCached", [], "CacheAction"}, CtorDecl{"RunProbe", [], "CacheAction"}]}},
+    IData{DataDecl{"ModelRefreshSource", [CtorDecl{"RefreshUseProbed", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseDisk", [], "ModelRefreshSource"}, CtorDecl{"RefreshRunProbe", [], "ModelRefreshSource"}, CtorDecl{"RefreshUseStatic", [], "ModelRefreshSource"}]}},
     IData{DataDecl{"ExeSlot", [CtorDecl{"ExeMissing", [], "ExeSlot"}, CtorDecl{"ExePresent", [], "ExeSlot"}, CtorDecl{"ExeNotExecutable", [], "ExeSlot"}]}},
     IData{DataDecl{"ExeDecision", [CtorDecl{"ExeUseEnv", [], "ExeDecision"}, CtorDecl{"ExeUseSetting", [], "ExeDecision"}, CtorDecl{"ExeSearchPath", [], "ExeDecision"}, CtorDecl{"ExeFailClosed", [], "ExeDecision"}]}},
     IData{DataDecl{"ResumeSetting", [CtorDecl{"ResumeAuto", [], "ResumeSetting"}, CtorDecl{"ResumeOff", [], "ResumeSetting"}]}},
@@ -2216,6 +2467,9 @@ def spec() -> SpecFile:
     IDef{DefDecl{KUnfoldable{}, "decide_provider_gate", ["ProviderOp", "AuthSetting", "TriFlag", "EnvBoolParse", "Bool", "GateVerdict"], d_decide_provider_gate()}},
     IDef{DefDecl{KUnfoldable{}, "decide_subscription_enabled", ["TriFlag", "EnvBoolParse", "AuthSetting", "Bool", "TriFlag", "EnvBoolParse", "Bool"], d_decide_subscription_enabled()}},
     IDef{DefDecl{KUnfoldable{}, "decide_cache_action", ["Bool", "Bool", "Bool", "ℕ", "ℕ", "ℕ", "CacheAction"], d_decide_cache_action()}},
+    IDef{DefDecl{KUnfoldable{}, "model_cache_meta_matches", ["Bool", "Bool", "Bool", "Bool", "Bool", "Bool", "Bool", "Bool"], d_model_cache_meta_matches()}},
+    IDef{DefDecl{KUnfoldable{}, "decide_model_cache_action", ["Bool", "Bool", "Bool", "Bool", "Bool", "Bool", "Bool", "Bool", "Bool", "ℕ", "ℕ", "ℕ", "CacheAction"], d_decide_model_cache_action()}},
+    IDef{DefDecl{KUnfoldable{}, "decide_model_refresh_source", ["Bool", "Bool", "Bool", "Bool", "CacheAction", "Bool", "Bool", "ℕ", "ℕ", "ModelRefreshSource"], d_decide_model_refresh_source()}},
     IDef{DefDecl{KUnfoldable{}, "decide_executable", ["ExeSlot", "ExeSlot", "ExeDecision"], d_decide_executable()}},
     IDef{DefDecl{KUnfoldable{}, "should_resume_conversation", ["ResumeSetting", "Bool", "Bool"], d_should_resume_conversation()}},
     IDef{DefDecl{KUnfoldable{}, "is_gate_allow", ["GateVerdict", "Bool"], d_is_gate_allow()}}
@@ -2286,6 +2540,12 @@ def file_text() -> {show_file(spec()) == [
     "  UseCached : CacheAction",
     "  RunProbe : CacheAction",
     "",
+    "pub data ModelRefreshSource : Type 0 where",
+    "  RefreshUseProbed : ModelRefreshSource",
+    "  RefreshUseDisk : ModelRefreshSource",
+    "  RefreshRunProbe : ModelRefreshSource",
+    "  RefreshUseStatic : ModelRefreshSource",
+    "",
     "pub data ExeSlot : Type 0 where",
     "  ExeMissing : ExeSlot",
     "  ExePresent : ExeSlot",
@@ -2325,6 +2585,15 @@ def file_text() -> {show_file(spec()) == [
     "unfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction",
     "decide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])",
     "",
+    "unfoldable pub model_cache_meta_matches : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool",
+    "model_cache_meta_matches schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches = ((schema_ok) && (((exe_known) && (((exe_matches) && (((mtime_known) && (((mtime_matches) && (((auth_known) && (auth_matches))))))))))))",
+    "",
+    "unfoldable pub decide_model_cache_action : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction",
+    "decide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches now fetched_at ttl = (decide_cache_action (forced) (has_entries) ((model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches))) (now) (fetched_at) (ttl))",
+    "",
+    "unfoldable pub decide_model_refresh_source : Bool → Bool → Bool → Bool → CacheAction → Bool → Bool → ℕ → ℕ → ModelRefreshSource",
+    "decide_model_refresh_source gate_allowed forced allow_network aborted disk_action probed_ok probed_meta_matches probed_at disk_at = (elim (gate_allowed) [ false ↦ RefreshUseStatic | true ↦ (elim (forced) [ true ↦ (cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)) | false ↦ (elim (disk_action) [ UseCached ↦ (cond (((((probed_ok) && (probed_meta_matches))) && ((ltb (disk_at) (probed_at))))) (RefreshUseProbed) (RefreshUseDisk)) | RunProbe ↦ (cond (((probed_ok) && (probed_meta_matches))) (RefreshUseProbed) ((cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)))) ]) ]) ])",
+    "",
     "unfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision",
     "decide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])",
     "",
@@ -2332,11 +2601,11 @@ def file_text() -> {show_file(spec()) == [
     "should_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])",
     "",
     "unfoldable pub is_gate_allow : GateVerdict → Bool",
-    "is_gate_allow v = (elim (v) [ GateAllow b2r_local75 ↦ true | GateDeny b2r_local76 ↦ false ])"
+    "is_gate_allow v = (elim (v) [ GateAllow b2r_local168 ↦ true | GateDeny b2r_local169 ↦ false ])"
   ] : List<&2, String>}:
   {==}
 
-def file_text_exact() -> {unlines(show_file(spec())) == "from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌\nfrom Rattle.core.specs.Traits.Cmp use text_eq\nfrom Prim.Native.Nat use ◌-◌\n\nabbrev pub str_eq : List ℕ → List ℕ → Bool\nstr_eq a b = text_eq a b\n\nabbrev pub str_is_empty : List ℕ → Bool\nstr_is_empty [] = true\nstr_is_empty (_ ∷ _) = false\n\npub data ConfigSource : Type 0 where\n  NoConfig : ConfigSource\n  JsoncConfig : ConfigSource\n  JsonConfig : ConfigSource\n\npub data TriFlag : Type 0 where\n  FlagUnset : TriFlag\n  FlagOn : TriFlag\n  FlagOff : TriFlag\n\npub data EnvBoolParse : Type 0 where\n  EnvAbsent : EnvBoolParse\n  EnvTrue : EnvBoolParse\n  EnvFalse : EnvBoolParse\n  EnvGarbage : EnvBoolParse\n\npub data AuthKind : Type 0 where\n  GeminiKey : AuthKind\n  AgentPlatform : AuthKind\n  OauthPersonal : AuthKind\n  OauthBusiness : AuthKind\n\npub data AuthSetting : Type 0 where\n  AuthUnset : AuthSetting\n  AuthValid : AuthKind → AuthSetting\n  AuthInvalid : AuthSetting\n\npub data DenyCode : Type 0 where\n  DenyNone : DenyCode\n  DenyInvalidAuth : DenyCode\n  DenyDisabled : DenyCode\n  DenyNotOptedIn : DenyCode\n  DenyEnvGarbage : DenyCode\n\npub data GateVerdict : Type 0 where\n  GateAllow : AuthKind → GateVerdict\n  GateDeny : DenyCode → GateVerdict\n\npub data ProviderOp : Type 0 where\n  OpAvailability : ProviderOp\n  OpAuthCheck : ProviderOp\n  OpResolveAmbient : ProviderOp\n  OpLogin : ProviderOp\n  OpRefreshToken : ProviderOp\n  OpRefreshModels : ProviderOp\n  OpFallback : ProviderOp\n  OpStream : ProviderOp\n\npub data CacheAction : Type 0 where\n  UseCached : CacheAction\n  RunProbe : CacheAction\n\npub data ExeSlot : Type 0 where\n  ExeMissing : ExeSlot\n  ExePresent : ExeSlot\n  ExeNotExecutable : ExeSlot\n\npub data ExeDecision : Type 0 where\n  ExeUseEnv : ExeDecision\n  ExeUseSetting : ExeDecision\n  ExeSearchPath : ExeDecision\n  ExeFailClosed : ExeDecision\n\npub data ResumeSetting : Type 0 where\n  ResumeAuto : ResumeSetting\n  ResumeOff : ResumeSetting\n\nunfoldable pub resolve_global_source : Bool → Bool → ConfigSource\nresolve_global_source has_jsonc has_json = (elim (has_jsonc) [ true ↦ JsoncConfig | false ↦ (elim (has_json) [ true ↦ JsonConfig | false ↦ NoConfig ]) ])\n\nunfoldable pub merge_env_enabled : TriFlag → EnvBoolParse → TriFlag\nmerge_env_enabled global_flag env_flag = (elim (env_flag) [ EnvTrue ↦ FlagOn | EnvFalse ↦ FlagOff | EnvGarbage ↦ FlagOff | EnvAbsent ↦ global_flag ])\n\nunfoldable pub merge_auth_setting : AuthSetting → AuthSetting → AuthSetting\nmerge_auth_setting global_auth env_auth = (elim (env_auth) [ AuthUnset ↦ global_auth | AuthValid b2r_local0 ↦ (AuthValid (b2r_local0)) | AuthInvalid ↦ AuthInvalid ])\n\nunfoldable pub effective_auth_kind : AuthSetting → AuthKind\neffective_auth_kind setting = (elim (setting) [ AuthValid b2r_local1 ↦ b2r_local1 | AuthUnset ↦ GeminiKey | AuthInvalid ↦ GeminiKey ])\n\nunfoldable pub gate_with_kind : AuthKind → EnvBoolParse → TriFlag → Bool → GateVerdict\ngate_with_kind kind env_flag global_flag has_sentinel = (elim (env_flag) [ EnvGarbage ↦ (GateDeny (DenyEnvGarbage)) | EnvFalse ↦ (GateDeny (DenyDisabled)) | EnvTrue ↦ (GateAllow (kind)) | EnvAbsent ↦ (elim (global_flag) [ FlagOff ↦ (GateDeny (DenyDisabled)) | FlagOn ↦ (GateAllow (kind)) | FlagUnset ↦ (elim (has_sentinel) [ true ↦ (GateAllow (kind)) | false ↦ (GateDeny (DenyNotOptedIn)) ]) ]) ])\n\nunfoldable pub decide_provider_gate : ProviderOp → AuthSetting → TriFlag → EnvBoolParse → Bool → GateVerdict\ndecide_provider_gate op auth global_flag env_flag has_sentinel = (elim (auth) [ AuthInvalid ↦ (GateDeny (DenyInvalidAuth)) | AuthUnset ↦ (gate_with_kind (GeminiKey) (env_flag) (global_flag) (has_sentinel)) | AuthValid b2r_local2 ↦ (gate_with_kind (b2r_local2) (env_flag) (global_flag) (has_sentinel)) ])\n\nunfoldable pub decide_subscription_enabled : TriFlag → EnvBoolParse → AuthSetting → Bool → TriFlag → EnvBoolParse → Bool\ndecide_subscription_enabled provider_flag provider_env provider_auth has_sentinel sub_flag sub_env = (elim (sub_flag) [ FlagOn ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ true ]) | FlagOff ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) | FlagUnset ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) ])\n\nunfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction\ndecide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])\n\nunfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision\ndecide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])\n\nunfoldable pub should_resume_conversation : ResumeSetting → Bool → Bool\nshould_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])\n\nunfoldable pub is_gate_allow : GateVerdict → Bool\nis_gate_allow v = (elim (v) [ GateAllow b2r_local75 ↦ true | GateDeny b2r_local76 ↦ false ])\n" : String}:
+def file_text_exact() -> {unlines(show_file(spec())) == "from RattleGenerated.Prelude use Bool, List, None, Option, Some, cond, eqb, false, leb, ltb, max, min, not, true, ℕ, [], ◌&&◌, ◌+◌, ◌∷◌, ◌||◌\nfrom Rattle.core.specs.Traits.Cmp use text_eq\nfrom Prim.Native.Nat use ◌-◌\n\nabbrev pub str_eq : List ℕ → List ℕ → Bool\nstr_eq a b = text_eq a b\n\nabbrev pub str_is_empty : List ℕ → Bool\nstr_is_empty [] = true\nstr_is_empty (_ ∷ _) = false\n\npub data ConfigSource : Type 0 where\n  NoConfig : ConfigSource\n  JsoncConfig : ConfigSource\n  JsonConfig : ConfigSource\n\npub data TriFlag : Type 0 where\n  FlagUnset : TriFlag\n  FlagOn : TriFlag\n  FlagOff : TriFlag\n\npub data EnvBoolParse : Type 0 where\n  EnvAbsent : EnvBoolParse\n  EnvTrue : EnvBoolParse\n  EnvFalse : EnvBoolParse\n  EnvGarbage : EnvBoolParse\n\npub data AuthKind : Type 0 where\n  GeminiKey : AuthKind\n  AgentPlatform : AuthKind\n  OauthPersonal : AuthKind\n  OauthBusiness : AuthKind\n\npub data AuthSetting : Type 0 where\n  AuthUnset : AuthSetting\n  AuthValid : AuthKind → AuthSetting\n  AuthInvalid : AuthSetting\n\npub data DenyCode : Type 0 where\n  DenyNone : DenyCode\n  DenyInvalidAuth : DenyCode\n  DenyDisabled : DenyCode\n  DenyNotOptedIn : DenyCode\n  DenyEnvGarbage : DenyCode\n\npub data GateVerdict : Type 0 where\n  GateAllow : AuthKind → GateVerdict\n  GateDeny : DenyCode → GateVerdict\n\npub data ProviderOp : Type 0 where\n  OpAvailability : ProviderOp\n  OpAuthCheck : ProviderOp\n  OpResolveAmbient : ProviderOp\n  OpLogin : ProviderOp\n  OpRefreshToken : ProviderOp\n  OpRefreshModels : ProviderOp\n  OpFallback : ProviderOp\n  OpStream : ProviderOp\n\npub data CacheAction : Type 0 where\n  UseCached : CacheAction\n  RunProbe : CacheAction\n\npub data ModelRefreshSource : Type 0 where\n  RefreshUseProbed : ModelRefreshSource\n  RefreshUseDisk : ModelRefreshSource\n  RefreshRunProbe : ModelRefreshSource\n  RefreshUseStatic : ModelRefreshSource\n\npub data ExeSlot : Type 0 where\n  ExeMissing : ExeSlot\n  ExePresent : ExeSlot\n  ExeNotExecutable : ExeSlot\n\npub data ExeDecision : Type 0 where\n  ExeUseEnv : ExeDecision\n  ExeUseSetting : ExeDecision\n  ExeSearchPath : ExeDecision\n  ExeFailClosed : ExeDecision\n\npub data ResumeSetting : Type 0 where\n  ResumeAuto : ResumeSetting\n  ResumeOff : ResumeSetting\n\nunfoldable pub resolve_global_source : Bool → Bool → ConfigSource\nresolve_global_source has_jsonc has_json = (elim (has_jsonc) [ true ↦ JsoncConfig | false ↦ (elim (has_json) [ true ↦ JsonConfig | false ↦ NoConfig ]) ])\n\nunfoldable pub merge_env_enabled : TriFlag → EnvBoolParse → TriFlag\nmerge_env_enabled global_flag env_flag = (elim (env_flag) [ EnvTrue ↦ FlagOn | EnvFalse ↦ FlagOff | EnvGarbage ↦ FlagOff | EnvAbsent ↦ global_flag ])\n\nunfoldable pub merge_auth_setting : AuthSetting → AuthSetting → AuthSetting\nmerge_auth_setting global_auth env_auth = (elim (env_auth) [ AuthUnset ↦ global_auth | AuthValid b2r_local0 ↦ (AuthValid (b2r_local0)) | AuthInvalid ↦ AuthInvalid ])\n\nunfoldable pub effective_auth_kind : AuthSetting → AuthKind\neffective_auth_kind setting = (elim (setting) [ AuthValid b2r_local1 ↦ b2r_local1 | AuthUnset ↦ GeminiKey | AuthInvalid ↦ GeminiKey ])\n\nunfoldable pub gate_with_kind : AuthKind → EnvBoolParse → TriFlag → Bool → GateVerdict\ngate_with_kind kind env_flag global_flag has_sentinel = (elim (env_flag) [ EnvGarbage ↦ (GateDeny (DenyEnvGarbage)) | EnvFalse ↦ (GateDeny (DenyDisabled)) | EnvTrue ↦ (GateAllow (kind)) | EnvAbsent ↦ (elim (global_flag) [ FlagOff ↦ (GateDeny (DenyDisabled)) | FlagOn ↦ (GateAllow (kind)) | FlagUnset ↦ (elim (has_sentinel) [ true ↦ (GateAllow (kind)) | false ↦ (GateDeny (DenyNotOptedIn)) ]) ]) ])\n\nunfoldable pub decide_provider_gate : ProviderOp → AuthSetting → TriFlag → EnvBoolParse → Bool → GateVerdict\ndecide_provider_gate op auth global_flag env_flag has_sentinel = (elim (auth) [ AuthInvalid ↦ (GateDeny (DenyInvalidAuth)) | AuthUnset ↦ (gate_with_kind (GeminiKey) (env_flag) (global_flag) (has_sentinel)) | AuthValid b2r_local2 ↦ (gate_with_kind (b2r_local2) (env_flag) (global_flag) (has_sentinel)) ])\n\nunfoldable pub decide_subscription_enabled : TriFlag → EnvBoolParse → AuthSetting → Bool → TriFlag → EnvBoolParse → Bool\ndecide_subscription_enabled provider_flag provider_env provider_auth has_sentinel sub_flag sub_env = (elim (sub_flag) [ FlagOn ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ true ]) | FlagOff ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) | FlagUnset ↦ (elim (sub_env) [ EnvTrue ↦ true | EnvFalse ↦ false | EnvGarbage ↦ false | EnvAbsent ↦ false ]) ])\n\nunfoldable pub decide_cache_action : Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction\ndecide_cache_action forced cached_ok meta_matches now checked_at ttl = (elim (forced) [ false ↦ (elim (cached_ok) [ true ↦ (elim (meta_matches) [ true ↦ (cond ((ltb (now) (checked_at))) (RunProbe) ((cond ((ltb (((now) - (checked_at))) (ttl))) (UseCached) (RunProbe)))) | false ↦ RunProbe ]) | false ↦ RunProbe ]) | true ↦ RunProbe ])\n\nunfoldable pub model_cache_meta_matches : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool\nmodel_cache_meta_matches schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches = ((schema_ok) && (((exe_known) && (((exe_matches) && (((mtime_known) && (((mtime_matches) && (((auth_known) && (auth_matches))))))))))))\n\nunfoldable pub decide_model_cache_action : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool → ℕ → ℕ → ℕ → CacheAction\ndecide_model_cache_action forced has_entries schema_ok exe_known exe_matches mtime_known mtime_matches auth_known auth_matches now fetched_at ttl = (decide_cache_action (forced) (has_entries) ((model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches))) (now) (fetched_at) (ttl))\n\nunfoldable pub decide_model_refresh_source : Bool → Bool → Bool → Bool → CacheAction → Bool → Bool → ℕ → ℕ → ModelRefreshSource\ndecide_model_refresh_source gate_allowed forced allow_network aborted disk_action probed_ok probed_meta_matches probed_at disk_at = (elim (gate_allowed) [ false ↦ RefreshUseStatic | true ↦ (elim (forced) [ true ↦ (cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)) | false ↦ (elim (disk_action) [ UseCached ↦ (cond (((((probed_ok) && (probed_meta_matches))) && ((ltb (disk_at) (probed_at))))) (RefreshUseProbed) (RefreshUseDisk)) | RunProbe ↦ (cond (((probed_ok) && (probed_meta_matches))) (RefreshUseProbed) ((cond (((allow_network) && ((not (aborted))))) (RefreshRunProbe) (RefreshUseStatic)))) ]) ]) ])\n\nunfoldable pub decide_executable : ExeSlot → ExeSlot → ExeDecision\ndecide_executable env_slot setting_slot = (elim (env_slot) [ ExePresent ↦ ExeUseEnv | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ (elim (setting_slot) [ ExePresent ↦ ExeUseSetting | ExeNotExecutable ↦ ExeFailClosed | ExeMissing ↦ ExeSearchPath ]) ])\n\nunfoldable pub should_resume_conversation : ResumeSetting → Bool → Bool\nshould_resume_conversation mode has_conversation = (elim (mode) [ ResumeAuto ↦ (elim (has_conversation) [ true ↦ true | false ↦ false ]) | ResumeOff ↦ false ])\n\nunfoldable pub is_gate_allow : GateVerdict → Bool\nis_gate_allow v = (elim (v) [ GateAllow b2r_local168 ↦ true | GateDeny b2r_local169 ↦ false ])\n" : String}:
   {==}
 
 def file_imports_ok() -> {imports_ok(spec()) == True{} : Bool}:
@@ -2513,73 +2782,135 @@ def rg_of_n_28(+s: String) -> Maybe<&2, Rgs>:
     case SNil{}: None{}
     case SCon{Chr{c}, r}: rg_of_go_29(c, r)
 
-def rg_of_n_35(+s: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(String.eq(s, "unProbe"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "esumeAuto"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "esumeOff"), _ => Some{Rgs{[], [], Free{}}}, _ => None{})))
+def rg_of_n_49(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "seProbed"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "seDisk"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "seStatic"), _ => Some{Rgs{[], [], Free{}}}, _ => None{})))
 
-def rg_of_go_49(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 112), _ => lazy_rgs(U32.is_lt(c, 101), _ => lazy_rgs(U32.is_eq(c, 99), _ => lazy_rgs(String.eq(r, "ache_action"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Whole{}, Whole{}, Whole{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 101), _ => lazy_rgs(String.eq(r, "xecutable"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_eq(c, 112), _ => lazy_rgs(String.eq(r, "rovider_gate"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 115), _ => lazy_rgs(String.eq(r, "ubscription_enabled"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})))
+def rg_of_go_48(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 85), _ => lazy_rgs(U32.is_eq(c, 82), _ => lazy_rgs(String.eq(r, "unProbe"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 85), _ => rg_of_n_49(r), _ => None{}))
 
-def rg_of_n_48(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_47(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_49(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_48(c, r)
 
-def rg_of_go_47(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 95), _ => rg_of_n_48(r), _ => None{})
+def rg_of_go_46(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 104), _ => rg_of_n_47(r), _ => None{})
 
-def rg_of_n_46(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_45(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_47(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_46(c, r)
 
-def rg_of_go_45(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_46(r), _ => None{})
+def rg_of_go_44(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_45(r), _ => None{})
 
-def rg_of_n_44(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_43(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_45(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_44(c, r)
 
-def rg_of_go_43(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_44(r), _ => None{})
+def rg_of_go_42(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_43(r), _ => None{})
 
-def rg_of_n_42(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_41(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_43(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_42(c, r)
 
-def rg_of_go_41(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_42(r), _ => None{})
+def rg_of_go_40(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 114), _ => rg_of_n_41(r), _ => None{})
 
-def rg_of_n_40(+s: String) -> Maybe<&2, Rgs>:
+def rg_of_n_39(+s: String) -> Maybe<&2, Rgs>:
   match s:
     case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_41(c, r)
-
-def rg_of_go_39(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_40(r), _ => None{})
-
-def rg_of_n_38(+s: String) -> Maybe<&2, Rgs>:
-  match s:
-    case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_39(c, r)
-
-def rg_of_go_37(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_38(r), _ => None{})
-
-def rg_of_n_36(+s: String) -> Maybe<&2, Rgs>:
-  match s:
-    case SNil{}: None{}
-    case SCon{Chr{c}, r}: rg_of_go_37(c, r)
+    case SCon{Chr{c}, r}: rg_of_go_40(c, r)
 
 def rg_of_n_50(+s: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(String.eq(s, "erge_env_enabled"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "erge_auth_setting"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}))
+  lazy_rgs(String.eq(s, "umeAuto"), _ => Some{Rgs{[], [], Free{}}}, _ => lazy_rgs(String.eq(s, "umeOff"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}))
+
+def rg_of_go_38(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_eq(c, 102), _ => rg_of_n_39(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_50(r), _ => None{}))
+
+def rg_of_n_37(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_38(c, r)
+
+def rg_of_go_36(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 117), _ => lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_37(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 117), _ => lazy_rgs(String.eq(r, "nProbe"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))
+
+def rg_of_n_35(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_36(c, r)
+
+def rg_of_n_65(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "odel_cache_action"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Whole{}, Whole{}, Whole{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "odel_refresh_source"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Whole{}, Whole{}], [], Free{}}}, _ => None{}))
+
+def rg_of_go_64(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_lt(c, 109), _ => lazy_rgs(U32.is_lt(c, 101), _ => lazy_rgs(U32.is_eq(c, 99), _ => lazy_rgs(String.eq(r, "ache_action"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Whole{}, Whole{}, Whole{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 101), _ => lazy_rgs(String.eq(r, "xecutable"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 112), _ => lazy_rgs(U32.is_eq(c, 109), _ => rg_of_n_65(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_eq(c, 112), _ => lazy_rgs(String.eq(r, "rovider_gate"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 115), _ => lazy_rgs(String.eq(r, "ubscription_enabled"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}))))
+
+def rg_of_n_63(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_64(c, r)
+
+def rg_of_go_62(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 95), _ => rg_of_n_63(r), _ => None{})
+
+def rg_of_n_61(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_62(c, r)
+
+def rg_of_go_60(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_61(r), _ => None{})
+
+def rg_of_n_59(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_60(c, r)
+
+def rg_of_go_58(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_59(r), _ => None{})
+
+def rg_of_n_57(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_58(c, r)
+
+def rg_of_go_56(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 105), _ => rg_of_n_57(r), _ => None{})
+
+def rg_of_n_55(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_56(c, r)
+
+def rg_of_go_54(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 99), _ => rg_of_n_55(r), _ => None{})
+
+def rg_of_n_53(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_54(c, r)
+
+def rg_of_go_52(+c: U32, +r: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(U32.is_eq(c, 101), _ => rg_of_n_53(r), _ => None{})
 
 def rg_of_n_51(+s: String) -> Maybe<&2, Rgs>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{c}, r}: rg_of_go_52(c, r)
+
+def rg_of_n_66(+s: String) -> Maybe<&2, Rgs>:
+  lazy_rgs(String.eq(s, "erge_env_enabled"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "erge_auth_setting"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => lazy_rgs(String.eq(s, "odel_cache_meta_matches"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{})))
+
+def rg_of_n_67(+s: String) -> Maybe<&2, Rgs>:
   lazy_rgs(String.eq(s, "uc"), _ => Some{Rgs{[Whole{}], [Whole{}], Whole{}}}, _ => lazy_rgs(String.eq(s, "hould_resume_conversation"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}))
 
 def rg_of_go_1(+c: U32, +r: String) -> Maybe<&2, Rgs>:
-  lazy_rgs(U32.is_lt(c, 100), _ => lazy_rgs(U32.is_lt(c, 74), _ => lazy_rgs(U32.is_lt(c, 69), _ => lazy_rgs(U32.is_lt(c, 68), _ => lazy_rgs(U32.is_eq(c, 65), _ => rg_of_n_2(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 68), _ => rg_of_n_5(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 70), _ => lazy_rgs(U32.is_eq(c, 69), _ => rg_of_n_14(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 71), _ => lazy_rgs(U32.is_eq(c, 70), _ => rg_of_n_25(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 71), _ => rg_of_n_26(r), _ => None{})))), _ => lazy_rgs(U32.is_lt(c, 79), _ => lazy_rgs(U32.is_lt(c, 78), _ => lazy_rgs(U32.is_eq(c, 74), _ => rg_of_n_27(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 78), _ => lazy_rgs(String.eq(r, "oConfig"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 82), _ => lazy_rgs(U32.is_eq(c, 79), _ => rg_of_n_28(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 85), _ => lazy_rgs(U32.is_eq(c, 82), _ => rg_of_n_35(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 85), _ => lazy_rgs(String.eq(r, "seCached"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))))), _ => lazy_rgs(U32.is_lt(c, 109), _ => lazy_rgs(U32.is_lt(c, 102), _ => lazy_rgs(U32.is_lt(c, 101), _ => lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_36(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 101), _ => lazy_rgs(String.eq(r, "ffective_auth_kind"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 103), _ => lazy_rgs(U32.is_eq(c, 102), _ => lazy_rgs(String.eq(r, "alse"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 105), _ => lazy_rgs(U32.is_eq(c, 103), _ => lazy_rgs(String.eq(r, "ate_with_kind"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 105), _ => lazy_rgs(String.eq(r, "s_gate_allow"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{})))), _ => lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_lt(c, 114), _ => lazy_rgs(U32.is_eq(c, 109), _ => rg_of_n_50(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 114), _ => lazy_rgs(String.eq(r, "esolve_global_source"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_51(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 122), _ => lazy_rgs(U32.is_eq(c, 116), _ => lazy_rgs(String.eq(r, "rue"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 122), _ => lazy_rgs(String.eq(r, "ero"), _ => Some{Rgs{[], [], Low{}}}, _ => None{}), _ => None{}))))))
+  lazy_rgs(U32.is_lt(c, 100), _ => lazy_rgs(U32.is_lt(c, 74), _ => lazy_rgs(U32.is_lt(c, 69), _ => lazy_rgs(U32.is_lt(c, 68), _ => lazy_rgs(U32.is_eq(c, 65), _ => rg_of_n_2(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 68), _ => rg_of_n_5(r), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 70), _ => lazy_rgs(U32.is_eq(c, 69), _ => rg_of_n_14(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 71), _ => lazy_rgs(U32.is_eq(c, 70), _ => rg_of_n_25(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 71), _ => rg_of_n_26(r), _ => None{})))), _ => lazy_rgs(U32.is_lt(c, 79), _ => lazy_rgs(U32.is_lt(c, 78), _ => lazy_rgs(U32.is_eq(c, 74), _ => rg_of_n_27(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 78), _ => lazy_rgs(String.eq(r, "oConfig"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 82), _ => lazy_rgs(U32.is_eq(c, 79), _ => rg_of_n_28(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 85), _ => lazy_rgs(U32.is_eq(c, 82), _ => rg_of_n_35(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 85), _ => lazy_rgs(String.eq(r, "seCached"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}))))), _ => lazy_rgs(U32.is_lt(c, 109), _ => lazy_rgs(U32.is_lt(c, 102), _ => lazy_rgs(U32.is_lt(c, 101), _ => lazy_rgs(U32.is_eq(c, 100), _ => rg_of_n_51(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 101), _ => lazy_rgs(String.eq(r, "ffective_auth_kind"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 103), _ => lazy_rgs(U32.is_eq(c, 102), _ => lazy_rgs(String.eq(r, "alse"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 105), _ => lazy_rgs(U32.is_eq(c, 103), _ => lazy_rgs(String.eq(r, "ate_with_kind"), _ => Some{Rgs{[Free{}, Free{}, Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 105), _ => lazy_rgs(String.eq(r, "s_gate_allow"), _ => Some{Rgs{[Free{}], [], Free{}}}, _ => None{}), _ => None{})))), _ => lazy_rgs(U32.is_lt(c, 115), _ => lazy_rgs(U32.is_lt(c, 114), _ => lazy_rgs(U32.is_eq(c, 109), _ => rg_of_n_66(r), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 114), _ => lazy_rgs(String.eq(r, "esolve_global_source"), _ => Some{Rgs{[Free{}, Free{}], [], Free{}}}, _ => None{}), _ => None{})), _ => lazy_rgs(U32.is_lt(c, 116), _ => lazy_rgs(U32.is_eq(c, 115), _ => rg_of_n_67(r), _ => None{}), _ => lazy_rgs(U32.is_lt(c, 122), _ => lazy_rgs(U32.is_eq(c, 116), _ => lazy_rgs(String.eq(r, "rue"), _ => Some{Rgs{[], [], Free{}}}, _ => None{}), _ => None{}), _ => lazy_rgs(U32.is_eq(c, 122), _ => lazy_rgs(String.eq(r, "ero"), _ => Some{Rgs{[], [], Low{}}}, _ => None{}), _ => None{}))))))
 
 def rg_of(+s: String) -> Maybe<&2, Rgs>:
   match s:
@@ -3862,6 +4193,71 @@ def data_closed_CacheAction(x):
     case K.UseCached{}: {==}
     case K.RunProbe{}: {==}
 
+law data_count_ModelRefreshSource:
+  {data_ctor_count(spec(), "ModelRefreshSource") == Some{4n} : Maybe<&2, Nat>}
+def data_count_ModelRefreshSource():
+  {==}
+
+law ctor_sig_RefreshUseProbed:
+  {find_ctor(spec(), "ModelRefreshSource", "RefreshUseProbed") == Some{CtorDecl{"RefreshUseProbed", map_antt([]), antt_type(T_ModelRefreshSource{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_RefreshUseProbed():
+  {==}
+
+law ctor_open_RefreshUseProbed:
+  {open(name("RefreshUseProbed", [])) == Some{Open{"RefreshUseProbed", []}} : Maybe<&2, Open>}
+def ctor_open_RefreshUseProbed():
+  {==}
+
+law ctor_sig_RefreshUseDisk:
+  {find_ctor(spec(), "ModelRefreshSource", "RefreshUseDisk") == Some{CtorDecl{"RefreshUseDisk", map_antt([]), antt_type(T_ModelRefreshSource{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_RefreshUseDisk():
+  {==}
+
+law ctor_open_RefreshUseDisk:
+  {open(name("RefreshUseDisk", [])) == Some{Open{"RefreshUseDisk", []}} : Maybe<&2, Open>}
+def ctor_open_RefreshUseDisk():
+  {==}
+
+law ctor_sig_RefreshRunProbe:
+  {find_ctor(spec(), "ModelRefreshSource", "RefreshRunProbe") == Some{CtorDecl{"RefreshRunProbe", map_antt([]), antt_type(T_ModelRefreshSource{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_RefreshRunProbe():
+  {==}
+
+law ctor_open_RefreshRunProbe:
+  {open(name("RefreshRunProbe", [])) == Some{Open{"RefreshRunProbe", []}} : Maybe<&2, Open>}
+def ctor_open_RefreshRunProbe():
+  {==}
+
+law ctor_sig_RefreshUseStatic:
+  {find_ctor(spec(), "ModelRefreshSource", "RefreshUseStatic") == Some{CtorDecl{"RefreshUseStatic", map_antt([]), antt_type(T_ModelRefreshSource{})}} : Maybe<&2, CtorDecl>}
+def ctor_sig_RefreshUseStatic():
+  {==}
+
+law ctor_open_RefreshUseStatic:
+  {open(name("RefreshUseStatic", [])) == Some{Open{"RefreshUseStatic", []}} : Maybe<&2, Open>}
+def ctor_open_RefreshUseStatic():
+  {==}
+
+law data_roundtrip_ModelRefreshSource:
+  for +x: K.ModelRefreshSource
+  {apply_open(open(Ok{T_ModelRefreshSource{}, x})) == Ok{T_ModelRefreshSource{}, x} : Val}
+def data_roundtrip_ModelRefreshSource(x):
+  match x:
+    case K.RefreshUseProbed{}: {==}
+    case K.RefreshUseDisk{}: {==}
+    case K.RefreshRunProbe{}: {==}
+    case K.RefreshUseStatic{}: {==}
+
+law data_closed_ModelRefreshSource:
+  for +x: K.ModelRefreshSource
+  {ctor_in_data(spec(), "ModelRefreshSource", open_name(open(Ok{T_ModelRefreshSource{}, x}))) == True{} : Bool}
+def data_closed_ModelRefreshSource(x):
+  match x:
+    case K.RefreshUseProbed{}: {==}
+    case K.RefreshUseDisk{}: {==}
+    case K.RefreshRunProbe{}: {==}
+    case K.RefreshUseStatic{}: {==}
+
 law data_count_ExeSlot:
   {data_ctor_count(spec(), "ExeSlot") == Some{3n} : Maybe<&2, Nat>}
 def data_count_ExeSlot():
@@ -4317,6 +4713,123 @@ def mean_decide_cache_action(a0, a1, a2, a3, a4, a5):
     case False{} False{} +meta_matches +now +checked_at +ttl:
       {==}
     case True{} +cached_ok +meta_matches +now +checked_at +ttl:
+      {==}
+
+def sig_model_cache_meta_matches() -> SigTy:
+  SigTy{[Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Boo{}], Boo{}}
+
+law sig_match_model_cache_meta_matches:
+  {def_sig(spec(), "model_cache_meta_matches") == Some{antt_sig(sig_model_cache_meta_matches())} : Maybe<&2, List<&2, String>>}
+def sig_match_model_cache_meta_matches():
+  {==}
+
+law def_eqs_model_cache_meta_matches:
+  {def_eqs(spec(), "model_cache_meta_matches") == d_model_cache_meta_matches() : List<&2, Eq>}
+def def_eqs_model_cache_meta_matches():
+  {==}
+
+def sig_type_model_cache_meta_matches() -> fn_type(sig_model_cache_meta_matches()):
+  a0 => a1 => a2 => a3 => a4 => a5 => a6 => K.model_cache_meta_matches(a0, a1, a2, a3, a4, a5, a6)
+
+law mean_model_cache_meta_matches:
+  for +a0: Bool
+  for +a1: Bool
+  for +a2: Bool
+  for +a3: Bool
+  for +a4: Bool
+  for +a5: Bool
+  for +a6: Bool
+  {run(d_model_cache_meta_matches(), "model_cache_meta_matches", [Ok{Boo{}, a6}, Ok{Boo{}, a5}, Ok{Boo{}, a4}, Ok{Boo{}, a3}, Ok{Boo{}, a2}, Ok{Boo{}, a1}, Ok{Boo{}, a0}]) == Ok{Boo{}, K.model_cache_meta_matches(a0, a1, a2, a3, a4, a5, a6)} : Val}
+def mean_model_cache_meta_matches(a0, a1, a2, a3, a4, a5, a6):
+  match a0 a1 a2 a3 a4 a5 a6:
+    case +schema_ok +exe_known +exe_matches +mtime_known +mtime_matches +auth_known +auth_matches:
+      {==}
+
+def sig_decide_model_cache_action() -> SigTy:
+  SigTy{[Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Boo{}, Num{}, Num{}, Num{}], T_CacheAction{}}
+
+law sig_match_decide_model_cache_action:
+  {def_sig(spec(), "decide_model_cache_action") == Some{antt_sig(sig_decide_model_cache_action())} : Maybe<&2, List<&2, String>>}
+def sig_match_decide_model_cache_action():
+  {==}
+
+law def_eqs_decide_model_cache_action:
+  {def_eqs(spec(), "decide_model_cache_action") == d_decide_model_cache_action() : List<&2, Eq>}
+def def_eqs_decide_model_cache_action():
+  {==}
+
+def sig_type_decide_model_cache_action() -> fn_type(sig_decide_model_cache_action()):
+  a0 => a1 => a2 => a3 => a4 => a5 => a6 => a7 => a8 => a9 => a10 => a11 => K.decide_model_cache_action(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11)
+
+def typed_decide_model_cache_action(a0: rg_type(rg_at(rg_needs("decide_model_cache_action"), 0n), Bool), a1: rg_type(rg_at(rg_needs("decide_model_cache_action"), 1n), Bool), a2: rg_type(rg_at(rg_needs("decide_model_cache_action"), 2n), Bool), a3: rg_type(rg_at(rg_needs("decide_model_cache_action"), 3n), Bool), a4: rg_type(rg_at(rg_needs("decide_model_cache_action"), 4n), Bool), a5: rg_type(rg_at(rg_needs("decide_model_cache_action"), 5n), Bool), a6: rg_type(rg_at(rg_needs("decide_model_cache_action"), 6n), Bool), a7: rg_type(rg_at(rg_needs("decide_model_cache_action"), 7n), Bool), a8: rg_type(rg_at(rg_needs("decide_model_cache_action"), 8n), Bool), a9: rg_type(rg_at(rg_needs("decide_model_cache_action"), 9n), Nat), a10: rg_type(rg_at(rg_needs("decide_model_cache_action"), 10n), Nat), a11: rg_type(rg_at(rg_needs("decide_model_cache_action"), 11n), Nat)) -> rg_type(rg_gives("decide_model_cache_action"), K.CacheAction):
+  K.decide_model_cache_action(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11)
+
+law mean_decide_model_cache_action:
+  for +a0: Bool
+  for +a1: Bool
+  for +a2: Bool
+  for +a3: Bool
+  for +a4: Bool
+  for +a5: Bool
+  for +a6: Bool
+  for +a7: Bool
+  for +a8: Bool
+  for +a9: Nat
+  for +a10: Nat
+  for +a11: Nat
+  {run(d_decide_model_cache_action(), "decide_model_cache_action", [Ok{Num{}, a11}, Ok{Num{}, a10}, Ok{Num{}, a9}, Ok{Boo{}, a8}, Ok{Boo{}, a7}, Ok{Boo{}, a6}, Ok{Boo{}, a5}, Ok{Boo{}, a4}, Ok{Boo{}, a3}, Ok{Boo{}, a2}, Ok{Boo{}, a1}, Ok{Boo{}, a0}]) == Ok{T_CacheAction{}, K.decide_model_cache_action(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11)} : Val}
+def mean_decide_model_cache_action(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11):
+  match a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11:
+    case +forced +has_entries +schema_ok +exe_known +exe_matches +mtime_known +mtime_matches +auth_known +auth_matches +now +fetched_at +ttl:
+      {==}
+
+def sig_decide_model_refresh_source() -> SigTy:
+  SigTy{[Boo{}, Boo{}, Boo{}, Boo{}, T_CacheAction{}, Boo{}, Boo{}, Num{}, Num{}], T_ModelRefreshSource{}}
+
+law sig_match_decide_model_refresh_source:
+  {def_sig(spec(), "decide_model_refresh_source") == Some{antt_sig(sig_decide_model_refresh_source())} : Maybe<&2, List<&2, String>>}
+def sig_match_decide_model_refresh_source():
+  {==}
+
+law def_eqs_decide_model_refresh_source:
+  {def_eqs(spec(), "decide_model_refresh_source") == d_decide_model_refresh_source() : List<&2, Eq>}
+def def_eqs_decide_model_refresh_source():
+  {==}
+
+def sig_type_decide_model_refresh_source() -> fn_type(sig_decide_model_refresh_source()):
+  a0 => a1 => a2 => a3 => a4 => a5 => a6 => a7 => a8 => K.decide_model_refresh_source(a0, a1, a2, a3, a4, a5, a6, a7, a8)
+
+def typed_decide_model_refresh_source(a0: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 0n), Bool), a1: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 1n), Bool), a2: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 2n), Bool), a3: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 3n), Bool), a4: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 4n), K.CacheAction), a5: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 5n), Bool), a6: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 6n), Bool), a7: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 7n), Nat), a8: rg_type(rg_at(rg_needs("decide_model_refresh_source"), 8n), Nat)) -> rg_type(rg_gives("decide_model_refresh_source"), K.ModelRefreshSource):
+  K.decide_model_refresh_source(a0, a1, a2, a3, a4, a5, a6, a7, a8)
+
+law mean_decide_model_refresh_source:
+  for +a0: Bool
+  for +a1: Bool
+  for +a2: Bool
+  for +a3: Bool
+  for +a4: K.CacheAction
+  for +a5: Bool
+  for +a6: Bool
+  for +a7: Nat
+  for +a8: Nat
+  {run(d_decide_model_refresh_source(), "decide_model_refresh_source", [Ok{Num{}, a8}, Ok{Num{}, a7}, Ok{Boo{}, a6}, Ok{Boo{}, a5}, Ok{T_CacheAction{}, a4}, Ok{Boo{}, a3}, Ok{Boo{}, a2}, Ok{Boo{}, a1}, Ok{Boo{}, a0}]) == Ok{T_ModelRefreshSource{}, K.decide_model_refresh_source(a0, a1, a2, a3, a4, a5, a6, a7, a8)} : Val}
+def mean_decide_model_refresh_source(a0, a1, a2, a3, a4, a5, a6, a7, a8):
+  match a0 a1 a2 a3 a4 a5 a6 a7 a8:
+    case False{} +forced +allow_network +aborted +disk_action +probed_ok +probed_meta_matches +probed_at +disk_at:
+      match disk_action:
+        case K.UseCached{}:
+          {==}
+        case K.RunProbe{}:
+          {==}
+    case True{} True{} +allow_network +aborted +disk_action +probed_ok +probed_meta_matches +probed_at +disk_at:
+      match disk_action:
+        case K.UseCached{}:
+          {==}
+        case K.RunProbe{}:
+          {==}
+    case True{} False{} +allow_network +aborted K.UseCached{} +probed_ok +probed_meta_matches +probed_at +disk_at:
+      {==}
+    case True{} False{} +allow_network +aborted K.RunProbe{} +probed_ok +probed_meta_matches +probed_at +disk_at:
       {==}
 
 def sig_decide_executable() -> SigTy:
@@ -4792,6 +5305,7 @@ def kernel_0() -> List<&2, KItem>:
     KType{["#[derive(Clone, Copy)]"], Enum{}, "GateVerdict", [Member{"GateAllow", ["auth"], ["AuthKind"], "GateAllow"}, Member{"GateDeny", ["code"], ["DenyCode"], "GateDeny"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "ProviderOp", [Member{"OpAvailability", [], [], "OpAvailability"}, Member{"OpAuthCheck", [], [], "OpAuthCheck"}, Member{"OpResolveAmbient", [], [], "OpResolveAmbient"}, Member{"OpLogin", [], [], "OpLogin"}, Member{"OpRefreshToken", [], [], "OpRefreshToken"}, Member{"OpRefreshModels", [], [], "OpRefreshModels"}, Member{"OpFallback", [], [], "OpFallback"}, Member{"OpStream", [], [], "OpStream"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "CacheAction", [Member{"UseCached", [], [], "UseCached"}, Member{"RunProbe", [], [], "RunProbe"}], False{}},
+    KType{["#[derive(Clone, Copy)]"], Enum{}, "ModelRefreshSource", [Member{"RefreshUseProbed", [], [], "RefreshUseProbed"}, Member{"RefreshUseDisk", [], [], "RefreshUseDisk"}, Member{"RefreshRunProbe", [], [], "RefreshRunProbe"}, Member{"RefreshUseStatic", [], [], "RefreshUseStatic"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "ExeSlot", [Member{"ExeMissing", [], [], "ExeMissing"}, Member{"ExePresent", [], [], "ExePresent"}, Member{"ExeNotExecutable", [], [], "ExeNotExecutable"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "ExeDecision", [Member{"ExeUseEnv", [], [], "ExeUseEnv"}, Member{"ExeUseSetting", [], [], "ExeUseSetting"}, Member{"ExeSearchPath", [], [], "ExeSearchPath"}, Member{"ExeFailClosed", [], [], "ExeFailClosed"}], False{}},
     KType{["#[derive(Clone, Copy)]"], Enum{}, "ResumeSetting", [Member{"ResumeAuto", [], [], "ResumeAuto"}, Member{"ResumeOff", [], [], "ResumeOff"}], False{}},
@@ -4804,18 +5318,21 @@ def kernel_0() -> List<&2, KItem>:
     KFn{True{}, [], "decide_subscription_enabled", [Member{"provider_flag", [], ["TriFlag"], ""}, Member{"provider_env", [], ["EnvBoolParse"], ""}, Member{"provider_auth", [], ["AuthSetting"], ""}, Member{"has_sentinel", [], ["bool"], ""}, Member{"sub_flag", [], ["TriFlag"], ""}, Member{"sub_env", [], ["EnvBoolParse"], ""}], "bool", None{}, "decide_subscription_enabled", ["    match sub_flag {", "        TriFlag::FlagOn => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => true,", "            },", "        TriFlag::FlagOff => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => false,", "            },", "        TriFlag::FlagUnset => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => false,", "            },", "    }"]}
   ]
 
-def kernel_text_0() -> {show_kernel(kernel_0()) == ["use core::marker::Model;", "", "#[derive(Clone, Copy)]", "pub enum ConfigSource {", "    NoConfig,", "    JsoncConfig,", "    JsonConfig,", "}", "", "impl Model for ConfigSource {", "    ghost Value = { specs.ConfigSource };", "    ghost NoConfig = { specs.NoConfig };", "    ghost JsoncConfig = { specs.JsoncConfig };", "    ghost JsonConfig = { specs.JsonConfig };", "}", "", "#[derive(Clone, Copy)]", "pub enum TriFlag {", "    FlagUnset,", "    FlagOn,", "    FlagOff,", "}", "", "impl Model for TriFlag {", "    ghost Value = { specs.TriFlag };", "    ghost FlagUnset = { specs.FlagUnset };", "    ghost FlagOn = { specs.FlagOn };", "    ghost FlagOff = { specs.FlagOff };", "}", "", "#[derive(Clone, Copy)]", "pub enum EnvBoolParse {", "    EnvAbsent,", "    EnvTrue,", "    EnvFalse,", "    EnvGarbage,", "}", "", "impl Model for EnvBoolParse {", "    ghost Value = { specs.EnvBoolParse };", "    ghost EnvAbsent = { specs.EnvAbsent };", "    ghost EnvTrue = { specs.EnvTrue };", "    ghost EnvFalse = { specs.EnvFalse };", "    ghost EnvGarbage = { specs.EnvGarbage };", "}", "", "#[derive(Clone, Copy)]", "pub enum AuthKind {", "    GeminiKey,", "    AgentPlatform,", "    OauthPersonal,", "    OauthBusiness,", "}", "", "impl Model for AuthKind {", "    ghost Value = { specs.AuthKind };", "    ghost GeminiKey = { specs.GeminiKey };", "    ghost AgentPlatform = { specs.AgentPlatform };", "    ghost OauthPersonal = { specs.OauthPersonal };", "    ghost OauthBusiness = { specs.OauthBusiness };", "}", "", "#[derive(Clone, Copy)]", "pub enum AuthSetting {", "    AuthUnset,", "    AuthValid(AuthKind),", "    AuthInvalid,", "}", "", "impl Model for AuthSetting {", "    ghost Value = { specs.AuthSetting };", "    ghost AuthUnset = { specs.AuthUnset };", "    ghost AuthValid = { λ kind. specs.AuthValid kind };", "    ghost AuthInvalid = { specs.AuthInvalid };", "}", "", "#[derive(Clone, Copy)]", "pub enum DenyCode {", "    DenyNone,", "    DenyInvalidAuth,", "    DenyDisabled,", "    DenyNotOptedIn,", "    DenyEnvGarbage,", "}", "", "impl Model for DenyCode {", "    ghost Value = { specs.DenyCode };", "    ghost DenyNone = { specs.DenyNone };", "    ghost DenyInvalidAuth = { specs.DenyInvalidAuth };", "    ghost DenyDisabled = { specs.DenyDisabled };", "    ghost DenyNotOptedIn = { specs.DenyNotOptedIn };", "    ghost DenyEnvGarbage = { specs.DenyEnvGarbage };", "}", "", "#[derive(Clone, Copy)]", "pub enum GateVerdict {", "    GateAllow(AuthKind),", "    GateDeny(DenyCode),", "}", "", "impl Model for GateVerdict {", "    ghost Value = { specs.GateVerdict };", "    ghost GateAllow = { λ auth. specs.GateAllow auth };", "    ghost GateDeny = { λ code. specs.GateDeny code };", "}", "", "#[derive(Clone, Copy)]", "pub enum ProviderOp {", "    OpAvailability,", "    OpAuthCheck,", "    OpResolveAmbient,", "    OpLogin,", "    OpRefreshToken,", "    OpRefreshModels,", "    OpFallback,", "    OpStream,", "}", "", "impl Model for ProviderOp {", "    ghost Value = { specs.ProviderOp };", "    ghost OpAvailability = { specs.OpAvailability };", "    ghost OpAuthCheck = { specs.OpAuthCheck };", "    ghost OpResolveAmbient = { specs.OpResolveAmbient };", "    ghost OpLogin = { specs.OpLogin };", "    ghost OpRefreshToken = { specs.OpRefreshToken };", "    ghost OpRefreshModels = { specs.OpRefreshModels };", "    ghost OpFallback = { specs.OpFallback };", "    ghost OpStream = { specs.OpStream };", "}", "", "#[derive(Clone, Copy)]", "pub enum CacheAction {", "    UseCached,", "    RunProbe,", "}", "", "impl Model for CacheAction {", "    ghost Value = { specs.CacheAction };", "    ghost UseCached = { specs.UseCached };", "    ghost RunProbe = { specs.RunProbe };", "}", "", "#[derive(Clone, Copy)]", "pub enum ExeSlot {", "    ExeMissing,", "    ExePresent,", "    ExeNotExecutable,", "}", "", "impl Model for ExeSlot {", "    ghost Value = { specs.ExeSlot };", "    ghost ExeMissing = { specs.ExeMissing };", "    ghost ExePresent = { specs.ExePresent };", "    ghost ExeNotExecutable = { specs.ExeNotExecutable };", "}", "", "#[derive(Clone, Copy)]", "pub enum ExeDecision {", "    ExeUseEnv,", "    ExeUseSetting,", "    ExeSearchPath,", "    ExeFailClosed,", "}", "", "impl Model for ExeDecision {", "    ghost Value = { specs.ExeDecision };", "    ghost ExeUseEnv = { specs.ExeUseEnv };", "    ghost ExeUseSetting = { specs.ExeUseSetting };", "    ghost ExeSearchPath = { specs.ExeSearchPath };", "    ghost ExeFailClosed = { specs.ExeFailClosed };", "}", "", "#[derive(Clone, Copy)]", "pub enum ResumeSetting {", "    ResumeAuto,", "    ResumeOff,", "}", "", "impl Model for ResumeSetting {", "    ghost Value = { specs.ResumeSetting };", "    ghost ResumeAuto = { specs.ResumeAuto };", "    ghost ResumeOff = { specs.ResumeOff };", "}", "", "#[total]", "pub fn resolve_global_source(has_jsonc: bool, has_json: bool) -> ConfigSource", "    ensures def_eq { result ≡ specs.resolve_global_source (has_jsonc) (has_json) }", "{", "    match has_jsonc {", "        true => ConfigSource::JsoncConfig,", "        false => match has_json {", "                true => ConfigSource::JsonConfig,", "                false => ConfigSource::NoConfig,", "            },", "    }", "}", "", "#[total]", "pub fn merge_env_enabled(global_flag: TriFlag, env_flag: EnvBoolParse) -> TriFlag", "    ensures def_eq { result ≡ specs.merge_env_enabled (global_flag) (env_flag) }", "{", "    match env_flag {", "        EnvBoolParse::EnvTrue => TriFlag::FlagOn,", "        EnvBoolParse::EnvFalse => TriFlag::FlagOff,", "        EnvBoolParse::EnvGarbage => TriFlag::FlagOff,", "        EnvBoolParse::EnvAbsent => global_flag,", "    }", "}", "", "#[total]", "pub fn merge_auth_setting(global_auth: AuthSetting, env_auth: AuthSetting) -> AuthSetting", "    ensures def_eq { result ≡ specs.merge_auth_setting (global_auth) (env_auth) }", "{", "    match env_auth {", "        AuthSetting::AuthUnset => global_auth,", "        AuthSetting::AuthValid(b2r_local0) => AuthSetting::AuthValid(b2r_local0),", "        AuthSetting::AuthInvalid => AuthSetting::AuthInvalid,", "    }", "}", "", "#[total]", "pub fn effective_auth_kind(setting: AuthSetting) -> AuthKind", "    ensures def_eq { result ≡ specs.effective_auth_kind (setting) }", "{", "    match setting {", "        AuthSetting::AuthValid(b2r_local1) => b2r_local1,", "        AuthSetting::AuthUnset => AuthKind::GeminiKey,", "        AuthSetting::AuthInvalid => AuthKind::GeminiKey,", "    }", "}", "", "#[total]", "pub fn gate_with_kind(kind: AuthKind, env_flag: EnvBoolParse, global_flag: TriFlag, has_sentinel: bool) -> GateVerdict", "    ensures def_eq { result ≡ specs.gate_with_kind (kind) (env_flag) (global_flag) (has_sentinel) }", "{", "    match env_flag {", "        EnvBoolParse::EnvGarbage => GateVerdict::GateDeny(DenyCode::DenyEnvGarbage),", "        EnvBoolParse::EnvFalse => GateVerdict::GateDeny(DenyCode::DenyDisabled),", "        EnvBoolParse::EnvTrue => GateVerdict::GateAllow(kind),", "        EnvBoolParse::EnvAbsent => match global_flag {", "                TriFlag::FlagOff => GateVerdict::GateDeny(DenyCode::DenyDisabled),", "                TriFlag::FlagOn => GateVerdict::GateAllow(kind),", "                TriFlag::FlagUnset => match has_sentinel {", "                        true => GateVerdict::GateAllow(kind),", "                        false => GateVerdict::GateDeny(DenyCode::DenyNotOptedIn),", "                    },", "            },", "    }", "}", "", "#[total]", "pub fn decide_provider_gate(op: ProviderOp, auth: AuthSetting, global_flag: TriFlag, env_flag: EnvBoolParse, has_sentinel: bool) -> GateVerdict", "    ensures def_eq { result ≡ specs.decide_provider_gate (op) (auth) (global_flag) (env_flag) (has_sentinel) }", "{", "    match auth {", "        AuthSetting::AuthInvalid => GateVerdict::GateDeny(DenyCode::DenyInvalidAuth),", "        AuthSetting::AuthUnset => gate_with_kind(AuthKind::GeminiKey, env_flag, global_flag, has_sentinel),", "        AuthSetting::AuthValid(b2r_local2) => gate_with_kind(b2r_local2, env_flag, global_flag, has_sentinel),", "    }", "}", "", "#[total]", "pub fn decide_subscription_enabled(provider_flag: TriFlag, provider_env: EnvBoolParse, provider_auth: AuthSetting, has_sentinel: bool, sub_flag: TriFlag, sub_env: EnvBoolParse) -> bool", "    ensures def_eq { result ≡ specs.decide_subscription_enabled (provider_flag) (provider_env) (provider_auth) (has_sentinel) (sub_flag) (sub_env) }", "{", "    match sub_flag {", "        TriFlag::FlagOn => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => true,", "            },", "        TriFlag::FlagOff => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => false,", "            },", "        TriFlag::FlagUnset => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => false,", "            },", "    }", "}", ""] : List<&2, String>}:
+def kernel_text_0() -> {show_kernel(kernel_0()) == ["use core::marker::Model;", "", "#[derive(Clone, Copy)]", "pub enum ConfigSource {", "    NoConfig,", "    JsoncConfig,", "    JsonConfig,", "}", "", "impl Model for ConfigSource {", "    ghost Value = { specs.ConfigSource };", "    ghost NoConfig = { specs.NoConfig };", "    ghost JsoncConfig = { specs.JsoncConfig };", "    ghost JsonConfig = { specs.JsonConfig };", "}", "", "#[derive(Clone, Copy)]", "pub enum TriFlag {", "    FlagUnset,", "    FlagOn,", "    FlagOff,", "}", "", "impl Model for TriFlag {", "    ghost Value = { specs.TriFlag };", "    ghost FlagUnset = { specs.FlagUnset };", "    ghost FlagOn = { specs.FlagOn };", "    ghost FlagOff = { specs.FlagOff };", "}", "", "#[derive(Clone, Copy)]", "pub enum EnvBoolParse {", "    EnvAbsent,", "    EnvTrue,", "    EnvFalse,", "    EnvGarbage,", "}", "", "impl Model for EnvBoolParse {", "    ghost Value = { specs.EnvBoolParse };", "    ghost EnvAbsent = { specs.EnvAbsent };", "    ghost EnvTrue = { specs.EnvTrue };", "    ghost EnvFalse = { specs.EnvFalse };", "    ghost EnvGarbage = { specs.EnvGarbage };", "}", "", "#[derive(Clone, Copy)]", "pub enum AuthKind {", "    GeminiKey,", "    AgentPlatform,", "    OauthPersonal,", "    OauthBusiness,", "}", "", "impl Model for AuthKind {", "    ghost Value = { specs.AuthKind };", "    ghost GeminiKey = { specs.GeminiKey };", "    ghost AgentPlatform = { specs.AgentPlatform };", "    ghost OauthPersonal = { specs.OauthPersonal };", "    ghost OauthBusiness = { specs.OauthBusiness };", "}", "", "#[derive(Clone, Copy)]", "pub enum AuthSetting {", "    AuthUnset,", "    AuthValid(AuthKind),", "    AuthInvalid,", "}", "", "impl Model for AuthSetting {", "    ghost Value = { specs.AuthSetting };", "    ghost AuthUnset = { specs.AuthUnset };", "    ghost AuthValid = { λ kind. specs.AuthValid kind };", "    ghost AuthInvalid = { specs.AuthInvalid };", "}", "", "#[derive(Clone, Copy)]", "pub enum DenyCode {", "    DenyNone,", "    DenyInvalidAuth,", "    DenyDisabled,", "    DenyNotOptedIn,", "    DenyEnvGarbage,", "}", "", "impl Model for DenyCode {", "    ghost Value = { specs.DenyCode };", "    ghost DenyNone = { specs.DenyNone };", "    ghost DenyInvalidAuth = { specs.DenyInvalidAuth };", "    ghost DenyDisabled = { specs.DenyDisabled };", "    ghost DenyNotOptedIn = { specs.DenyNotOptedIn };", "    ghost DenyEnvGarbage = { specs.DenyEnvGarbage };", "}", "", "#[derive(Clone, Copy)]", "pub enum GateVerdict {", "    GateAllow(AuthKind),", "    GateDeny(DenyCode),", "}", "", "impl Model for GateVerdict {", "    ghost Value = { specs.GateVerdict };", "    ghost GateAllow = { λ auth. specs.GateAllow auth };", "    ghost GateDeny = { λ code. specs.GateDeny code };", "}", "", "#[derive(Clone, Copy)]", "pub enum ProviderOp {", "    OpAvailability,", "    OpAuthCheck,", "    OpResolveAmbient,", "    OpLogin,", "    OpRefreshToken,", "    OpRefreshModels,", "    OpFallback,", "    OpStream,", "}", "", "impl Model for ProviderOp {", "    ghost Value = { specs.ProviderOp };", "    ghost OpAvailability = { specs.OpAvailability };", "    ghost OpAuthCheck = { specs.OpAuthCheck };", "    ghost OpResolveAmbient = { specs.OpResolveAmbient };", "    ghost OpLogin = { specs.OpLogin };", "    ghost OpRefreshToken = { specs.OpRefreshToken };", "    ghost OpRefreshModels = { specs.OpRefreshModels };", "    ghost OpFallback = { specs.OpFallback };", "    ghost OpStream = { specs.OpStream };", "}", "", "#[derive(Clone, Copy)]", "pub enum CacheAction {", "    UseCached,", "    RunProbe,", "}", "", "impl Model for CacheAction {", "    ghost Value = { specs.CacheAction };", "    ghost UseCached = { specs.UseCached };", "    ghost RunProbe = { specs.RunProbe };", "}", "", "#[derive(Clone, Copy)]", "pub enum ModelRefreshSource {", "    RefreshUseProbed,", "    RefreshUseDisk,", "    RefreshRunProbe,", "    RefreshUseStatic,", "}", "", "impl Model for ModelRefreshSource {", "    ghost Value = { specs.ModelRefreshSource };", "    ghost RefreshUseProbed = { specs.RefreshUseProbed };", "    ghost RefreshUseDisk = { specs.RefreshUseDisk };", "    ghost RefreshRunProbe = { specs.RefreshRunProbe };", "    ghost RefreshUseStatic = { specs.RefreshUseStatic };", "}", "", "#[derive(Clone, Copy)]", "pub enum ExeSlot {", "    ExeMissing,", "    ExePresent,", "    ExeNotExecutable,", "}", "", "impl Model for ExeSlot {", "    ghost Value = { specs.ExeSlot };", "    ghost ExeMissing = { specs.ExeMissing };", "    ghost ExePresent = { specs.ExePresent };", "    ghost ExeNotExecutable = { specs.ExeNotExecutable };", "}", "", "#[derive(Clone, Copy)]", "pub enum ExeDecision {", "    ExeUseEnv,", "    ExeUseSetting,", "    ExeSearchPath,", "    ExeFailClosed,", "}", "", "impl Model for ExeDecision {", "    ghost Value = { specs.ExeDecision };", "    ghost ExeUseEnv = { specs.ExeUseEnv };", "    ghost ExeUseSetting = { specs.ExeUseSetting };", "    ghost ExeSearchPath = { specs.ExeSearchPath };", "    ghost ExeFailClosed = { specs.ExeFailClosed };", "}", "", "#[derive(Clone, Copy)]", "pub enum ResumeSetting {", "    ResumeAuto,", "    ResumeOff,", "}", "", "impl Model for ResumeSetting {", "    ghost Value = { specs.ResumeSetting };", "    ghost ResumeAuto = { specs.ResumeAuto };", "    ghost ResumeOff = { specs.ResumeOff };", "}", "", "#[total]", "pub fn resolve_global_source(has_jsonc: bool, has_json: bool) -> ConfigSource", "    ensures def_eq { result ≡ specs.resolve_global_source (has_jsonc) (has_json) }", "{", "    match has_jsonc {", "        true => ConfigSource::JsoncConfig,", "        false => match has_json {", "                true => ConfigSource::JsonConfig,", "                false => ConfigSource::NoConfig,", "            },", "    }", "}", "", "#[total]", "pub fn merge_env_enabled(global_flag: TriFlag, env_flag: EnvBoolParse) -> TriFlag", "    ensures def_eq { result ≡ specs.merge_env_enabled (global_flag) (env_flag) }", "{", "    match env_flag {", "        EnvBoolParse::EnvTrue => TriFlag::FlagOn,", "        EnvBoolParse::EnvFalse => TriFlag::FlagOff,", "        EnvBoolParse::EnvGarbage => TriFlag::FlagOff,", "        EnvBoolParse::EnvAbsent => global_flag,", "    }", "}", "", "#[total]", "pub fn merge_auth_setting(global_auth: AuthSetting, env_auth: AuthSetting) -> AuthSetting", "    ensures def_eq { result ≡ specs.merge_auth_setting (global_auth) (env_auth) }", "{", "    match env_auth {", "        AuthSetting::AuthUnset => global_auth,", "        AuthSetting::AuthValid(b2r_local0) => AuthSetting::AuthValid(b2r_local0),", "        AuthSetting::AuthInvalid => AuthSetting::AuthInvalid,", "    }", "}", "", "#[total]", "pub fn effective_auth_kind(setting: AuthSetting) -> AuthKind", "    ensures def_eq { result ≡ specs.effective_auth_kind (setting) }", "{", "    match setting {", "        AuthSetting::AuthValid(b2r_local1) => b2r_local1,", "        AuthSetting::AuthUnset => AuthKind::GeminiKey,", "        AuthSetting::AuthInvalid => AuthKind::GeminiKey,", "    }", "}", "", "#[total]", "pub fn gate_with_kind(kind: AuthKind, env_flag: EnvBoolParse, global_flag: TriFlag, has_sentinel: bool) -> GateVerdict", "    ensures def_eq { result ≡ specs.gate_with_kind (kind) (env_flag) (global_flag) (has_sentinel) }", "{", "    match env_flag {", "        EnvBoolParse::EnvGarbage => GateVerdict::GateDeny(DenyCode::DenyEnvGarbage),", "        EnvBoolParse::EnvFalse => GateVerdict::GateDeny(DenyCode::DenyDisabled),", "        EnvBoolParse::EnvTrue => GateVerdict::GateAllow(kind),", "        EnvBoolParse::EnvAbsent => match global_flag {", "                TriFlag::FlagOff => GateVerdict::GateDeny(DenyCode::DenyDisabled),", "                TriFlag::FlagOn => GateVerdict::GateAllow(kind),", "                TriFlag::FlagUnset => match has_sentinel {", "                        true => GateVerdict::GateAllow(kind),", "                        false => GateVerdict::GateDeny(DenyCode::DenyNotOptedIn),", "                    },", "            },", "    }", "}", "", "#[total]", "pub fn decide_provider_gate(op: ProviderOp, auth: AuthSetting, global_flag: TriFlag, env_flag: EnvBoolParse, has_sentinel: bool) -> GateVerdict", "    ensures def_eq { result ≡ specs.decide_provider_gate (op) (auth) (global_flag) (env_flag) (has_sentinel) }", "{", "    match auth {", "        AuthSetting::AuthInvalid => GateVerdict::GateDeny(DenyCode::DenyInvalidAuth),", "        AuthSetting::AuthUnset => gate_with_kind(AuthKind::GeminiKey, env_flag, global_flag, has_sentinel),", "        AuthSetting::AuthValid(b2r_local2) => gate_with_kind(b2r_local2, env_flag, global_flag, has_sentinel),", "    }", "}", "", "#[total]", "pub fn decide_subscription_enabled(provider_flag: TriFlag, provider_env: EnvBoolParse, provider_auth: AuthSetting, has_sentinel: bool, sub_flag: TriFlag, sub_env: EnvBoolParse) -> bool", "    ensures def_eq { result ≡ specs.decide_subscription_enabled (provider_flag) (provider_env) (provider_auth) (has_sentinel) (sub_flag) (sub_env) }", "{", "    match sub_flag {", "        TriFlag::FlagOn => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => true,", "            },", "        TriFlag::FlagOff => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => false,", "            },", "        TriFlag::FlagUnset => match sub_env {", "                EnvBoolParse::EnvTrue => true,", "                EnvBoolParse::EnvFalse => false,", "                EnvBoolParse::EnvGarbage => false,", "                EnvBoolParse::EnvAbsent => false,", "            },", "    }", "}", ""] : List<&2, String>}:
   {==}
 
 def kernel_1() -> List<&2, KItem>:
   [
     KFn{True{}, [], "decide_cache_action", [Member{"forced", [], ["bool"], ""}, Member{"cached_ok", [], ["bool"], ""}, Member{"meta_matches", [], ["bool"], ""}, Member{"now", [], ["u64"], ""}, Member{"checked_at", [], ["u64"], ""}, Member{"ttl", [], ["u64"], ""}], "CacheAction", None{}, "decide_cache_action", ["    match forced {", "        false => match cached_ok {", "                true => match meta_matches {", "                        true => if now < checked_at {", "                                CacheAction::RunProbe", "                            } else {", "                                if now.saturating_sub(checked_at) < ttl {", "                                    CacheAction::UseCached", "                                } else {", "                                    CacheAction::RunProbe", "                                }", "                            },", "                        b2r_local3 => CacheAction::RunProbe,", "                    },", "                b2r_local4 => CacheAction::RunProbe,", "            },", "        b2r_local5 => CacheAction::RunProbe,", "    }"]},
+    KFn{True{}, [], "model_cache_meta_matches", [Member{"schema_ok", [], ["bool"], ""}, Member{"exe_known", [], ["bool"], ""}, Member{"exe_matches", [], ["bool"], ""}, Member{"mtime_known", [], ["bool"], ""}, Member{"mtime_matches", [], ["bool"], ""}, Member{"auth_known", [], ["bool"], ""}, Member{"auth_matches", [], ["bool"], ""}], "bool", None{}, "model_cache_meta_matches", ["    schema_ok && (exe_known && (exe_matches && (mtime_known && (mtime_matches && (auth_known && auth_matches)))))"]},
+    KFn{True{}, [], "decide_model_cache_action", [Member{"forced", [], ["bool"], ""}, Member{"has_entries", [], ["bool"], ""}, Member{"schema_ok", [], ["bool"], ""}, Member{"exe_known", [], ["bool"], ""}, Member{"exe_matches", [], ["bool"], ""}, Member{"mtime_known", [], ["bool"], ""}, Member{"mtime_matches", [], ["bool"], ""}, Member{"auth_known", [], ["bool"], ""}, Member{"auth_matches", [], ["bool"], ""}, Member{"now", [], ["u64"], ""}, Member{"fetched_at", [], ["u64"], ""}, Member{"ttl", [], ["u64"], ""}], "CacheAction", None{}, "decide_model_cache_action", ["    decide_cache_action(forced, has_entries, model_cache_meta_matches(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches), now, fetched_at, ttl)"]},
+    KFn{True{}, [], "decide_model_refresh_source", [Member{"gate_allowed", [], ["bool"], ""}, Member{"forced", [], ["bool"], ""}, Member{"allow_network", [], ["bool"], ""}, Member{"aborted", [], ["bool"], ""}, Member{"disk_action", [], ["CacheAction"], ""}, Member{"probed_ok", [], ["bool"], ""}, Member{"probed_meta_matches", [], ["bool"], ""}, Member{"probed_at", [], ["u64"], ""}, Member{"disk_at", [], ["u64"], ""}], "ModelRefreshSource", None{}, "decide_model_refresh_source", ["    match gate_allowed {", "        false => ModelRefreshSource::RefreshUseStatic,", "        true => match forced {", "                true => if allow_network && (!aborted) {", "                        ModelRefreshSource::RefreshRunProbe", "                    } else {", "                        ModelRefreshSource::RefreshUseStatic", "                    },", "                false => match disk_action {", "                        CacheAction::UseCached => if (probed_ok && probed_meta_matches) && (disk_at < probed_at) {", "                                ModelRefreshSource::RefreshUseProbed", "                            } else {", "                                ModelRefreshSource::RefreshUseDisk", "                            },", "                        CacheAction::RunProbe => if probed_ok && probed_meta_matches {", "                                ModelRefreshSource::RefreshUseProbed", "                            } else {", "                                if allow_network && (!aborted) {", "                                    ModelRefreshSource::RefreshRunProbe", "                                } else {", "                                    ModelRefreshSource::RefreshUseStatic", "                                }", "                            },", "                    },", "            },", "    }"]},
     KFn{True{}, [], "decide_executable", [Member{"env_slot", [], ["ExeSlot"], ""}, Member{"setting_slot", [], ["ExeSlot"], ""}], "ExeDecision", None{}, "decide_executable", ["    match env_slot {", "        ExeSlot::ExePresent => ExeDecision::ExeUseEnv,", "        ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,", "        ExeSlot::ExeMissing => match setting_slot {", "                ExeSlot::ExePresent => ExeDecision::ExeUseSetting,", "                ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,", "                ExeSlot::ExeMissing => ExeDecision::ExeSearchPath,", "            },", "    }"]},
     KFn{True{}, [], "should_resume_conversation", [Member{"mode", [], ["ResumeSetting"], ""}, Member{"has_conversation", [], ["bool"], ""}], "bool", None{}, "should_resume_conversation", ["    match mode {", "        ResumeSetting::ResumeAuto => match has_conversation {", "                true => true,", "                b2r_local6 => false,", "            },", "        b2r_local7 => false,", "    }"]},
-    KFn{True{}, [], "is_gate_allow", [Member{"v", [], ["GateVerdict"], ""}], "bool", None{}, "is_gate_allow", ["    match v {", "        GateVerdict::GateAllow(b2r_local75) => true,", "        GateVerdict::GateDeny(b2r_local76) => false,", "    }"]}
+    KFn{True{}, [], "is_gate_allow", [Member{"v", [], ["GateVerdict"], ""}], "bool", None{}, "is_gate_allow", ["    match v {", "        GateVerdict::GateAllow(b2r_local168) => true,", "        GateVerdict::GateDeny(b2r_local169) => false,", "    }"]}
   ]
 
-def kernel_text_1() -> {show_kernel(kernel_1()) == ["#[total]", "pub fn decide_cache_action(forced: bool, cached_ok: bool, meta_matches: bool, now: u64, checked_at: u64, ttl: u64) -> CacheAction", "    ensures def_eq { result ≡ specs.decide_cache_action (forced) (cached_ok) (meta_matches) (now) (checked_at) (ttl) }", "{", "    match forced {", "        false => match cached_ok {", "                true => match meta_matches {", "                        true => if now < checked_at {", "                                CacheAction::RunProbe", "                            } else {", "                                if now.saturating_sub(checked_at) < ttl {", "                                    CacheAction::UseCached", "                                } else {", "                                    CacheAction::RunProbe", "                                }", "                            },", "                        b2r_local3 => CacheAction::RunProbe,", "                    },", "                b2r_local4 => CacheAction::RunProbe,", "            },", "        b2r_local5 => CacheAction::RunProbe,", "    }", "}", "", "#[total]", "pub fn decide_executable(env_slot: ExeSlot, setting_slot: ExeSlot) -> ExeDecision", "    ensures def_eq { result ≡ specs.decide_executable (env_slot) (setting_slot) }", "{", "    match env_slot {", "        ExeSlot::ExePresent => ExeDecision::ExeUseEnv,", "        ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,", "        ExeSlot::ExeMissing => match setting_slot {", "                ExeSlot::ExePresent => ExeDecision::ExeUseSetting,", "                ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,", "                ExeSlot::ExeMissing => ExeDecision::ExeSearchPath,", "            },", "    }", "}", "", "#[total]", "pub fn should_resume_conversation(mode: ResumeSetting, has_conversation: bool) -> bool", "    ensures def_eq { result ≡ specs.should_resume_conversation (mode) (has_conversation) }", "{", "    match mode {", "        ResumeSetting::ResumeAuto => match has_conversation {", "                true => true,", "                b2r_local6 => false,", "            },", "        b2r_local7 => false,", "    }", "}", "", "#[total]", "pub fn is_gate_allow(v: GateVerdict) -> bool", "    ensures def_eq { result ≡ specs.is_gate_allow (v) }", "{", "    match v {", "        GateVerdict::GateAllow(b2r_local75) => true,", "        GateVerdict::GateDeny(b2r_local76) => false,", "    }", "}", ""] : List<&2, String>}:
+def kernel_text_1() -> {show_kernel(kernel_1()) == ["#[total]", "pub fn decide_cache_action(forced: bool, cached_ok: bool, meta_matches: bool, now: u64, checked_at: u64, ttl: u64) -> CacheAction", "    ensures def_eq { result ≡ specs.decide_cache_action (forced) (cached_ok) (meta_matches) (now) (checked_at) (ttl) }", "{", "    match forced {", "        false => match cached_ok {", "                true => match meta_matches {", "                        true => if now < checked_at {", "                                CacheAction::RunProbe", "                            } else {", "                                if now.saturating_sub(checked_at) < ttl {", "                                    CacheAction::UseCached", "                                } else {", "                                    CacheAction::RunProbe", "                                }", "                            },", "                        b2r_local3 => CacheAction::RunProbe,", "                    },", "                b2r_local4 => CacheAction::RunProbe,", "            },", "        b2r_local5 => CacheAction::RunProbe,", "    }", "}", "", "#[total]", "pub fn model_cache_meta_matches(schema_ok: bool, exe_known: bool, exe_matches: bool, mtime_known: bool, mtime_matches: bool, auth_known: bool, auth_matches: bool) -> bool", "    ensures def_eq { result ≡ specs.model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches) }", "{", "    schema_ok && (exe_known && (exe_matches && (mtime_known && (mtime_matches && (auth_known && auth_matches)))))", "}", "", "#[total]", "pub fn decide_model_cache_action(forced: bool, has_entries: bool, schema_ok: bool, exe_known: bool, exe_matches: bool, mtime_known: bool, mtime_matches: bool, auth_known: bool, auth_matches: bool, now: u64, fetched_at: u64, ttl: u64) -> CacheAction", "    ensures def_eq { result ≡ specs.decide_model_cache_action (forced) (has_entries) (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches) (now) (fetched_at) (ttl) }", "{", "    decide_cache_action(forced, has_entries, model_cache_meta_matches(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches), now, fetched_at, ttl)", "}", "", "#[total]", "pub fn decide_model_refresh_source(gate_allowed: bool, forced: bool, allow_network: bool, aborted: bool, disk_action: CacheAction, probed_ok: bool, probed_meta_matches: bool, probed_at: u64, disk_at: u64) -> ModelRefreshSource", "    ensures def_eq { result ≡ specs.decide_model_refresh_source (gate_allowed) (forced) (allow_network) (aborted) (disk_action) (probed_ok) (probed_meta_matches) (probed_at) (disk_at) }", "{", "    match gate_allowed {", "        false => ModelRefreshSource::RefreshUseStatic,", "        true => match forced {", "                true => if allow_network && (!aborted) {", "                        ModelRefreshSource::RefreshRunProbe", "                    } else {", "                        ModelRefreshSource::RefreshUseStatic", "                    },", "                false => match disk_action {", "                        CacheAction::UseCached => if (probed_ok && probed_meta_matches) && (disk_at < probed_at) {", "                                ModelRefreshSource::RefreshUseProbed", "                            } else {", "                                ModelRefreshSource::RefreshUseDisk", "                            },", "                        CacheAction::RunProbe => if probed_ok && probed_meta_matches {", "                                ModelRefreshSource::RefreshUseProbed", "                            } else {", "                                if allow_network && (!aborted) {", "                                    ModelRefreshSource::RefreshRunProbe", "                                } else {", "                                    ModelRefreshSource::RefreshUseStatic", "                                }", "                            },", "                    },", "            },", "    }", "}", "", "#[total]", "pub fn decide_executable(env_slot: ExeSlot, setting_slot: ExeSlot) -> ExeDecision", "    ensures def_eq { result ≡ specs.decide_executable (env_slot) (setting_slot) }", "{", "    match env_slot {", "        ExeSlot::ExePresent => ExeDecision::ExeUseEnv,", "        ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,", "        ExeSlot::ExeMissing => match setting_slot {", "                ExeSlot::ExePresent => ExeDecision::ExeUseSetting,", "                ExeSlot::ExeNotExecutable => ExeDecision::ExeFailClosed,", "                ExeSlot::ExeMissing => ExeDecision::ExeSearchPath,", "            },", "    }", "}", "", "#[total]", "pub fn should_resume_conversation(mode: ResumeSetting, has_conversation: bool) -> bool", "    ensures def_eq { result ≡ specs.should_resume_conversation (mode) (has_conversation) }", "{", "    match mode {", "        ResumeSetting::ResumeAuto => match has_conversation {", "                true => true,", "                b2r_local6 => false,", "            },", "        b2r_local7 => false,", "    }", "}", "", "#[total]", "pub fn is_gate_allow(v: GateVerdict) -> bool", "    ensures def_eq { result ≡ specs.is_gate_allow (v) }", "{", "    match v {", "        GateVerdict::GateAllow(b2r_local168) => true,", "        GateVerdict::GateDeny(b2r_local169) => false,", "    }", "}", ""] : List<&2, String>}:
   {==}
 
 def kernel() -> List<&2, KItem>:
@@ -4824,7 +5341,7 @@ def kernel() -> List<&2, KItem>:
 def kernel_fits() -> {kernel_ok(kernel(), spec()) == True{} : Bool}:
   {==}
 
-def kernel_functions() -> {functions(kernel()) == ["resolve_global_source", "merge_env_enabled", "merge_auth_setting", "effective_auth_kind", "gate_with_kind", "decide_provider_gate", "decide_subscription_enabled", "decide_cache_action", "decide_executable", "should_resume_conversation", "is_gate_allow"] : List<&2, String>}:
+def kernel_functions() -> {functions(kernel()) == ["resolve_global_source", "merge_env_enabled", "merge_auth_setting", "effective_auth_kind", "gate_with_kind", "decide_provider_gate", "decide_subscription_enabled", "decide_cache_action", "model_cache_meta_matches", "decide_model_cache_action", "decide_model_refresh_source", "decide_executable", "should_resume_conversation", "is_gate_allow"] : List<&2, String>}:
   {==}
 
 def file_guards_ok() -> {guards_ok(spec(), functions(kernel()), required(kernel())) == True{} : Bool}:

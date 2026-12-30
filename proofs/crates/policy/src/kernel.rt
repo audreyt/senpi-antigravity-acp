@@ -141,6 +141,22 @@ impl Model for CacheAction {
 }
 
 #[derive(Clone, Copy)]
+pub enum ModelRefreshSource {
+    RefreshUseProbed,
+    RefreshUseDisk,
+    RefreshRunProbe,
+    RefreshUseStatic,
+}
+
+impl Model for ModelRefreshSource {
+    ghost Value = { specs.ModelRefreshSource };
+    ghost RefreshUseProbed = { specs.RefreshUseProbed };
+    ghost RefreshUseDisk = { specs.RefreshUseDisk };
+    ghost RefreshRunProbe = { specs.RefreshRunProbe };
+    ghost RefreshUseStatic = { specs.RefreshUseStatic };
+}
+
+#[derive(Clone, Copy)]
 pub enum ExeSlot {
     ExeMissing,
     ExePresent,
@@ -310,6 +326,52 @@ pub fn decide_cache_action(forced: bool, cached_ok: bool, meta_matches: bool, no
 }
 
 #[total]
+pub fn model_cache_meta_matches(schema_ok: bool, exe_known: bool, exe_matches: bool, mtime_known: bool, mtime_matches: bool, auth_known: bool, auth_matches: bool) -> bool
+    ensures def_eq { result ≡ specs.model_cache_meta_matches (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches) }
+{
+    schema_ok && (exe_known && (exe_matches && (mtime_known && (mtime_matches && (auth_known && auth_matches)))))
+}
+
+#[total]
+pub fn decide_model_cache_action(forced: bool, has_entries: bool, schema_ok: bool, exe_known: bool, exe_matches: bool, mtime_known: bool, mtime_matches: bool, auth_known: bool, auth_matches: bool, now: u64, fetched_at: u64, ttl: u64) -> CacheAction
+    ensures def_eq { result ≡ specs.decide_model_cache_action (forced) (has_entries) (schema_ok) (exe_known) (exe_matches) (mtime_known) (mtime_matches) (auth_known) (auth_matches) (now) (fetched_at) (ttl) }
+{
+    decide_cache_action(forced, has_entries, model_cache_meta_matches(schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches), now, fetched_at, ttl)
+}
+
+#[total]
+pub fn decide_model_refresh_source(gate_allowed: bool, forced: bool, allow_network: bool, aborted: bool, disk_action: CacheAction, probed_ok: bool, probed_meta_matches: bool, probed_at: u64, disk_at: u64) -> ModelRefreshSource
+    ensures def_eq { result ≡ specs.decide_model_refresh_source (gate_allowed) (forced) (allow_network) (aborted) (disk_action) (probed_ok) (probed_meta_matches) (probed_at) (disk_at) }
+{
+    match gate_allowed {
+        false => ModelRefreshSource::RefreshUseStatic,
+        true => match forced {
+                true => if allow_network && (!aborted) {
+                        ModelRefreshSource::RefreshRunProbe
+                    } else {
+                        ModelRefreshSource::RefreshUseStatic
+                    },
+                false => match disk_action {
+                        CacheAction::UseCached => if (probed_ok && probed_meta_matches) && (disk_at < probed_at) {
+                                ModelRefreshSource::RefreshUseProbed
+                            } else {
+                                ModelRefreshSource::RefreshUseDisk
+                            },
+                        CacheAction::RunProbe => if probed_ok && probed_meta_matches {
+                                ModelRefreshSource::RefreshUseProbed
+                            } else {
+                                if allow_network && (!aborted) {
+                                    ModelRefreshSource::RefreshRunProbe
+                                } else {
+                                    ModelRefreshSource::RefreshUseStatic
+                                }
+                            },
+                    },
+            },
+    }
+}
+
+#[total]
 pub fn decide_executable(env_slot: ExeSlot, setting_slot: ExeSlot) -> ExeDecision
     ensures def_eq { result ≡ specs.decide_executable (env_slot) (setting_slot) }
 {
@@ -342,7 +404,7 @@ pub fn is_gate_allow(v: GateVerdict) -> bool
     ensures def_eq { result ≡ specs.is_gate_allow (v) }
 {
     match v {
-        GateVerdict::GateAllow(b2r_local75) => true,
-        GateVerdict::GateDeny(b2r_local76) => false,
+        GateVerdict::GateAllow(b2r_local168) => true,
+        GateVerdict::GateDeny(b2r_local169) => false,
     }
 }

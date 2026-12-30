@@ -240,6 +240,7 @@ declare module "@code-yeongyu/senpi" {
   export interface RefreshModelsContext {
     signal: AbortSignal;
     allowNetwork?: boolean;
+    force?: boolean;
   }
 
   export interface ProviderConfig {

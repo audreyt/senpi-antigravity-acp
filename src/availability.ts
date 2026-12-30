@@ -5,8 +5,9 @@
  * streaming UTF-8 decoding, and decoupled caller `AbortSignal`s.
  */
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import {
   AVAILABILITY_CACHE_TTL_MS,
@@ -57,15 +58,25 @@ export type AgyAuthStatusReader = (
   options?: { force?: boolean },
 ) => Promise<boolean>;
 
+export type ProbedModelCatalog = {
+  readonly entries: readonly AgyModelEntry[];
+  readonly executable: string;
+  readonly executableMtimeMs: number | undefined;
+  readonly authMethod: AntigravityAuthMethod | undefined;
+  readonly fetchedAt: number;
+};
+
 export interface AvailabilityProbeCache {
   readonly acpSupportedByExecutable: Map<string, boolean>;
   mostRecentModels: readonly AgyModelEntry[] | undefined;
+  mostRecentCatalog: ProbedModelCatalog | undefined;
 }
 
 export function createAvailabilityProbeCache(): AvailabilityProbeCache {
   return {
     acpSupportedByExecutable: new Map<string, boolean>(),
     mostRecentModels: undefined,
+    mostRecentCatalog: undefined,
   };
 }
 
@@ -74,6 +85,7 @@ const defaultProbeCache = createAvailabilityProbeCache();
 export function resetAvailabilityCachesForTests(): void {
   defaultProbeCache.acpSupportedByExecutable.clear();
   defaultProbeCache.mostRecentModels = undefined;
+  defaultProbeCache.mostRecentCatalog = undefined;
 }
 
 export function parseProbedModelEntries(stdout: string): AgyModelEntry[] {
@@ -183,11 +195,14 @@ function awaitWithDecoupledAbort(
 
 export type ProbeAgyModelsOptions = {
   executable: string;
+  executableMtimeMs?: number;
+  authMethod?: AntigravityAuthMethod;
   env: Record<string, string>;
   timeoutMs?: number;
   force?: boolean;
   signal?: AbortSignal;
   cache?: AvailabilityProbeCache;
+  now?: () => number;
   parseModels?: (stdout: string) => AgyModelEntry[];
   onModels?: (entries: readonly AgyModelEntry[]) => void;
   spawnProbe?: (command: string, args: readonly string[], env: Record<string, string>) => ProbeChild;
@@ -302,7 +317,16 @@ export async function probeAgyModels(options: ProbeAgyModelsOptions): Promise<Ag
   );
   const parsed = res.code === 0 ? parse(res.stdout) : [];
   if (res.code === 0 && parsed.length > 0 && options.spawnProbe === undefined) {
+    const fetchedAt = (options.now ?? Date.now)();
+    const executableMtimeMs = options.executableMtimeMs ?? statExecutableMtimeMs(options.executable);
     cache.mostRecentModels = parsed;
+    cache.mostRecentCatalog = {
+      entries: parsed,
+      executable: options.executable,
+      executableMtimeMs,
+      authMethod: options.authMethod,
+      fetchedAt,
+    };
     options.onModels?.(parsed);
   }
   return {
@@ -323,9 +347,18 @@ export type ProbeAgyAuthStatusOptions = {
   force?: boolean;
   signal?: AbortSignal;
   now?: () => number;
+  onModels?: (
+    entries: readonly AgyModelEntry[],
+    info: {
+      readonly executable: string;
+      readonly executableMtimeMs: number | undefined;
+      readonly authMethod: AntigravityAuthMethod;
+      readonly fetchedAt: number;
+    },
+  ) => void | Promise<void>;
 };
 
-function statMtimeMs(path: string): number | undefined {
+export function statExecutableMtimeMs(path: string): number | undefined {
   try {
     const mtime = statSync(path).mtimeMs;
     return typeof mtime === "number" && Number.isFinite(mtime) ? mtime : undefined;
@@ -383,10 +416,13 @@ async function writeAvailabilityCache(
   cachePath: string,
   entry: CachedAvailabilityEntry,
 ): Promise<void> {
+  const tmpPath = `${cachePath}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await mkdir(dirname(cachePath), { recursive: true });
-    await writeFile(cachePath, JSON.stringify(entry), "utf8");
+    await writeFile(tmpPath, JSON.stringify(entry), "utf8");
+    await rename(tmpPath, cachePath);
   } catch {
+    await rm(tmpPath, { force: true }).catch(() => {});
     // Cache persistence is best-effort; never fail availability checks on read-only paths.
   }
 }
@@ -439,7 +475,7 @@ export async function probeAgyAuthStatus(options: ProbeAgyAuthStatusOptions = {}
 
   const now = (options.now ?? Date.now)();
   const cachePath = options.spawnProbe === undefined ? options.cachePath : undefined;
-  const mtimeMs = cachePath !== undefined ? statMtimeMs(executable) : undefined;
+  const mtimeMs = options.spawnProbe === undefined ? statExecutableMtimeMs(executable) : undefined;
   if (cachePath !== undefined && mtimeMs !== undefined) {
     const cached = readAvailabilityCacheEntry(cachePath);
     const metaMatches =
@@ -473,16 +509,35 @@ export async function probeAgyAuthStatus(options: ProbeAgyAuthStatusOptions = {}
 
   if (isOauthAuthMethod(authMethod)) {
     // Fail closed when signed out without reading or extracting agy credentials.
+    let probedEntries: readonly AgyModelEntry[] | undefined;
     const modelsProbe = await probeAgyModels({
       executable,
+      executableMtimeMs: mtimeMs,
+      authMethod,
       env: childEnv,
       timeoutMs: options.timeoutMs,
       force: options.force === true || cachePath !== undefined,
       signal: options.signal,
       cache: options.cache,
+      now: options.now,
+      onModels: (entries) => {
+        probedEntries = entries;
+      },
       spawnProbe: options.spawnProbe,
     });
     if (!modelsProbe.ok) return false;
+    if (probedEntries !== undefined && probedEntries.length > 0 && options.onModels !== undefined) {
+      await Promise.resolve(
+        options.onModels(probedEntries, {
+          executable,
+          executableMtimeMs: mtimeMs,
+          authMethod,
+          fetchedAt: now,
+        }),
+      ).catch(() => {
+        // Best-effort catalog persistence; never fail availability checks.
+      });
+    }
   }
 
   if (cachePath !== undefined && mtimeMs !== undefined) {
@@ -504,6 +559,12 @@ export function lastProbedModels(
   cache: AvailabilityProbeCache = defaultProbeCache,
 ): readonly AgyModelEntry[] | undefined {
   return cache.mostRecentModels;
+}
+
+export function lastProbedModelCatalog(
+  cache: AvailabilityProbeCache = defaultProbeCache,
+): ProbedModelCatalog | undefined {
+  return cache.mostRecentCatalog;
 }
 
 export const readAgyAuthStatus = createAgyAuthStatusReader((options) =>

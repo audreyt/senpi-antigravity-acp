@@ -137,3 +137,135 @@ law oauth_business_denied_when_disabled:
   for op: K.ProviderOp
   for sentinel: Bool
   {K.decide_provider_gate(op, K.AuthValid{K.OauthBusiness{}}, K.FlagOff{}, K.EnvAbsent{}, sentinel) == K.GateDeny{K.DenyDisabled{}} : K.GateVerdict}
+
+law model_cache_mtime_mismatch_runs_probe:
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, False{}, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+
+law model_cache_exe_mismatch_runs_probe:
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, False{}, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+
+law model_cache_auth_mismatch_runs_probe:
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, False{}, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+
+law model_cache_legacy_schema_runs_probe:
+  for forced: Bool
+  for has_entries: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_known: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, False{}, exe_known, exe_matches, mtime_known, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+
+law model_cache_unknown_mtime_runs_probe:
+  for forced: Bool
+  for has_entries: Bool
+  for schema_ok: Bool
+  for exe_known: Bool
+  for exe_matches: Bool
+  for mtime_matches: Bool
+  for auth_known: Bool
+  for auth_matches: Bool
+  for now: Nat
+  for fetched_at: Nat
+  for ttl: Nat
+  {K.decide_model_cache_action(forced, has_entries, schema_ok, exe_known, exe_matches, False{}, mtime_matches, auth_known, auth_matches, now, fetched_at, ttl) == K.RunProbe{} : K.CacheAction}
+
+law model_cache_valid_within_ttl_uses_cached:
+  for +fetched_at: Nat
+  for +elapsed: Nat
+  for rem: Nat
+  {K.decide_model_cache_action(False{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, Nat.add(fetched_at, elapsed), fetched_at, Nat.add(elapsed, Nat.add(1n, rem))) == K.UseCached{} : K.CacheAction}
+
+law refresh_denied_gate_uses_static:
+  for forced: Bool
+  for allow_network: Bool
+  for aborted: Bool
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(False{}, forced, allow_network, aborted, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+
+law refresh_forced_with_network_runs_probe:
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, True{}, True{}, False{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}
+
+law refresh_forced_aborted_never_probes:
+  for allow_network: Bool
+  for disk_action: K.CacheAction
+  for probed_ok: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, True{}, allow_network, True{}, disk_action, probed_ok, probed_meta, probed_at, disk_at) == K.RefreshUseStatic{} : K.ModelRefreshSource}
+
+law refresh_probed_newer_beats_disk:
+  for allow_network: Bool
+  for aborted: Bool
+  for +disk_at: Nat
+  for gap: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, True{}, True{}, Nat.add(disk_at, Nat.add(1n, gap)), disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+
+law refresh_stale_disk_uses_matching_probed:
+  for allow_network: Bool
+  for aborted: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.RunProbe{}, True{}, True{}, probed_at, disk_at) == K.RefreshUseProbed{} : K.ModelRefreshSource}
+
+law refresh_valid_disk_without_probed_uses_disk:
+  for allow_network: Bool
+  for aborted: Bool
+  for probed_meta: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, allow_network, aborted, K.UseCached{}, False{}, probed_meta, probed_at, disk_at) == K.RefreshUseDisk{} : K.ModelRefreshSource}
+
+law refresh_stale_disk_mismatched_probe_runs_probe:
+  for probed_ok: Bool
+  for probed_at: Nat
+  for disk_at: Nat
+  {K.decide_model_refresh_source(True{}, False{}, True{}, False{}, K.RunProbe{}, probed_ok, False{}, probed_at, disk_at) == K.RefreshRunProbe{} : K.ModelRefreshSource}
