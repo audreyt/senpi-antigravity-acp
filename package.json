@@ -1,6 +1,6 @@
 {
   "name": "senpi-antigravity-acp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Standalone Senpi extension for Google Antigravity (agy acp) with a Bend 2 + bend2rattle 0.3.0 formally verified exoskeletal core",
   "type": "module",
   "license": "MIT",
